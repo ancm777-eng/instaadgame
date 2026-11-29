@@ -44,7 +44,7 @@
     storage_ore: { x: -15.4, z: 8.6 },
     gold_kiln: { x: -12.5, z: -2.2 },
     storage_gold: { x: -15.4, z: -5.6 },
-    star_crystal_workshop: { x: -4.5, z: 3.5 },
+    star_crystal_workshop: { x: 6.8, z: 3.5 },
     storage_stardust: { x: 6.8, z: 8.6 },
     storage_star_crystal: { x: -8.6, z: -6.0 },
     star_gold_mixer: { x: -4.5, z: -2.6 },
@@ -1960,7 +1960,7 @@
     2: { title: "2. 연구실 Lv.1 지어보기", desc: "💵 500원을 모아 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!" },
     3: { title: "3. 별가루 캐서 1차 에너지 만들기", desc: "남동쪽에서 별가루 10개를 캐서 북쪽 연구실 투입구에 넣고 🔮 1차 에너지를 수거하세요!" },
     4: { title: "4. 스킬 레벨업 해보기", desc: "🔮 1차 에너지 50개를 모아 [✨ 스킬 진화] 버튼에서 1단계 Lv.2로 강화하세요!" },
-    5: { title: "5. 별가루 뭉치기 공방 만들기", desc: "💵 1,000원을 모아 서쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!" },
+    5: { title: "5. 별가루 뭉치기 공방 만들기", desc: "💵 1,000원을 모아 남동쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!" },
     6: { title: "6. 별가루 캐서 별빛결정 만들기", desc: "별가루 10개를 캐서 별가루 뭉치기 공방에 투입해 💠 별빛 결정을 완성하세요!" },
   };
 
@@ -2095,7 +2095,7 @@
       }
       if (state.gems >= 1000) {
         target = { x: BUILDING_POS.star_crystal_workshop.x, z: BUILDING_POS.star_crystal_workshop.z + 2.3 };
-        msg = "💵 1,000 확보! 서쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!";
+        msg = "💵 1,000 확보! 남동쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!";
       } else if (om && om.cash > 0) {
         target = { x: om.cashX, z: om.cashZ };
         msg = `교역소 수익을 수거하세요! (💵 ${state.gems}/1,000)`;
@@ -2146,8 +2146,10 @@
 
   function updateStepPads(dt) {
     if (!window.Entities || !window.Entities.updateStepPadTexture) return;
+    let activePadHint = null;
     for (const pad of runtime.stepPads) {
       let lvTxt = "미건설";
+      let subtitleTxt = "";
       let priceTxt = "MAX";
       let canAfford = false;
       let isMax = false;
@@ -2155,7 +2157,8 @@
 
       if (pad.id === "bag_station") {
         isMax = state.bagLv >= 2;
-        lvTxt = `Lv.${state.bagLv}/2 (각 ${getHeroBagCap()}칸)`;
+        lvTxt = `Lv.${state.bagLv}/2`;
+        subtitleTxt = isMax ? "가방 최대 확장 완료" : `필요: 💵 캐시 · 각 ${getHeroBagCap()}→${BAG_CAPS[state.bagLv + 1]}칸`;
         if (isMax) {
           priceTxt = "MAX";
         } else {
@@ -2173,9 +2176,11 @@
         isMax = state.fairyCount >= 4;
         lvTxt = `${state.fairyCount}/4기`;
         if (isMax) {
+          subtitleTxt = "요정 4기 모두 소환";
           priceTxt = "MAX";
         } else {
           const f = FAIRY_DEFS[state.fairyCount];
+          subtitleTxt = `필요: ${ENERGY_META[f.tier].icon} ${ENERGY_META[f.tier].name}`;
           priceTxt = `${ENERGY_META[f.tier].icon} ${f.cost}`;
           canAfford = getEnergyAmount(f.tier) >= f.cost;
           onBuy = () => {
@@ -2190,10 +2195,12 @@
         lvTxt = `Lv.${state.labLv}/5`;
         if (state.labLv >= 5) {
           isMax = true;
+          subtitleTxt = "최고 레벨 달성";
           priceTxt = "MAX";
         } else {
           const chk = canUpgradeLab();
           canAfford = chk.ok;
+          subtitleTxt = `필요: 💵 ${chk.next ? chk.next.cost.toLocaleString() : ""}${chk.ok ? "" : ` (${chk.reason})`}`;
           priceTxt = chk.ok ? `💵 ${chk.next.cost.toLocaleString()}` : chk.reason;
           onBuy = () => {
             state.gems -= chk.next.cost;
@@ -2207,6 +2214,7 @@
       } else if (pad.id === "gold_kiln") {
         isMax = state.goldKilnBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
+        subtitleTxt = "필요: 💵 1,000 · 광석10→금1";
         priceTxt = isMax ? "완공" : "💵 1,000";
         canAfford = !isMax && state.gems >= 1000;
         onBuy = () => {
@@ -2220,6 +2228,7 @@
       } else if (pad.id === "star_crystal_workshop") {
         isMax = state.starWorkshopBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
+        subtitleTxt = "필요: 💵 1,000 · 별가루10→결정1";
         priceTxt = isMax ? "완공" : "💵 1,000";
         canAfford = !isMax && state.gems >= 1000;
         onBuy = () => {
@@ -2233,6 +2242,7 @@
       } else if (pad.id === "star_gold_mixer") {
         isMax = state.mixerBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
+        subtitleTxt = "필요: 💵 10,000 · 금5+결정5→현자의돌";
         priceTxt = isMax ? "완공" : "💵 10,000";
         canAfford = !isMax && state.gems >= 10000;
         onBuy = () => {
@@ -2257,18 +2267,37 @@
         }
       } else {
         pad.progress = Math.max(0, pad.progress - dt * 2.5);
+        if (onPad && !isMax && !canAfford) {
+          activePadHint = {
+            ico: pad.icon,
+            title: `${pad.title} 건설/강화 · 필요 자원: ${priceTxt}`,
+            src: subtitleTxt,
+          };
+        }
       }
 
       window.Entities.updateStepPadTexture(pad.entity, {
         title: pad.title,
+        subtitle: subtitleTxt,
         icon: pad.icon,
-        accent: pad.accent,
+        accentHex: pad.accent,
         levelText: lvTxt,
-        priceText: priceTxt,
+        price: priceTxt,
         canAfford,
         isMax,
-        progress: pad.progress,
+        isStepped: onPad,
+        paidRatio: pad.progress,
       });
+    }
+
+    if (activePadHint) {
+      const hintEl = document.getElementById("missing-resource-popup");
+      if (hintEl) {
+        document.getElementById("mrp-ico").textContent = activePadHint.ico;
+        document.getElementById("mrp-title").textContent = activePadHint.title;
+        document.getElementById("mrp-src").textContent = activePadHint.src;
+        hintEl.classList.add("show");
+      }
     }
   }
 

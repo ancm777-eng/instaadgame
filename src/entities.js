@@ -1033,23 +1033,34 @@
     }
 
     // Large crisp Emoji Icon
-    ctx.font = "84px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
+    ctx.font = "76px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(icon, W * 0.5, H * 0.31);
+    ctx.fillText(icon, W * 0.5, H * 0.27);
 
     // Bold readable title with dark drop outline
-    ctx.font = "900 38px Pretendard, Apple SD Gothic Neo, system-ui, sans-serif";
+    const subtitle = opts.subtitle || "";
+    ctx.font = "900 36px Pretendard, Apple SD Gothic Neo, system-ui, sans-serif";
     ctx.lineWidth = 8;
     ctx.strokeStyle = "rgba(10, 14, 28, 0.92)";
-    ctx.strokeText(title, W * 0.5, H * 0.57);
+    const titleY = subtitle ? H * 0.47 : H * 0.55;
+    ctx.strokeText(title, W * 0.5, titleY);
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(title, W * 0.5, H * 0.57);
+    ctx.fillText(title, W * 0.5, titleY);
+
+    if (subtitle) {
+      ctx.font = "800 22px Pretendard, Apple SD Gothic Neo, system-ui, sans-serif";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(8, 12, 24, 0.95)";
+      ctx.strokeText(subtitle, W * 0.5, H * 0.61);
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText(subtitle, W * 0.5, H * 0.61);
+    }
 
     // Bold Price Pill at bottom half (adapts cleanly for hybrid prices like "💵160 + 🔮30")
     if (price) {
       const longPrice = String(price).length > 9;
-      const pillW = Math.min(cw - 44, longPrice ? 396 : 336);
-      const pillH = 66;
+      const pillW = Math.min(cw - 44, longPrice ? 420 : 346);
+      const pillH = 62;
       const pillX = (W - pillW) * 0.5;
       const pillY = H * 0.72;
       roundRectPath(ctx, pillX, pillY, pillW, pillH, 24);
@@ -1124,6 +1135,7 @@
     const key = [
       opts.icon || "",
       opts.title || "",
+      opts.subtitle || "",
       opts.price || "",
       opts.levelText || "",
       opts.dirLabel || "",
