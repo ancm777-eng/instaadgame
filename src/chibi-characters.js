@@ -202,14 +202,14 @@
   }
 
   // ===========================================================================
-  // 1. 2-Head-Tall Alchemist Hero (꼬마 연금술사 주인공)
+  // 1. 2-Head-Tall Chibi Monkey D. Luffy Hero (원피스 몽키 D. 루피 주인공)
   // ===========================================================================
   const HERO_TIERS = [
-    { robe: 0x4b6bd6, hat: 0x4862cc, trim: 0xffd24c, cape: 0xffc83b, aura: 0x62ebff },
-    { robe: 0x7b52d9, hat: 0x6c43cc, trim: 0xffe066, cape: 0xffb347, aura: 0xa47cff },
-    { robe: 0x2ea87e, hat: 0x26926c, trim: 0xffe575, cape: 0xffcf54, aura: 0x5effb8 },
-    { robe: 0xd94875, hat: 0xc23862, trim: 0xffe97d, cape: 0xffdb5c, aura: 0xff7fb2 },
-    { robe: 0xf09c2b, hat: 0xdf8217, trim: 0xfff3a8, cape: 0xfff08a, aura: 0xffe86b },
+    { robe: 0xdc2626, hat: 0xf4c842, trim: 0xfacc15, cape: 0xfacc15, aura: 0x62ebff },
+    { robe: 0xdc2626, hat: 0xf4c842, trim: 0xffe066, cape: 0xfacc15, aura: 0xa47cff },
+    { robe: 0xdc2626, hat: 0xf4c842, trim: 0xffe575, cape: 0xfacc15, aura: 0x5effb8 },
+    { robe: 0xdc2626, hat: 0xf4c842, trim: 0xffe97d, cape: 0xfacc15, aura: 0xff7fb2 },
+    { robe: 0xdc2626, hat: 0xf4c842, trim: 0xfff3a8, cape: 0xfacc15, aura: 0xffe86b },
   ];
 
   function createAlchemistHero() {
@@ -253,241 +253,251 @@
     root.add(bodyPivot);
 
     const palette = HERO_TIERS[0];
-    const matRobe = makeToonMat(0x7c5cbf, { uncached: true });
-    const matHat = makeToonMat(0x9b72e8, { uncached: true });
-    const matTrim = makeToonMat(palette.trim, { uncached: true });
-    const matCape = makeToonMat(palette.cape, { uncached: true });
-    const matSkin = makeToonMat(0xff9ec4); // Loopy signature pastel pink fur
-    const matMuzzle = makeToonMat(0xffe7f0); // Cream muzzle & belly
-    const matHair = makeToonMat(0x7c482e);
-    const matBoot = makeToonMat(0x6b3a4e);
+    const matVest = makeToonMat(palette.robe, { uncached: true }); // Red open vest
+    const matStraw = makeToonMat(palette.hat, { uncached: true }); // Iconic golden straw hat
+    const matTrim = makeToonMat(palette.trim, { uncached: true }); // Gold buttons & sash
+    const matCape = makeToonMat(palette.cape, { uncached: true }); // Yellow waist sash tail
+    const matHatBand = makeToonMat(0xd92626); // Crimson ribbon around straw hat
+    const matShorts = makeToonMat(0x2563eb); // Blue denim shorts
+    const matCuff = makeToonMat(0xf8fafc); // Fluffy white shorts cuff
+    const matSkin = makeToonMat(0xffd3b0); // Warm peach skin
+    const matHair = makeToonMat(0x18181b); // Spiky black hair
+    const matSandal = makeToonMat(0xa16207); // Brown straw sandals
+    const matScar = makeToonMat(0x7c2d12); // Scar under eye & chest
     const matWood = makeToonMat(0x9a6439);
     const matDarkWood = makeToonMat(0x6b4122);
 
-    // Legs & sturdy boots
-    const legGeo = cachedGeo("hero_leg", () => new THREE.CylinderGeometry(0.11, 0.13, 0.34, 10));
-    const bootGeo = cachedGeo("hero_boot", () => new THREE.SphereGeometry(0.15, 10, 8));
+    // Legs: Blue denim shorts + white fluffy cuff + bare shins + straw sandals
+    const shortLegGeo = cachedGeo("luffy_short_leg", () => new THREE.CylinderGeometry(0.125, 0.145, 0.20, 10));
+    const cuffGeo = cachedGeo("luffy_short_cuff", () => new THREE.TorusGeometry(0.132, 0.036, 7, 14));
+    const shinGeo = cachedGeo("luffy_shin", () => new THREE.CylinderGeometry(0.082, 0.088, 0.15, 10));
+    const sandalGeo = cachedGeo("luffy_sandal", () => new THREE.SphereGeometry(0.14, 10, 8));
 
     const leftLeg = new THREE.Group();
-    leftLeg.position.set(-0.18, 0.32, 0);
-    addOutlinedMesh(leftLeg, legGeo, matRobe, { pos: [0, -0.06, 0] });
-    addOutlinedMesh(leftLeg, bootGeo, matBoot, { pos: [0, -0.22, 0.05], scale: [1.0, 0.72, 1.32] });
+    leftLeg.position.set(-0.17, 0.34, 0);
+    addOutlinedMesh(leftLeg, shortLegGeo, matShorts, { pos: [0, -0.02, 0] });
+    addOutlinedMesh(leftLeg, cuffGeo, matCuff, { pos: [0, -0.12, 0], rot: [Math.PI * 0.5, 0, 0], outlineScale: 1.07 });
+    addOutlinedMesh(leftLeg, shinGeo, matSkin, { pos: [0, -0.20, 0] });
+    addOutlinedMesh(leftLeg, sandalGeo, matSandal, { pos: [0, -0.28, 0.04], scale: [0.95, 0.45, 1.38] });
     bodyPivot.add(leftLeg);
 
     const rightLeg = new THREE.Group();
-    rightLeg.position.set(0.18, 0.32, 0);
-    addOutlinedMesh(rightLeg, legGeo, matRobe, { pos: [0, -0.06, 0] });
-    addOutlinedMesh(rightLeg, bootGeo, matBoot, { pos: [0, -0.22, 0.05], scale: [1.0, 0.72, 1.32] });
+    rightLeg.position.set(0.17, 0.34, 0);
+    addOutlinedMesh(rightLeg, shortLegGeo, matShorts, { pos: [0, -0.02, 0] });
+    addOutlinedMesh(rightLeg, cuffGeo, matCuff, { pos: [0, -0.12, 0], rot: [Math.PI * 0.5, 0, 0], outlineScale: 1.07 });
+    addOutlinedMesh(rightLeg, shinGeo, matSkin, { pos: [0, -0.20, 0] });
+    addOutlinedMesh(rightLeg, sandalGeo, matSandal, { pos: [0, -0.28, 0.04], scale: [0.95, 0.45, 1.38] });
     bodyPivot.add(rightLeg);
 
-    // Plump A-line alchemist robe torso
+    // Blue shorts hip base
     addOutlinedMesh(
       bodyPivot,
-      cachedGeo("hero_robe", () => new THREE.CylinderGeometry(0.30, 0.50, 0.68, 16)),
-      matRobe,
-      { pos: [0, 0.60, 0], outlineScale: 1.06 }
-    );
-    // Gold robe bottom hem & cream collar scarf
-    addOutlinedMesh(
-      bodyPivot,
-      cachedGeo("hero_hem", () => new THREE.TorusGeometry(0.47, 0.045, 8, 20)),
-      matTrim,
-      { pos: [0, 0.28, 0], rot: [Math.PI * 0.5, 0, 0], outlineScale: 1.08 }
-    );
-    addOutlinedMesh(
-      bodyPivot,
-      cachedGeo("hero_collar", () => new THREE.TorusGeometry(0.28, 0.068, 8, 16)),
-      makeToonMat(0xfff4de),
-      { pos: [0, 0.90, 0.02], rot: [Math.PI * 0.5, 0, 0], outlineScale: 1.08 }
-    );
-    // Waist belt + pouch
-    addOutlinedMesh(
-      bodyPivot,
-      cachedGeo("hero_belt", () => new THREE.CylinderGeometry(0.36, 0.38, 0.10, 14)),
-      matDarkWood,
-      { pos: [0, 0.54, 0], outlineScale: 1.06 }
-    );
-    addOutlinedMesh(
-      bodyPivot,
-      cachedGeo("hero_buckle", () => new THREE.BoxGeometry(0.15, 0.13, 0.08)),
-      matTrim,
-      { pos: [0, 0.54, 0.36], outlineScale: 1.1 }
+      cachedGeo("luffy_hips", () => new THREE.CylinderGeometry(0.35, 0.36, 0.16, 16)),
+      matShorts,
+      { pos: [0, 0.34, 0], outlineScale: 1.06 }
     );
 
-    // Star-patterned yellow cloak on back
+    // Core bare torso (visible through open red vest) + iconic X-shaped chest scar
+    addOutlinedMesh(
+      bodyPivot,
+      cachedGeo("luffy_chest", () => new THREE.CylinderGeometry(0.285, 0.335, 0.58, 16)),
+      matSkin,
+      { pos: [0, 0.65, 0.01], outlineScale: 1.05 }
+    );
+    const chestScarGeo = cachedGeo("luffy_chest_scar", () => new THREE.BoxGeometry(0.20, 0.038, 0.03));
+    addOutlinedMesh(bodyPivot, chestScarGeo, matScar, { pos: [0, 0.72, 0.305], rot: [0, 0, 0.68], outline: false });
+    addOutlinedMesh(bodyPivot, chestScarGeo, matScar, { pos: [0, 0.72, 0.305], rot: [0, 0, -0.68], outline: false });
+
+    // Open Red Vest (Back shell + Left & Right front lapels + Gold buttons)
+    addOutlinedMesh(
+      bodyPivot,
+      cachedGeo("luffy_vest_back", () => new THREE.CylinderGeometry(0.31, 0.36, 0.56, 14)),
+      matVest,
+      { pos: [0, 0.64, -0.06], scale: [1.06, 1.0, 0.88], outlineScale: 1.06 }
+    );
+    const lapelGeo = cachedGeo("luffy_vest_lapel", () => new THREE.BoxGeometry(0.18, 0.54, 0.24));
+    addOutlinedMesh(bodyPivot, lapelGeo, matVest, { pos: [-0.21, 0.64, 0.14], rot: [0, 0.22, 0], outlineScale: 1.06 });
+    addOutlinedMesh(bodyPivot, lapelGeo, matVest, { pos: [0.21, 0.64, 0.14], rot: [0, -0.22, 0], outlineScale: 1.06 });
+    const btnGeo = cachedGeo("luffy_vest_btn", () => new THREE.SphereGeometry(0.042, 8, 8));
+    [0.54, 0.67, 0.80].forEach((by) => {
+      addOutlinedMesh(bodyPivot, btnGeo, matTrim, { pos: [-0.145, by, 0.265], scale: [1, 1, 0.6], outline: false });
+    });
+
+    // Yellow Waist Sash + Knot
+    addOutlinedMesh(
+      bodyPivot,
+      cachedGeo("luffy_sash", () => new THREE.CylinderGeometry(0.355, 0.365, 0.125, 16)),
+      matTrim,
+      { pos: [0, 0.43, 0], outlineScale: 1.06 }
+    );
+    addOutlinedMesh(
+      bodyPivot,
+      cachedGeo("luffy_sash_knot", () => new THREE.SphereGeometry(0.095, 8, 8)),
+      matTrim,
+      { pos: [-0.10, 0.43, 0.34], scale: [1.1, 0.9, 0.7], outlineScale: 1.08 }
+    );
+
+    // Flowing Yellow Sash Tail on back (keeps capeMesh slot for smooth walk animation)
     const capeMesh = new THREE.Group();
-    capeMesh.position.set(0, 0.88, -0.22);
+    capeMesh.position.set(0, 0.43, -0.32);
     addOutlinedMesh(
       capeMesh,
-      cachedGeo("hero_cape", () => new THREE.ConeGeometry(0.42, 0.62, 10, 1, false, -Math.PI * 0.42, Math.PI * 0.84)),
+      cachedGeo("luffy_sash_tail", () => new THREE.ConeGeometry(0.16, 0.38, 8)),
       matCape,
-      { pos: [0, -0.28, -0.08], rot: [0.22, Math.PI, 0], scale: [1.1, 1.0, 0.55], outlineScale: 1.07 }
+      { pos: [-0.07, -0.14, -0.05], rot: [0.45, 0, -0.22], scale: [0.9, 1.0, 0.45], outlineScale: 1.07 }
     );
     addOutlinedMesh(
       capeMesh,
-      makeStarGeometry(0.14, 0.06, 0.03),
-      makeToonMat(0xfff7b8, { emissive: 0xffe46b, emissiveIntensity: 0.2 }),
-      { pos: [0, -0.34, -0.25], rot: [0.22, 0, 0], outline: false }
+      cachedGeo("luffy_sash_tail", () => new THREE.ConeGeometry(0.16, 0.38, 8)),
+      matCape,
+      { pos: [0.08, -0.16, -0.06], rot: [0.52, 0, 0.24], scale: [0.85, 1.0, 0.45], outlineScale: 1.07 }
     );
     bodyPivot.add(capeMesh);
 
-    // Sturdy Wooden Backpack Carrier ("지게" frame) for holding wide 0.95m crates
+    // Sturdy Wooden Backpack Carrier ("지게" frame) widened for dual Ore & Stardust crate stacks
     const backpack = new THREE.Group();
     backpack.position.set(0, 0.62, -0.34);
     const postGeo = cachedGeo("pack_post", () => new THREE.BoxGeometry(0.08, 0.72, 0.08));
-    addOutlinedMesh(backpack, postGeo, matWood, { pos: [-0.22, 0.14, 0] });
-    addOutlinedMesh(backpack, postGeo, matWood, { pos: [0.22, 0.14, 0] });
-    const barGeo = cachedGeo("pack_bar", () => new THREE.BoxGeometry(0.56, 0.075, 0.08));
+    addOutlinedMesh(backpack, postGeo, matWood, { pos: [-0.26, 0.14, 0] });
+    addOutlinedMesh(backpack, postGeo, matWood, { pos: [0.26, 0.14, 0] });
+    const barGeo = cachedGeo("pack_bar", () => new THREE.BoxGeometry(0.64, 0.075, 0.08));
     addOutlinedMesh(backpack, barGeo, matDarkWood, { pos: [0, 0.32, -0.02] });
     addOutlinedMesh(backpack, barGeo, matDarkWood, { pos: [0, -0.04, -0.02] });
-    // Bottom horizontal carrier ledge where crate stacks rest
     addOutlinedMesh(
       backpack,
-      cachedGeo("pack_ledge", () => new THREE.BoxGeometry(0.68, 0.08, 0.42)),
+      cachedGeo("pack_ledge_dual", () => new THREE.BoxGeometry(0.92, 0.08, 0.44)),
       matWood,
-      { pos: [0, -0.14, -0.20] }
+      { pos: [0, -0.14, -0.21] }
     );
     bodyPivot.add(backpack);
 
-    // Wide crates stack cleanly right above the carrier ledge behind hero
+    // Dual-column crate stack anchor behind Luffy
     const backStackAnchor = new THREE.Group();
     backStackAnchor.position.set(0, 0.58, -0.58);
     bodyPivot.add(backStackAnchor);
 
-    // Arms + Right-hand Crystal Alchemist Staff
-    const sleeveGeo = cachedGeo("hero_arm", () => new THREE.CylinderGeometry(0.10, 0.14, 0.38, 10));
-    const handGeo = cachedGeo("hero_hand", () => new THREE.SphereGeometry(0.105, 10, 8));
+    // Arms: Red short sleeves + bare peach forearms + clenched fists (Gomu Gomu punch!)
+    const sleeveGeo = cachedGeo("luffy_sleeve", () => new THREE.CylinderGeometry(0.105, 0.135, 0.20, 10));
+    const forearmGeo = cachedGeo("luffy_forearm", () => new THREE.CylinderGeometry(0.078, 0.088, 0.21, 10));
+    const handGeo = cachedGeo("hero_hand", () => new THREE.SphereGeometry(0.108, 10, 8));
 
     const leftArm = new THREE.Group();
-    leftArm.position.set(-0.37, 0.84, 0.02);
-    addOutlinedMesh(leftArm, sleeveGeo, matRobe, { pos: [0, -0.16, 0], rot: [0, 0, -0.18] });
-    addOutlinedMesh(leftArm, handGeo, matSkin, { pos: [-0.04, -0.36, 0.02] });
+    leftArm.position.set(-0.37, 0.85, 0.02);
+    addOutlinedMesh(leftArm, sleeveGeo, matVest, { pos: [0, -0.08, 0], rot: [0, 0, -0.18] });
+    addOutlinedMesh(leftArm, forearmGeo, matSkin, { pos: [-0.03, -0.25, 0.01], rot: [0, 0, -0.12] });
+    addOutlinedMesh(leftArm, handGeo, matSkin, { pos: [-0.04, -0.37, 0.03] });
     bodyPivot.add(leftArm);
 
     const rightArm = new THREE.Group();
-    rightArm.position.set(0.37, 0.84, 0.02);
-    addOutlinedMesh(rightArm, sleeveGeo, matRobe, { pos: [0, -0.16, 0], rot: [0, 0, 0.18] });
-    addOutlinedMesh(rightArm, handGeo, matSkin, { pos: [0.04, -0.36, 0.02] });
-
-    // Glowing Alchemist Staff held in right hand
-    const staffGroup = new THREE.Group();
-    staffGroup.position.set(0.06, -0.36, 0.12);
-    staffGroup.rotation.x = Math.PI * 0.36;
+    rightArm.position.set(0.37, 0.85, 0.02);
+    addOutlinedMesh(rightArm, sleeveGeo, matVest, { pos: [0, -0.08, 0], rot: [0, 0, 0.18] });
+    addOutlinedMesh(rightArm, forearmGeo, matSkin, { pos: [0.03, -0.25, 0.01], rot: [0, 0, 0.12] });
+    addOutlinedMesh(rightArm, handGeo, matSkin, { pos: [0.04, -0.37, 0.03] });
     addOutlinedMesh(
-      staffGroup,
-      cachedGeo("staff_shaft", () => new THREE.CylinderGeometry(0.038, 0.032, 1.08, 8)),
-      matWood,
-      { pos: [0, 0.25, 0] }
-    );
-    addOutlinedMesh(
-      staffGroup,
-      cachedGeo("staff_ring", () => new THREE.TorusGeometry(0.11, 0.03, 8, 14)),
+      rightArm,
+      cachedGeo("luffy_wrist_cuff", () => new THREE.TorusGeometry(0.085, 0.022, 6, 12)),
       matTrim,
-      { pos: [0, 0.82, 0] }
+      { pos: [0.04, -0.31, 0.02], rot: [Math.PI * 0.5, 0, 0], outline: false }
     );
-    addOutlinedMesh(
-      staffGroup,
-      cachedGeo("staff_gem", () => new THREE.OctahedronGeometry(0.135, 0)),
-      makeToonMat(0x5ef0ff, { emissive: 0x3ad8ff, emissiveIntensity: 0.55 }),
-      { pos: [0, 0.90, 0], scale: [0.9, 1.25, 0.9] }
-    );
-    rightArm.add(staffGroup);
     bodyPivot.add(rightArm);
 
-    // Cute flat beaver tail at the back (Loopy!)
-    addOutlinedMesh(
-      bodyPivot,
-      cachedGeo("loopy_tail", () => new THREE.SphereGeometry(0.24, 10, 8)),
-      makeToonMat(0xc46b88),
-      { pos: [0, 0.30, -0.45], rot: [0.35, 0, 0], scale: [1.05, 0.34, 1.45], outlineScale: 1.07 }
-    );
-
-    // Big 2등신 Storybook Loopy Head + Round Beaver Ears + Signature Bucktooth
+    // Big 2등신 Chibi Monkey D. Luffy Head + Scar + Wide Grin + Spiky Black Hair
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.30, 0.02);
     addOutlinedMesh(
       headGroup,
       cachedGeo("hero_head", () => new THREE.SphereGeometry(0.46, 20, 16)),
       matSkin,
-      { scale: [1.08, 0.96, 1.02], outlineScale: 1.05 }
+      { scale: [1.06, 0.96, 1.02], outlineScale: 1.05 }
     );
-    // Cream muzzle oval + cute dark nose + signature single white front bucktooth
-    addOutlinedMesh(
-      headGroup,
-      cachedGeo("loopy_muzzle", () => new THREE.SphereGeometry(0.20, 12, 10)),
-      matMuzzle,
-      { pos: [0, -0.11, 0.38], scale: [1.15, 0.78, 0.65], outline: false }
-    );
-    addOutlinedMesh(
-      headGroup,
-      cachedGeo("loopy_nose", () => new THREE.SphereGeometry(0.065, 8, 8)),
-      makeToonMat(0x4a2030),
-      { pos: [0, -0.04, 0.49], scale: [1.2, 0.85, 0.8], outline: false }
-    );
-    addOutlinedMesh(
-      headGroup,
-      cachedGeo("loopy_tooth", () => new THREE.BoxGeometry(0.105, 0.095, 0.04)),
-      makeToonMat(0xffffff),
-      { pos: [0, -0.17, 0.48], outline: false }
-    );
-    buildCuteEyesAndCheeks(headGroup, 0.44, 0.165, 0.02);
 
-    // Round pink beaver ears + cute signature top hair tuft
+    // Human ears
     [-1, 1].forEach((side) => {
       addOutlinedMesh(
         headGroup,
-        cachedGeo("loopy_ear", () => new THREE.SphereGeometry(0.145, 10, 10)),
+        cachedGeo("luffy_ear", () => new THREE.SphereGeometry(0.105, 10, 8)),
         matSkin,
-        { pos: [side * 0.38, 0.30, 0.02], scale: [1.0, 1.0, 0.58], outlineScale: 1.08 }
-      );
-      addOutlinedMesh(
-        headGroup,
-        cachedGeo("loopy_ear_in", () => new THREE.SphereGeometry(0.08, 8, 8)),
-        matMuzzle,
-        { pos: [side * 0.38, 0.30, 0.07], scale: [1.0, 1.0, 0.4], outline: false }
+        { pos: [side * 0.45, -0.02, 0.0], scale: [0.55, 0.95, 0.72], outlineScale: 1.08 }
       );
     });
+
+    buildCuteEyesAndCheeks(headGroup, 0.44, 0.16, 0.02);
+
+    // Signature Scar with 2 stitches under Luffy's left eye (+X side)
     addOutlinedMesh(
       headGroup,
-      cachedGeo("loopy_tuft", () => new THREE.ConeGeometry(0.07, 0.18, 7)),
-      matHair,
-      { pos: [0, 0.45, 0.16], rot: [0.35, 0, 0], outline: false }
+      cachedGeo("luffy_eye_scar", () => new THREE.BoxGeometry(0.13, 0.022, 0.02)),
+      matScar,
+      { pos: [0.165, -0.092, 0.445], rot: [0, 0, -0.18], outline: false }
+    );
+    const stitchGeo = cachedGeo("luffy_scar_stitch", () => new THREE.BoxGeometry(0.018, 0.048, 0.02));
+    addOutlinedMesh(headGroup, stitchGeo, matScar, { pos: [0.135, -0.087, 0.448], rot: [0, 0, -0.18], outline: false });
+    addOutlinedMesh(headGroup, stitchGeo, matScar, { pos: [0.195, -0.097, 0.448], rot: [0, 0, -0.18], outline: false });
+
+    // Wide energetic Luffy grin
+    addOutlinedMesh(
+      headGroup,
+      cachedGeo("luffy_mouth_bg", () => new THREE.BoxGeometry(0.25, 0.095, 0.04)),
+      makeToonMat(0x3b1818),
+      { pos: [0, -0.175, 0.42], outline: false }
+    );
+    addOutlinedMesh(
+      headGroup,
+      cachedGeo("luffy_grin", () => new THREE.BoxGeometry(0.21, 0.068, 0.045)),
+      makeToonMat(0xffffff),
+      { pos: [0, -0.172, 0.425], outline: false }
     );
 
-    // Cute Alchemist Pointed Hat tilted slightly back so Loopy's face & ears shine
+    // Messy Spiky Jet-Black Hair Cap & Bangs
+    addOutlinedMesh(
+      headGroup,
+      cachedGeo("luffy_hair_cap", () => new THREE.SphereGeometry(0.475, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+      matHair,
+      { pos: [0, 0.04, -0.03], scale: [1.06, 0.96, 1.04], outlineScale: 1.04 }
+    );
+    const spikeGeo = cachedGeo("luffy_hair_spike", () => new THREE.ConeGeometry(0.088, 0.23, 6));
+    [
+      { pos: [-0.28, 0.19, 0.36], rot: [2.25, 0, 0.42] },
+      { pos: [-0.14, 0.22, 0.41], rot: [2.35, 0, 0.18] },
+      { pos: [0.00, 0.23, 0.43], rot: [2.40, 0, 0.00] },
+      { pos: [0.14, 0.22, 0.41], rot: [2.35, 0, -0.18] },
+      { pos: [0.28, 0.19, 0.36], rot: [2.25, 0, -0.42] },
+      { pos: [-0.41, 0.10, 0.16], rot: [1.85, 0, 0.85] },
+      { pos: [0.41, 0.10, 0.16], rot: [1.85, 0, -0.85] },
+      { pos: [-0.24, 0.06, -0.42], rot: [-2.15, 0, 0.35] },
+      { pos: [0.00, 0.05, -0.45], rot: [-2.25, 0, 0.00] },
+      { pos: [0.24, 0.06, -0.42], rot: [-2.15, 0, -0.35] },
+    ].forEach((sp) => {
+      addOutlinedMesh(headGroup, spikeGeo, matHair, { pos: sp.pos, rot: sp.rot, outline: false });
+    });
+
+    // Iconic Golden Straw Hat with Crimson Red Ribbon Band (tilted slightly back)
     const hatGroup = new THREE.Group();
-    hatGroup.position.set(0, 0.34, -0.06);
-    hatGroup.rotation.x = -0.22;
-    hatGroup.scale.setScalar(0.86);
+    hatGroup.position.set(0, 0.28, -0.05);
+    hatGroup.rotation.x = -0.16;
     addOutlinedMesh(
       hatGroup,
-      cachedGeo("hat_brim", () => new THREE.CylinderGeometry(0.76, 0.80, 0.075, 22)),
-      matHat,
-      { pos: [0, 0, 0], outlineScale: 1.05 }
+      cachedGeo("luffy_hat_brim", () => new THREE.CylinderGeometry(0.74, 0.78, 0.055, 24)),
+      matStraw,
+      { pos: [0, 0, 0], outlineScale: 1.04 }
     );
     addOutlinedMesh(
       hatGroup,
-      cachedGeo("hat_band", () => new THREE.CylinderGeometry(0.45, 0.48, 0.13, 18)),
-      matTrim,
-      { pos: [0, 0.09, 0], outlineScale: 1.06 }
+      cachedGeo("luffy_hat_band", () => new THREE.CylinderGeometry(0.45, 0.465, 0.13, 20)),
+      matHatBand,
+      { pos: [0, 0.08, 0], outlineScale: 1.05 }
     );
     addOutlinedMesh(
       hatGroup,
-      cachedGeo("hat_buckle", () => new THREE.BoxGeometry(0.19, 0.16, 0.09)),
-      makeToonMat(0xfff1a6, { emissive: 0xffd24c, emissiveIntensity: 0.2 }),
-      { pos: [0, 0.095, 0.46], outlineScale: 1.09 }
+      cachedGeo("luffy_hat_crown", () => new THREE.SphereGeometry(0.455, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+      matStraw,
+      { pos: [0, 0.11, 0], scale: [1.0, 0.72, 1.0], outlineScale: 1.05 }
     );
     addOutlinedMesh(
       hatGroup,
-      cachedGeo("hat_cone_low", () => new THREE.CylinderGeometry(0.24, 0.44, 0.42, 16)),
-      matHat,
-      { pos: [0, 0.34, 0], outlineScale: 1.05 }
-    );
-    addOutlinedMesh(
-      hatGroup,
-      cachedGeo("hat_cone_tip", () => new THREE.ConeGeometry(0.24, 0.46, 14)),
-      matHat,
-      { pos: [-0.08, 0.67, -0.11], rot: [-0.42, 0, 0.32], outlineScale: 1.06 }
+      cachedGeo("luffy_hat_ring", () => new THREE.TorusGeometry(0.24, 0.024, 6, 16)),
+      makeToonMat(0xd9a826),
+      { pos: [0, 0.40, 0], rot: [Math.PI * 0.5, 0, 0], outline: false }
     );
     headGroup.add(hatGroup);
     bodyPivot.add(headGroup);
@@ -507,7 +517,7 @@
       guideArrowGroup,
       guideArrowMat,
       backStackAnchor,
-      materials: { robe: matRobe, hat: matHat, trim: matTrim, cape: matCape },
+      materials: { robe: matVest, hat: matStraw, trim: matTrim, cape: matCape },
       tierScale: 1.0,
     };
   }

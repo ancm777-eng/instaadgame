@@ -182,8 +182,8 @@
     ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // West Resource Sales & Crafting Cluster (Close to South Resources!)
-    fillZone(-16.4, -5.2, -0.2, 7.2, "rgba(32, 40, 72, 0.78)", "rgba(247, 220, 161, 0.56)", 20);
+    // West Resource Sales & Crafting Cluster (Expanded for outer perimeter storages)
+    fillZone(-16.8, -7.2, -2.8, 9.8, "rgba(32, 40, 72, 0.78)", "rgba(247, 220, 161, 0.56)", 20);
 
     // Ornate Central Arcane Medallion around Spawn (0, 2.5)
     ctx.save();

@@ -543,7 +543,21 @@
     stackAnchor.position.set(0, 0.27, 0);
     root.add(stackAnchor);
 
-    return { root, visualRoot, stackAnchor };
+    // Overhead Dynamic Cash Amount Badge (visible when cash > 0)
+    const amountSprite = createOverheadBannerSprite({
+      text: "",
+      accentColor: "#4ade80",
+      borderColor: "#4ade80",
+      x: 0,
+      y: 1.35,
+      z: 0,
+      w: 2.1,
+      h: 0.56,
+    });
+    amountSprite.visible = false;
+    root.add(amountSprite);
+
+    return { root, visualRoot, stackAnchor, amountSprite };
   }
 
   function createShowcaseCounter({ x = -7.6, z = -11.4, kind = "jewel", accentColor = 0xc56bff } = {}) {
@@ -1270,6 +1284,67 @@
     return { root, orb, ring, topSprite, bottomSprite, x, z, accent: accentHex };
   }
 
+  function createResourceSignpost(opts = {}) {
+    const x = opts.x || 0;
+    const z = opts.z || 0;
+    const accentHex = opts.accent || "#60a5fa";
+    const title = opts.title || "";
+    const subtitle = opts.subtitle || "";
+    const root = new THREE.Group();
+    root.position.set(x, 0, z);
+
+    const accentColor = new THREE.Color(accentHex);
+    const stoneMat = chibi().makeToonMat(0x28324d);
+    const woodMat = chibi().makeToonMat(0x8c5832);
+    const darkWoodMat = chibi().makeToonMat(0x5c361c);
+    const accentMat = chibi().makeToonMat(accentColor, { emissive: accentColor, emissiveIntensity: 0.45 });
+
+    // Stone plinth base
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(0.92, 0.18, 0.92), stoneMat, {
+      pos: [0, 0.09, 0],
+      castShadow: true,
+      receiveShadow: true,
+      outlineScale: 1.04,
+    });
+    // Vertical timber post
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(0.22, 1.85, 0.22), woodMat, {
+      pos: [0, 1.02, 0],
+      castShadow: true,
+      outlineScale: 1.04,
+    });
+    // Horizontal wooden signboard panel + glowing accent frame
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.42, 0.58, 0.14), darkWoodMat, {
+      pos: [0, 1.48, 0.06],
+      castShadow: true,
+      outlineScale: 1.04,
+    });
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.26, 0.44, 0.17), accentMat, {
+      pos: [0, 1.48, 0.07],
+      outline: false,
+    });
+    // Glowing top emblem
+    chibi().addOutlinedMesh(root, new THREE.OctahedronGeometry(0.18, 0), accentMat, {
+      pos: [0, 2.08, 0],
+      outlineScale: 1.06,
+    });
+
+    const bannerSprite = createOverheadBannerSprite({
+      text: title,
+      subtitle,
+      x: 0,
+      y: 2.75,
+      z: 0,
+      w: 3.3,
+      h: 0.88,
+      accentColor: accentHex,
+      borderColor: accentHex,
+      renderOrder: 999,
+    });
+    root.add(bannerSprite);
+
+    return { root, bannerSprite, x, z };
+  }
+
   function createGoldenAirship() {
     return chibi().createGoldenAirship ? chibi().createGoldenAirship() : { root: new THREE.Group() };
   }
@@ -1320,6 +1395,7 @@
     createResourceNode,
     createSmallStorage,
     createEnergyTile,
+    createResourceSignpost,
     createWoodenPalletZone,
     updateWoodenPalletZone,
     createStepPad,

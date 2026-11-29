@@ -37,16 +37,16 @@
     3: { key: "dim3", icon: "🌟", name: "3차 차원 에너지", accent: "#facc15", hex: 0xfacc15 },
   };
 
-  // West Cluster (Resource Sales & Crafting) + North Cluster (All Tech / R&D Facilities)
+  // West Cluster (Resource Sales & Crafting) + Outer Perimeter Storages + North R&D District
   const BUILDING_POS = {
-    // West Crafting & Market Strip (Directly above South Resources)
+    // West Crafting & Market Strip + Outer Perimeter Storages
     ore_market: { x: -12.5, z: 3.5 },
-    storage_ore: { x: -9.0, z: 3.5 },
+    storage_ore: { x: -15.4, z: 8.6 },
     gold_kiln: { x: -12.5, z: -2.2 },
-    storage_gold: { x: -9.0, z: -2.2 },
+    storage_gold: { x: -15.4, z: -5.6 },
     star_crystal_workshop: { x: -4.5, z: 3.5 },
-    storage_stardust: { x: -1.5, z: 3.5 },
-    storage_star_crystal: { x: -4.5, z: 0.6 },
+    storage_stardust: { x: 6.8, z: 8.6 },
+    storage_star_crystal: { x: -8.6, z: -6.0 },
     star_gold_mixer: { x: -4.5, z: -2.6 },
     // North Tech & R&D District
     bag_station: { x: -7.0, z: -12.6 },
@@ -190,7 +190,7 @@
     rotY: 0,
     swingTimer: 0,
     swingDuration: 0.14,
-    bagItems: [],
+    bags: { ore: [], star: [] },
     harvestCooldown: 0,
     transferCooldown: 0,
   };
@@ -212,7 +212,8 @@
     projectiles: [],
     fxMeshes: [],
     flyingBricks: [],
-    heroBackVisuals: [],
+    heroBackVisualsOre: [],
+    heroBackVisualsStar: [],
     popAnims: [],
     dustTimer: 0,
     skillCooldown: 0,
@@ -276,10 +277,10 @@
   }
 
   const RESOURCE_SOURCES = {
-    ore: "남서쪽 광석 광산 또는 ⛏️ 광석 창고",
-    stardust: "남동쪽 별빛 채집지 또는 ✨ 별가루 창고",
-    gold: "🔥 금 나와라 뚝딱 가마(광석 10) 또는 🪙 금 창고",
-    star_crystal: "✨ 별가루 뭉치기 공방(별가루 10) 또는 💠 결정 창고",
+    ore: "남서쪽 ⛏️ 광석 채집장 또는 외곽 광석 창고",
+    stardust: "남동쪽 ✨ 별가루 채집장 또는 외곽 별가루 창고",
+    gold: "🔥 금 나와라 뚝딱 가마(광석 10) 또는 외곽 금 창고",
+    star_crystal: "✨ 별가루 뭉치기 공방(별가루 10) 또는 외곽 결정 창고",
   };
 
   function showMissingResourcePopup(itemType) {
@@ -324,6 +325,41 @@
 
   function getHeroBagCap() {
     return BAG_CAPS[Math.max(0, Math.min(2, state.bagLv))] || 15;
+  }
+
+  function getBagKeyForItem(type) {
+    return type === "stardust" || type === "star_crystal" ? "star" : "ore";
+  }
+
+  function getBagForItem(type) {
+    return player.bags[getBagKeyForItem(type)];
+  }
+
+  function canAddToBag(type) {
+    return getBagForItem(type).length < getHeroBagCap();
+  }
+
+  function addToBag(type) {
+    getBagForItem(type).push(type);
+  }
+
+  function takeFromBag(type) {
+    const bag = getBagForItem(type);
+    const idx = bag.indexOf(type);
+    if (idx === -1) return false;
+    bag.splice(idx, 1);
+    return true;
+  }
+
+  function getTotalBagCount() {
+    return player.bags.ore.length + player.bags.star.length;
+  }
+
+  function countInBags(type) {
+    const bag = getBagForItem(type);
+    let c = 0;
+    for (let i = 0; i < bag.length; i++) if (bag[i] === type) c++;
+    return c;
   }
 
   function getRepairCostPer100() {
@@ -427,7 +463,25 @@
       }
     }
 
-    // 4 x 1-Tile Storages
+    // Ore & Stardust Gathering Zone Signposts (South Valley Entrances)
+    const oreSign = Entities.createResourceSignpost({
+      x: -3.2,
+      z: 10.1,
+      title: "⛏️ 광석 채집장",
+      subtitle: "교역소 · 금 가마 재료",
+      accent: "#60a5fa",
+    });
+    Engine.stationGroup.add(oreSign.root);
+    const starSign = Entities.createResourceSignpost({
+      x: 3.2,
+      z: 10.1,
+      title: "✨ 별가루 채집장",
+      subtitle: "연구실 · 별빛 공방 재료",
+      accent: "#d8b4fe",
+    });
+    Engine.stationGroup.add(starSign.root);
+
+    // 4 x 1-Tile Storages (Outer Perimeter)
     const storageSpecs = [
       { id: "storage_ore", itemType: "ore", title: "⛏️ 광석 창고", accent: "#60a5fa" },
       { id: "storage_gold", itemType: "gold", title: "🪙 금 창고", accent: "#f5b942" },
@@ -449,41 +503,41 @@
     Engine.stationGroup.add(omPallet.root);
     const omPed = Entities.createGemPedestal(omPos.x - 2.5, omPos.z + 2.3, "💵 교역소 수익");
     Engine.stationGroup.add(omPed.root);
-    runtime.buildings.ore_market = { x: omPos.x, z: omPos.z, sellX: omPos.x, sellZ: omPos.z + 2.3, cashX: omPos.x - 2.5, cashZ: omPos.z + 2.3, entity: omEnt, sellPallet: omPallet, pedestal: omPed, cash: 0, queue: [], cooldown: 0 };
+    runtime.buildings.ore_market = { x: omPos.x, z: omPos.z, sellX: omPos.x, sellZ: omPos.z + 2.3, cashX: omPos.x - 2.5, cashZ: omPos.z + 2.3, entity: omEnt, sellPallet: omPallet, pedestal: omPed, cash: 0, cashUnit: 10, cashVisuals: [], queue: [], cooldown: 0 };
 
     // 2) Gold Kiln (West)
     const gkPos = BUILDING_POS.gold_kiln;
     const gkEnt = Entities.createProductionMachine("cutter");
     gkEnt.root.position.set(gkPos.x, 0, gkPos.z);
-    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 나와라 뚝딱 가마", accentColor: "#f5b942", borderColor: "#f5b942", scaleX: 3.2, scaleY: 0.72 });
+    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 나와라 뚝딱 가마", accentColor: "#f5b942", borderColor: "#f5b942", w: 3.3, h: 0.76 });
     gkBanner.position.set(0, 3.6, 0);
     gkEnt.root.add(gkBanner);
     Engine.stationGroup.add(gkEnt.root);
     const gkPed = Entities.createGemPedestal(gkPos.x - 2.3, gkPos.z, "🪙 금 판매 (200💵)");
     Engine.stationGroup.add(gkPed.root);
-    runtime.buildings.gold_kiln = { x: gkPos.x, z: gkPos.z, cashX: gkPos.x - 2.3, cashZ: gkPos.z, entity: gkEnt, pedestal: gkPed, cash: 0, inQueue: [], progress: 0 };
+    runtime.buildings.gold_kiln = { x: gkPos.x, z: gkPos.z, cashX: gkPos.x - 2.3, cashZ: gkPos.z, entity: gkEnt, banner: gkBanner, pedestal: gkPed, cash: 0, cashUnit: 100, cashVisuals: [], inQueue: [], progress: 0 };
 
     // 3) Star Crystal Workshop (West)
     const swPos = BUILDING_POS.star_crystal_workshop;
     const swEnt = Entities.createProductionMachine("cauldron");
     swEnt.root.position.set(swPos.x, 0, swPos.z);
-    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 뭉치기 공방", accentColor: "#38bdf8", borderColor: "#38bdf8", scaleX: 3.2, scaleY: 0.72 });
+    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 뭉치기 공방", accentColor: "#38bdf8", borderColor: "#38bdf8", w: 3.3, h: 0.76 });
     swBanner.position.set(0, 3.6, 0);
     swEnt.root.add(swBanner);
     Engine.stationGroup.add(swEnt.root);
-    runtime.buildings.star_crystal_workshop = { x: swPos.x, z: swPos.z, entity: swEnt, inQueue: [], progress: 0 };
+    runtime.buildings.star_crystal_workshop = { x: swPos.x, z: swPos.z, entity: swEnt, banner: swBanner, inQueue: [], progress: 0 };
 
     // 4) Star Gold Mixer (West)
     const mxPos = BUILDING_POS.star_gold_mixer;
     const mxEnt = Entities.createProductionMachine("distillery");
     mxEnt.root.position.set(mxPos.x, 0, mxPos.z);
-    const mxBanner = Entities.createOverheadBannerSprite({ text: "💎 우주최강 금별 믹서기", accentColor: "#f43f5e", borderColor: "#f43f5e", scaleX: 3.4, scaleY: 0.76 });
+    const mxBanner = Entities.createOverheadBannerSprite({ text: "💎 우주최강 금별 믹서기", accentColor: "#f43f5e", borderColor: "#f43f5e", w: 3.6, h: 0.80 });
     mxBanner.position.set(0, 3.7, 0);
     mxEnt.root.add(mxBanner);
     Engine.stationGroup.add(mxEnt.root);
     const mxPed = Entities.createGemPedestal(mxPos.x - 2.3, mxPos.z, "💎 현자의 돌 (5,000💵)");
     Engine.stationGroup.add(mxPed.root);
-    runtime.buildings.star_gold_mixer = { x: mxPos.x, z: mxPos.z, cashX: mxPos.x - 2.3, cashZ: mxPos.z, entity: mxEnt, pedestal: mxPed, cash: 0, inGold: [], inCrystal: [], progress: 0 };
+    runtime.buildings.star_gold_mixer = { x: mxPos.x, z: mxPos.z, cashX: mxPos.x - 2.3, cashZ: mxPos.z, entity: mxEnt, banner: mxBanner, pedestal: mxPed, cash: 0, cashUnit: 500, cashVisuals: [], inGold: [], inCrystal: [], progress: 0 };
 
     // 5) North Tech District: Bag Station, Monggle Energy Lab, Fairy Shrine
     const bagPos = BUILDING_POS.bag_station;
@@ -635,7 +689,7 @@
     spawnBurstVfx(rootObj.position.x, 1.2, rootObj.position.z, 0xf7dca1, 14);
   }
 
-  function syncCrateStack(anchor, itemList, poolList, maxDraw = 12, cols = 1) {
+  function syncCrateStack(anchor, itemList, poolList, maxDraw = 12, cols = 1, xOffset = 0) {
     if (!anchor || !window.Entities) return;
     const count = Math.min(itemList.length, maxDraw);
     while (poolList.length < count) {
@@ -648,9 +702,59 @@
       anchor.remove(poolList.pop());
     }
     for (let i = 0; i < count; i++) {
+      const wantType = itemList[i] || "ore";
+      if (poolList[i].userData && poolList[i].userData.itemType !== wantType) {
+        anchor.remove(poolList[i]);
+        const fresh = window.Entities.createItemBlock(wantType);
+        fresh.scale.setScalar(0.75);
+        anchor.add(fresh);
+        poolList[i] = fresh;
+      }
       const col = cols > 1 ? i % cols : 0;
       const layer = Math.floor(i / cols);
-      poolList[i].position.set(cols > 1 ? (col - 0.5) * 0.72 : 0, layer * 0.19, 0);
+      poolList[i].position.set(xOffset + (cols > 1 ? (col - 0.5) * 0.72 : 0), layer * 0.19, 0);
+    }
+  }
+
+  function syncCashPedestal(b) {
+    if (!b || !b.pedestal || !b.pedestal.stackAnchor || !window.Entities) return;
+    const cash = b.cash || 0;
+    const unit = b.cashUnit || 10;
+    const targetCount = cash <= 0 ? 0 : Math.min(45, Math.max(1, Math.ceil(cash / unit)));
+    if (!b.cashVisuals) b.cashVisuals = [];
+
+    while (b.cashVisuals.length < targetCount) {
+      const m = window.Entities.createItemBlock("cash_bundle");
+      m.scale.setScalar(0.92);
+      b.pedestal.stackAnchor.add(m);
+      b.cashVisuals.push(m);
+    }
+    while (b.cashVisuals.length > targetCount) {
+      b.pedestal.stackAnchor.remove(b.cashVisuals.pop());
+    }
+    for (let i = 0; i < targetCount; i++) {
+      const slot = i % 9;
+      const col = slot % 3;
+      const row = Math.floor(slot / 3);
+      const layer = Math.floor(i / 9);
+      const mesh = b.cashVisuals[i];
+      mesh.position.set((col - 1) * 0.56, layer * 0.145, (row - 1) * 0.42);
+      mesh.rotation.y = layer % 2 === 0 ? 0.06 : -0.06;
+    }
+
+    if (b.pedestal.amountSprite) {
+      if (cash > 0) {
+        const layers = Math.ceil(targetCount / 9);
+        b.pedestal.amountSprite.visible = true;
+        b.pedestal.amountSprite.position.y = 0.95 + layers * 0.16;
+        window.Entities.updateOverheadBannerSprite(
+          b.pedestal.amountSprite,
+          `💵 ${cash.toLocaleString()}`,
+          "#4ade80"
+        );
+      } else {
+        b.pedestal.amountSprite.visible = false;
+      }
     }
   }
 
@@ -879,7 +983,7 @@
       window.Entities.animatePlayerHero(sceneObjs.hero, {
         vx: player.vx, vz: player.vz, moveSpeed: spd,
         swingProgress: player.swingTimer > 0 ? 1 - player.swingTimer / player.swingDuration : 0,
-        bagCount: player.bagItems.length, dt,
+        bagCount: getTotalBagCount(), dt,
       });
     }
 
@@ -914,12 +1018,12 @@
     }
 
     if (player.harvestCooldown > 0) player.harvestCooldown -= dt;
-    const bagCap = getHeroBagCap();
-    if (player.harvestCooldown <= 0 && player.bagItems.length < bagCap) {
+    if (player.harvestCooldown <= 0) {
       let best = null;
       let bestD = 2.8;
       for (const n of runtime.farmNodes) {
         if (n.respawnTimer > 0) continue;
+        if (!canAddToBag(n.kind)) continue;
         const d = Math.hypot(n.x - player.x, n.z - player.z);
         if (d < bestD) { bestD = d; best = n; }
       }
@@ -934,23 +1038,23 @@
           best.respawnTimer = 4.0;
           if (best.entity && best.entity.visualRoot) best.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
         }
-        player.bagItems.push(best.kind);
+        addToBag(best.kind);
         spawnFlyingItem(best.kind, best.x, 0.9, best.z, player.x, 1.4, player.z);
         spawnFloatingText(best.x, 1.5, best.z, `+1 ${meta.icon}`, "#bae6fd");
-        playTone(540 + Math.min(260, player.bagItems.length * 14), 0.05, "sine", 0.06);
+        playTone(540 + Math.min(260, getBagForItem(best.kind).length * 14), 0.05, "sine", 0.06);
       }
     }
 
-    // 2. Manual Hero Transfers (Storages <-> Bag -> Buildings)
+    // 2. Manual Hero Transfers (Storages <-> Separated Bags -> Buildings) & Live Tile Hints
     if (player.transferCooldown > 0) player.transferCooldown -= dt;
     if (player.transferCooldown <= 0) {
-      // Withdraw from 1-tile storages when bag has space
+      // Withdraw from 1-tile storages when item's dedicated bag has space
       for (const id of Object.keys(runtime.storages)) {
         const st = runtime.storages[id];
         const arr = state.storages[id];
-        if (Math.hypot(player.x - st.x, player.z - st.z) < 2.1 && arr.length > 0 && player.bagItems.length < bagCap) {
+        if (Math.hypot(player.x - st.x, player.z - st.z) < 2.1 && arr.length > 0 && canAddToBag(st.itemType)) {
           const item = arr.pop();
-          player.bagItems.push(item);
+          addToBag(item);
           player.transferCooldown = 0.07;
           playTone(480, 0.04, "sine", 0.03);
           break;
@@ -958,77 +1062,118 @@
       }
     }
 
-    if (player.transferCooldown <= 0) {
-      const takeFromBag = (type) => {
-        const idx = player.bagItems.indexOf(type);
-        if (idx === -1) return false;
-        player.bagItems.splice(idx, 1);
-        player.transferCooldown = 0.06;
-        playTone(420, 0.04, "triangle", 0.03);
-        return true;
+    let activeTileHint = null;
+    const consumeFromBag = (type) => {
+      if (!takeFromBag(type)) return false;
+      player.transferCooldown = 0.06;
+      playTone(420, 0.04, "triangle", 0.03);
+      return true;
+    };
+
+    // Ore Market: sell ore (10) at dedicated front pallet
+    const om = runtime.buildings.ore_market;
+    if (om) {
+      const onPallet = Math.hypot(player.x - om.sellX, player.z - om.sellZ) < 1.9;
+      if (window.Entities && om.sellPallet) window.Entities.updateWoodenPalletZone(om.sellPallet, onPallet ? 1 : 0, runtime.time);
+      if (onPallet) {
+        activeTileHint = {
+          ico: "⛏️",
+          title: "원석 교역소 · 필요 재료: ⛏️ 광석",
+          src: `광석 1개 → 💵 10 (${RESOURCE_SOURCES.ore})`,
+        };
+        if (player.transferCooldown <= 0 && consumeFromBag("ore")) {
+          om.cash += 10;
+          spawnFloatingText(om.sellX, 2.0, om.sellZ, "+💵 10", "#4ade80");
+        }
+      }
+    }
+
+    // Gold Kiln: deposit ore (10 -> 1 gold)
+    const gk = runtime.buildings.gold_kiln;
+    if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.55) {
+      activeTileHint = {
+        ico: "⛏️",
+        title: "금 나와라 뚝딱 가마 · 필요 재료: ⛏️ 광석 10개",
+        src: `현재 투입: ⛏️ ${gk.inQueue.length}/10 → 🪙 금 1개 (${RESOURCE_SOURCES.ore})`,
       };
+      if (player.transferCooldown <= 0 && gk.inQueue.length < 30 && consumeFromBag("ore")) {
+        gk.inQueue.push("ore");
+      }
+    }
+    // Gold Kiln front pedestal: sell gold (200) or collect cash
+    if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.cashX, player.z - gk.cashZ) < 2.1) {
+      if (player.transferCooldown <= 0 && consumeFromBag("gold")) {
+        gk.cash += 200;
+        spawnFloatingText(gk.cashX, 2.0, gk.cashZ, "+💵 200", "#facc15");
+      } else if (gk.cash <= 0 && !activeTileHint) {
+        activeTileHint = {
+          ico: "🪙",
+          title: "금 판매대 · 필요 재료: 🪙 금",
+          src: `금 1개 → 💵 200 (${RESOURCE_SOURCES.gold})`,
+        };
+      }
+    }
 
-      // Ore Market: sell ore (10) at dedicated front pallet
-      const om = runtime.buildings.ore_market;
-      if (om) {
-        const onPallet = Math.hypot(player.x - om.sellX, player.z - om.sellZ) < 1.8;
-        if (window.Entities && om.sellPallet) window.Entities.updateWoodenPalletZone(om.sellPallet, onPallet ? 1 : 0, runtime.time);
-        if (onPallet) {
-          if (takeFromBag("ore")) {
-            om.cash += 10;
-            spawnFloatingText(om.sellX, 2.0, om.sellZ, "+💵 10", "#4ade80");
-          } else if (om.cash <= 0) {
-            showMissingResourcePopup("ore");
-          }
+    // Star Crystal Workshop: deposit stardust (10 -> 1 star_crystal)
+    const sw = runtime.buildings.star_crystal_workshop;
+    if (sw && state.starWorkshopBuilt && Math.hypot(player.x - sw.x, player.z - sw.z) < 2.55) {
+      activeTileHint = {
+        ico: "✨",
+        title: "별가루 뭉치기 공방 · 필요 재료: ✨ 별가루 10개",
+        src: `현재 투입: ✨ ${sw.inQueue.length}/10 → 💠 별빛 결정 1개 (${RESOURCE_SOURCES.stardust})`,
+      };
+      if (player.transferCooldown <= 0 && sw.inQueue.length < 30 && consumeFromBag("stardust")) {
+        sw.inQueue.push("stardust");
+      }
+    }
+
+    // Star Gold Mixer: deposit gold & star_crystal (5 + 5 -> 1 philosopher_stone)
+    const mx = runtime.buildings.star_gold_mixer;
+    if (mx && state.mixerBuilt && Math.hypot(player.x - mx.x, player.z - mx.z) < 2.65) {
+      activeTileHint = {
+        ico: "💎",
+        title: "우주최강 금별 믹서기 · 필요 재료: 🪙 금 5 + 💠 별빛 결정 5",
+        src: `현재 투입: 🪙 금 ${mx.inGold.length}/5 · 💠 결정 ${mx.inCrystal.length}/5 → 💎 현자의 돌`,
+      };
+      if (player.transferCooldown <= 0) {
+        if (mx.inGold.length < 20 && consumeFromBag("gold")) {
+          mx.inGold.push("gold");
+          spawnFlyingItem("gold", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
+          spawnFloatingText(mx.x, 2.2, mx.z, `+🪙 금 (${mx.inGold.length}/5)`, "#f5b942");
+        } else if (mx.inCrystal.length < 20 && consumeFromBag("star_crystal")) {
+          mx.inCrystal.push("star_crystal");
+          spawnFlyingItem("star_crystal", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
+          spawnFloatingText(mx.x, 2.2, mx.z, `+💠 결정 (${mx.inCrystal.length}/5)`, "#38bdf8");
         }
       }
+    }
 
-      // Gold Kiln: deposit ore (10 -> 1 gold)
-      const gk = runtime.buildings.gold_kiln;
-      if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.3 && gk.inQueue.length < 30) {
-        if (!takeFromBag("ore")) showMissingResourcePopup("ore");
-        else gk.inQueue.push("ore");
+    // Energy Lab input pallet
+    const lab = runtime.buildings.energy_lab;
+    if (lab && state.labLv > 0 && Math.hypot(player.x - (lab.x - 3.6), player.z - (lab.z + 2.0)) < 2.2) {
+      const spec = LAB_LEVELS[state.labLv];
+      const reqType = spec.inputType;
+      const reqMeta = ITEM_META[reqType];
+      activeTileHint = {
+        ico: reqMeta.icon,
+        title: `몽글몽글 연구실 Lv.${state.labLv} · 필요 재료: ${reqMeta.icon} ${reqMeta.label} ${spec.inputAmt}개`,
+        src: `현재 투입: ${runtime.labInputQueue.length}/${spec.inputAmt} (${RESOURCE_SOURCES[reqType]})`,
+      };
+      if (player.transferCooldown <= 0 && runtime.labInputQueue.length < 60 && consumeFromBag(reqType)) {
+        runtime.labInputQueue.push(reqType);
       }
-      // Gold Kiln front pedestal: sell gold (200) or collect cash
-      if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.cashX, player.z - gk.cashZ) < 2.1) {
-        if (takeFromBag("gold")) {
-          gk.cash += 200;
-          spawnFloatingText(gk.cashX, 2.0, gk.cashZ, "+💵 200", "#facc15");
-        } else if (gk.cash <= 0) {
-          showMissingResourcePopup("gold");
-        }
-      }
+    }
 
-      // Star Crystal Workshop: deposit stardust (10 -> 1 star_crystal)
-      const sw = runtime.buildings.star_crystal_workshop;
-      if (sw && state.starWorkshopBuilt && Math.hypot(player.x - sw.x, player.z - sw.z) < 2.3 && sw.inQueue.length < 30) {
-        if (!takeFromBag("stardust")) showMissingResourcePopup("stardust");
-        else sw.inQueue.push("stardust");
-      }
-
-      // Star Gold Mixer: deposit gold & star_crystal (5 + 5 -> 1 philosopher_stone)
-      const mx = runtime.buildings.star_gold_mixer;
-      if (mx && state.mixerBuilt && Math.hypot(player.x - mx.x, player.z - mx.z) < 2.4) {
-        const needGold = mx.inGold.length < 20;
-        const needCrystal = mx.inCrystal.length < 20;
-        if (needGold && takeFromBag("gold")) {
-          // taken
-        } else if (needCrystal && takeFromBag("star_crystal")) {
-          // taken
-        } else {
-          if (mx.inGold.length < 5) showMissingResourcePopup("gold");
-          else if (mx.inCrystal.length < 5) showMissingResourcePopup("star_crystal");
-        }
-      }
-
-      // Energy Lab input pallet
-      const lab = runtime.buildings.energy_lab;
-      if (lab && state.labLv > 0 && Math.hypot(player.x - (lab.x - 3.6), player.z - (lab.z + 2.0)) < 2.2) {
-        const reqType = LAB_LEVELS[state.labLv].inputType;
-        if (runtime.labInputQueue.length < 60) {
-          if (!takeFromBag(reqType)) showMissingResourcePopup(reqType);
-          else runtime.labInputQueue.push(reqType);
-        }
+    // Update live Material Tile Requirement Banner
+    const hintEl = document.getElementById("missing-resource-popup");
+    if (hintEl) {
+      if (activeTileHint) {
+        document.getElementById("mrp-ico").textContent = activeTileHint.ico;
+        document.getElementById("mrp-title").textContent = activeTileHint.title;
+        document.getElementById("mrp-src").textContent = activeTileHint.src;
+        hintEl.classList.add("show");
+      } else if (runtime.missingResTimer <= 0) {
+        hintEl.classList.remove("show");
       }
     }
 
@@ -1043,6 +1188,7 @@
         b.cash = 0;
         state.gems += amt;
         if (key === "ore_market") state.tutSoldOre = true;
+        spawnBurstVfx(px, 0.9, pz, 0x4ade80, 8);
         spawnFloatingText(player.x, 2.1, player.z, `+💵 ${amt.toLocaleString()}`, "#4ade80");
         playTone(740, 0.08, "sine", 0.05);
       }
@@ -1061,8 +1207,7 @@
       }
     }
 
-    // 3. Building Craft Loops
-    const gk = runtime.buildings.gold_kiln;
+    // 3. Building Craft Loops & Overhead Queue Banners
     if (gk && state.goldKilnBuilt) {
       const active = gk.inQueue.length >= 10;
       window.Entities.animateProductionMachine(gk.entity, active, dt);
@@ -1075,9 +1220,11 @@
           spawnBurstVfx(BUILDING_POS.storage_gold.x, 1.0, BUILDING_POS.storage_gold.z, 0xf5b942, 5);
         }
       } else gk.progress = 0;
+      if (gk.banner) {
+        window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (⛏️ ${gk.inQueue.length}/10)`, "#f5b942");
+      }
     }
 
-    const sw = runtime.buildings.star_crystal_workshop;
     if (sw && state.starWorkshopBuilt) {
       const active = sw.inQueue.length >= 10;
       window.Entities.animateProductionMachine(sw.entity, active, dt);
@@ -1090,9 +1237,11 @@
           spawnBurstVfx(BUILDING_POS.storage_star_crystal.x, 1.0, BUILDING_POS.storage_star_crystal.z, 0x38bdf8, 5);
         }
       } else sw.progress = 0;
+      if (sw.banner) {
+        window.Entities.updateOverheadBannerSprite(sw.banner, `✨ 별가루 공방 (✨ ${sw.inQueue.length}/10)`, "#38bdf8");
+      }
     }
 
-    const mx = runtime.buildings.star_gold_mixer;
     if (mx && state.mixerBuilt) {
       const active = mx.inGold.length >= 5 && mx.inCrystal.length >= 5;
       window.Entities.animateProductionMachine(mx.entity, active, dt);
@@ -1103,13 +1252,21 @@
           mx.inGold.splice(0, 5);
           mx.inCrystal.splice(0, 5);
           mx.cash += 5000;
-          spawnFloatingText(mx.x, 2.4, mx.z + 2.4, "+💎 현자의 돌 5,000💵!", "#f43f5e");
-          spawnBurstVfx(mx.x, 1.4, mx.z + 2.4, 0xf43f5e, 10);
+          spawnFloatingText(mx.cashX, 2.4, mx.cashZ, "+💎 현자의 돌 5,000💵!", "#f43f5e");
+          spawnBurstVfx(mx.cashX, 1.4, mx.cashZ, 0xf43f5e, 10);
         }
       } else mx.progress = 0;
+      if (mx.banner) {
+        window.Entities.updateOverheadBannerSprite(mx.banner, `💎 금별 믹서기 (🪙${mx.inGold.length}/5 · 💠${mx.inCrystal.length}/5)`, "#f43f5e");
+      }
     }
 
-    // 4. Monggle Energy Lab (30s cycle)
+    // Sync Visual 3D Cash Bundle Stacks & Amount Badges on Pedestals
+    for (const key of ["ore_market", "gold_kiln", "star_gold_mixer"]) {
+      syncCashPedestal(runtime.buildings[key]);
+    }
+
+    // 4. Monggle Energy Lab (18s cycle)
     if (state.labLv > 0) {
       const spec = LAB_LEVELS[state.labLv];
       const hasMat = runtime.labInputQueue.length >= spec.inputAmt;
@@ -1150,7 +1307,9 @@
       syncCrateStack(st.entity.stackAnchor, arr, st.visuals, 12, 2);
     }
     if (sceneObjs.hero && sceneObjs.hero.backStackAnchor) {
-      syncCrateStack(sceneObjs.hero.backStackAnchor, player.bagItems, runtime.heroBackVisuals, 10, 1);
+      const bothCarried = player.bags.ore.length > 0 && player.bags.star.length > 0;
+      syncCrateStack(sceneObjs.hero.backStackAnchor, player.bags.ore, runtime.heroBackVisualsOre, 10, 1, bothCarried ? -0.34 : 0);
+      syncCrateStack(sceneObjs.hero.backStackAnchor, player.bags.star, runtime.heroBackVisualsStar, 10, 1, bothCarried ? 0.34 : 0);
     }
   }
 
@@ -1410,7 +1569,10 @@
     setText("ui-dim3", state.dim3.toLocaleString());
 
     const cap = getHeroBagCap();
-    setText("ui-bag", `${player.bagItems.length}/${cap}`);
+    const oreLen = player.bags.ore.length;
+    const starLen = player.bags.star.length;
+    setText("ui-bag-ore", `${oreLen}/${cap}`);
+    setText("ui-bag-star", `${starLen}/${cap}`);
 
     const invEl = document.getElementById("invasion-banner");
     if (invEl) {
@@ -1429,18 +1591,25 @@
     // Minimal Hero floating bag pill (only visible while carrying items)
     const hbf = document.getElementById("hero-bag-float");
     if (hbf && window.Engine) {
-      if (player.bagItems.length === 0) {
+      if (getTotalBagCount() === 0) {
         hbf.style.display = "none";
       } else {
         const p = window.Engine.worldToScreen({ x: player.x, y: 2.95, z: player.z });
         hbf.style.display = "block";
         hbf.style.left = `${p.x}px`;
         hbf.style.top = `${p.y}px`;
-        setText("hbf-cap", `${player.bagItems.length} / ${cap}`);
+        setText("hbf-cap", `⛏️ ${oreLen}/${cap} · ✨ ${starLen}/${cap}`);
         const fill = document.getElementById("hbf-bar-fill");
-        if (fill) fill.style.width = `${Math.min(100, (player.bagItems.length / cap) * 100)}%`;
+        if (fill) fill.style.width = `${Math.min(100, (Math.max(oreLen, starLen) / cap) * 100)}%`;
         const maxBadge = document.getElementById("hbf-max-badge");
-        if (maxBadge) maxBadge.style.display = player.bagItems.length >= cap ? "block" : "none";
+        if (maxBadge) {
+          const oreFull = oreLen >= cap;
+          const starFull = starLen >= cap;
+          maxBadge.style.display = (oreFull || starFull) ? "block" : "none";
+          if (oreFull && starFull) maxBadge.textContent = "ALL FULL";
+          else if (oreFull) maxBadge.textContent = "⛏️ FULL";
+          else if (starFull) maxBadge.textContent = "✨ FULL";
+        }
       }
     }
 
@@ -1489,10 +1658,10 @@
     if (runtime.shopTab === "workshop") {
       const bagCap = getHeroBagCap();
       const bagCost = BAG_UPGRADE_COSTS[state.bagLv];
-      addCard("🎒", "가방 용량", `현재 ${bagCap}칸`, "15 → 30 → 50칸 확장",
+      addCard("🎒", "가방 용량", `현재 각 ${bagCap}칸`, "광석·별가루 가방 각각 15 → 30 → 50칸 확장",
         state.bagLv >= 2 ? "MAX" : `💵 ${bagCost.toLocaleString()}`,
         state.bagLv >= 2 || state.gems < bagCost,
-        () => { state.gems -= bagCost; state.bagLv++; showToast(`🎒 가방 ${getHeroBagCap()}칸 확장!`); syncHUD(true); });
+        () => { state.gems -= bagCost; state.bagLv++; showToast(`🎒 광석·별가루 가방 각 ${getHeroBagCap()}칸 확장!`); syncHUD(true); });
 
       addCard("🔥", "금 나와라 뚝딱 가마", state.goldKilnBuilt ? "완공" : "미건설", "광석 10 → 금 1 (1초) · 금 판매 200💵",
         state.goldKilnBuilt ? "가동 중" : "💵 1,000",
@@ -1635,7 +1804,7 @@
   // ---------------------------------------------------------------------------
   function saveGame(toast = false) {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, bag: player.bagItems }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, bags: player.bags }));
       if (toast) showToast("💾 진행 상황이 저장되었습니다!");
     } catch (e) {}
   }
@@ -1650,7 +1819,15 @@
         state.storages = { ...createDefaultState().storages, ...(parsed.state.storages || {}) };
         state.labStored = { 1: 0, 2: 0, 3: 0, ...(parsed.state.labStored || {}) };
       }
-      if (parsed && Array.isArray(parsed.bag)) player.bagItems = parsed.bag;
+      if (parsed && parsed.bags) {
+        player.bags = {
+          ore: Array.isArray(parsed.bags.ore) ? parsed.bags.ore : [],
+          star: Array.isArray(parsed.bags.star) ? parsed.bags.star : [],
+        };
+      } else if (parsed && Array.isArray(parsed.bag)) {
+        player.bags = { ore: [], star: [] };
+        for (const item of parsed.bag) addToBag(item);
+      }
     } catch (e) {}
   }
 
@@ -1828,8 +2005,8 @@
       return;
     }
 
-    const oreCount = player.bagItems.filter((x) => x === "ore").length;
-    const starCount = player.bagItems.filter((x) => x === "stardust").length;
+    const oreCount = countInBags("ore");
+    const starCount = countInBags("stardust");
     const om = runtime.buildings.ore_market;
     let target = { x: -7.2, z: 13.8 };
     let msg = "";
@@ -1978,7 +2155,7 @@
 
       if (pad.id === "bag_station") {
         isMax = state.bagLv >= 2;
-        lvTxt = `Lv.${state.bagLv}/2 (${getHeroBagCap()}칸)`;
+        lvTxt = `Lv.${state.bagLv}/2 (각 ${getHeroBagCap()}칸)`;
         if (isMax) {
           priceTxt = "MAX";
         } else {
@@ -1988,7 +2165,7 @@
           onBuy = () => {
             state.gems -= bCost;
             state.bagLv++;
-            showToast(`🎒 가방 용량 ${getHeroBagCap()}칸으로 확장!`);
+            showToast(`🎒 광석·별가루 가방 각 ${getHeroBagCap()}칸으로 확장!`);
             playTone(880, 0.14, "triangle", 0.12);
           };
         }
