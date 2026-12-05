@@ -34,6 +34,8 @@
 
 ## 3. 단계별 시각 이펙트(VFX) & 3D 연출 구현 명세
 
+> **기술 구현 상세**: 각 단계의 실제 발사 궤적, Node.js SDF 마법진·FBM 노이즈 베이킹(`scripts/bake_vfx_assets.js`), Custom GLSL 셰이더(`PlasmaBeamShader`, `DimensionalVortexShader`, `SupernovaDomeShader`), HDR Selective Bloom(`ArcaneBloomComposer`) 구현 명세는 [06_SKILL_VFX_AND_TECH_PIPELINE.md](06_SKILL_VFX_AND_TECH_PIPELINE.md)를 따른다.
+
 ### 1단계 — 기초 원소 조합 (`4원소: 불·물·바람·땅`)
 - **연출 명세**: 발밑에 작은 마법진이 생기고 빨강·파랑·초록·노랑 원소 방울이 톡톡 튀며 합쳐지는 연출
 - **3D 구현**: 발밑(`y = 0.08`, r=`1.4m`) 회전 4원소 마법진 + 4색 오브 포물선 합체 후 원소탄 발사.

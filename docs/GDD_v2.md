@@ -13,6 +13,7 @@
 3. **몬스터·웨이브 가이드**: [03_MONSTER_GUIDE.md](guides/03_MONSTER_GUIDE.md) — 25 Stage / 5 Phase 테마(숲속 동물→오크→좀비→뱀파이어→악마), 5분/2분/2분 템포 + 즉시 시작 버튼, 보스 5종 및 스킬 단계 면역 규칙
 4. **스킬 진화 가이드**: [04_SKILL_GUIDE.md](guides/04_SKILL_GUIDE.md) — 1~6단계 스킬 진화 트리, 차원 에너지 비용, 3D 시각 이펙트 연출 명세
 5. **그래픽 리마스터 가이드**: [05_GRAPHIC_REMASTER_GUIDE.md](guides/05_GRAPHIC_REMASTER_GUIDE.md) — 하이브리드 PBR 재질, 그림자·림라이트·테라스 난간·원경, 주얼리 명패 간판, 미건설 마법 청사진, 커스텀 아케인 SVG 아이콘, 요정 등짐 및 기계 가동 애니메이션 구현 명세
+6. **스킬 VFX & 그래픽 기술 파이프라인 가이드**: [06_SKILL_VFX_AND_TECH_PIPELINE.md](guides/06_SKILL_VFX_AND_TECH_PIPELINE.md) — Node.js SDF 마법진·노이즈 오프라인 베이커, Half-Res HDR Selective Bloom 컴포저, Custom GLSL 셰이더 3종, 1~6단계 몬스터 공격 궤적·조형 VFX 및 타격감 구현 명세
 
 ---
 

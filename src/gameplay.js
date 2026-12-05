@@ -60,12 +60,12 @@
     3: { key: "dim3", icon: "🌟", name: "3차 차원 에너지", accent: "#facc15", hex: 0xfacc15 },
   };
 
-  // West Cluster (Resource Sales & Crafting) + SE Stardust Workshop + North R&D District
+  // West Cluster (Ore Market & Gold Kiln) + East Cluster (Stardust Workshop & Star Gold Mixer) + North R&D District
   const BUILDING_POS = {
     ore_market: { x: -12.5, z: 3.5 },
     gold_kiln: { x: -12.5, z: -2.2 },
     star_crystal_workshop: { x: 6.8, z: 3.5 },
-    star_gold_mixer: { x: -4.5, z: -2.6 },
+    star_gold_mixer: { x: 7.2, z: -3.8 },
     // North Tech & R&D District
     bag_station: { x: -7.0, z: -12.6 },
     energy_lab: { x: 0.0, z: -12.6 },
@@ -254,6 +254,7 @@
     philosopherHalo: null,
     sageAuraRing: null,
     genesisTimer: 0,
+    _dmgFloatCountThisCast: 0,
   };
 
   const sceneObjs = { hero: null, gate: null };
@@ -613,7 +614,7 @@
     Engine.stationGroup.add(swBp.root);
     runtime.buildings.star_crystal_workshop = { x: swPos.x, z: swPos.z, inX: swPos.x, inZ: swPos.z + 2.3, outX: swPos.x + 2.6, outZ: swPos.z, entity: swEnt, banner: swBanner, inPallet: swPallet, outTile: swOutTile, blueprint: swBp, outCount: 0, inQueue: [], progress: 0 };
 
-    // 4) Star Gold Mixer (West)
+    // 4) Star Gold Mixer (East)
     const mxPos = BUILDING_POS.star_gold_mixer;
     const mxEnt = Entities.createProductionMachine("distillery");
     mxEnt.root.position.set(mxPos.x, 0, mxPos.z);
@@ -662,7 +663,7 @@
       { id: "fairy_shrine", x: fairyPos.x, z: fairyPos.z + 2.4, icon: "🧚", title: "요정 소환", accent: "#ff88c2" },
       { id: "gold_kiln", x: gkPos.x, z: gkPos.z + 2.4, icon: "🔥", title: "금 나와라 뚝딱 가마", accent: "#f5b942" },
       { id: "star_crystal_workshop", x: swPos.x, z: swPos.z + 2.3, icon: "✨", title: "별가루 뭉치기 공방", accent: "#38bdf8" },
-      { id: "star_gold_mixer", x: mxPos.x, z: mxPos.z - 2.2, icon: "💎", title: "우주최강 금별 믹서기", accent: "#f43f5e" },
+      { id: "star_gold_mixer", x: mxPos.x, z: mxPos.z + 2.4, icon: "💎", title: "우주최강 금별 믹서기", accent: "#f43f5e" },
     ];
     for (const pc of padConfigs) {
       const padEnt = Entities.createStepPad({ id: pc.id, x: pc.x, z: pc.z, icon: pc.icon, title: pc.title, accent: pc.accent, priceText: "건설", canAfford: false });
@@ -868,6 +869,15 @@
     runtime.fxMeshes.push({ mesh, isRing: true, maxScale, life: 0, maxLife: dur });
   }
 
+  const SKILL_DMG_COLORS = {
+    1: "#93c5fd",
+    2: "#e9d5ff",
+    3: "#fde047",
+    4: "#fda4af",
+    5: "#67e8f9",
+    6: "#fef08a",
+  };
+
   function damageMonster(m, rawDmg) {
     if (m.hp <= 0) return;
     if (m.isBoss) {
@@ -882,6 +892,11 @@
       }
     }
     m.hp -= rawDmg;
+    m.hitFlashTimer = 0.14;
+    if (runtime._dmgFloatCountThisCast < 6) {
+      runtime._dmgFloatCountThisCast++;
+      spawnFloatingText(m.x, 2.1, m.z, `-${rawDmg.toLocaleString()}`, SKILL_DMG_COLORS[state.skillStage] || "#f7dca1");
+    }
     const ratio = Math.max(0, m.hp / Math.max(1, m.maxHp));
     if (m.entity && m.entity.hpFillPivot) {
       m.entity.hpFillPivot.scale.x = Math.max(0.001, ratio);
@@ -896,46 +911,39 @@
     const tz = target.z;
     const st = state.skillStage;
 
+    runtime._dmgFloatCountThisCast = 0;
+    const hitPositions = [];
+
     // Apply damage in radius
     for (const m of runtime.monsters) {
       if (m.hp <= 0) continue;
       if (st === 6 || Math.hypot(m.x - tx, m.z - tz) <= def.radius) {
+        hitPositions.push({ x: m.x, z: m.z });
         damageMonster(m, dmg);
       }
     }
 
-    // Distinct 3D VFX per Stage (Guide 04)
+    // Dedicated 1~6 Stage 3D VFX + GLSL Shaders (Guide 06)
+    if (window.SkillVFX) {
+      window.SkillVFX.castStageSkill(st, { x: player.x, z: player.z }, { x: tx, z: tz }, def.radius, hitPositions);
+    }
+
     if (st === 1) {
-      const colors = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15];
-      colors.forEach((c) => spawnBurstVfx(player.x, 0.5, player.z, c, 2));
-      spawnBurstVfx(tx, 0.9, tz, colors[Math.floor(Math.random() * 4)], 6);
       playTone(520, 0.08, "triangle", 0.04);
     } else if (st === 2) {
-      spawnShockwaveRing(player.x, 0.15, player.z, 0xd8b4fe, 2.4, 0.35);
-      spawnBurstVfx(tx, 1.0, tz, 0xd8b4fe, 10);
-      spawnBurstVfx(tx, 1.2, tz, 0xfef08a, 6);
       playTone(640, 0.10, "sine", 0.05);
     } else if (st === 3) {
-      spawnShockwaveRing(tx, 0.12, tz, 0xf5c451, def.radius, 0.45);
-      spawnBurstVfx(tx, 1.0, tz, 0xfacc15, 12);
+      if (window.Engine) window.Engine.addShake(0.10);
       playTone(440, 0.12, "sawtooth", 0.04);
     } else if (st === 4) {
-      const rainbow = [0xff2e63, 0xfacc15, 0x4ade80, 0x38bdf8, 0xc084fc];
-      rainbow.forEach((c, idx) => spawnBurstVfx(tx + (idx - 2) * 0.6, 2.5, tz, c, 3));
-      spawnShockwaveRing(tx, 0.15, tz, 0xff2e63, def.radius, 0.5);
+      if (window.Engine) window.Engine.addShake(0.14);
       playTone(760, 0.14, "triangle", 0.05);
     } else if (st === 5) {
-      spawnShockwaveRing(tx, 6.0, tz, 0xc084fc, 4.0, 0.55);
-      spawnShockwaveRing(tx, 0.15, tz, 0xfacc15, def.radius, 0.55);
-      spawnBurstVfx(tx, 2.2, tz, 0x38bdf8, 16);
-      if (window.Engine) window.Engine.addShake(0.18);
+      if (window.Engine) window.Engine.addShake(0.24);
       playTone(320, 0.18, "sawtooth", 0.05);
     } else if (st === 6) {
       runtime.genesisTimer = 0.7;
-      spawnShockwaveRing(tx, 0.2, tz, 0xfacc15, 16.0, 0.65);
-      spawnShockwaveRing(tx, 3.0, tz, 0xc084fc, 10.0, 0.65);
-      spawnBurstVfx(tx, 2.5, tz, 0xfef08a, 24);
-      if (window.Engine) window.Engine.addShake(0.32);
+      if (window.Engine) window.Engine.addShake(0.36);
       playTone(260, 0.22, "triangle", 0.06);
     }
   }
@@ -970,6 +978,8 @@
       range: spec.ranged ? 4.8 : isBoss ? 2.2 : 1.5,
       atkCd: isBoss ? 1.5 : 1.2,
       atkTimer: 0.4,
+      baseScale: spec.scale || 1.0,
+      hitFlashTimer: 0,
       entity: ent,
     });
   }
@@ -1645,6 +1655,13 @@
       }
       m.entity.root.position.set(m.x, 0, m.z);
       m.entity.root.rotation.y = -Math.PI * 0.5;
+      if (m.hitFlashTimer > 0) {
+        m.hitFlashTimer = Math.max(0, m.hitFlashTimer - dt);
+        const bounce = 1 + Math.sin((m.hitFlashTimer / 0.14) * Math.PI) * 0.18;
+        m.entity.root.scale.setScalar((m.baseScale || 1.0) * bounce);
+      } else {
+        m.entity.root.scale.setScalar(m.baseScale || 1.0);
+      }
       window.Entities.animateCuteMonster(m.entity, dt, false);
     }
   }
@@ -2227,6 +2244,7 @@
       runtime.monsters.forEach((m) => window.Engine?.unitGroup?.remove(m.entity.root));
       runtime.monsters = [];
       runtime.projectiles = [];
+      if (window.SkillVFX) window.SkillVFX.clearAll();
       runtime.stageActive = false;
       runtime.battleElapsed = 0;
       runtime.spawnTickTimer = 0;
@@ -2588,6 +2606,7 @@
     updateFairies(dt);
     updateCombatAndStages(dt);
     updateVfx(dt);
+    if (window.SkillVFX) window.SkillVFX.update(dt);
     updateTutorial(dt);
     if (window.Engine) {
       window.Engine.update({ x: player.x, z: player.z }, { x: player.vx, z: player.vz }, dt);
@@ -2610,6 +2629,7 @@
     loadGame();
     const container = document.getElementById("webgl-container");
     if (window.Engine) window.Engine.init(container);
+    if (window.SkillVFX) window.SkillVFX.init();
     window.addEventListener("resize", () => window.Engine && window.Engine.resize());
     buildWorld();
     bindDOM();

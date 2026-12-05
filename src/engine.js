@@ -25,6 +25,7 @@
   let camera = null;
   let dirLight = null;
   let containerEl = null;
+  let bloomComposer = null;
 
   let worldGroup = null;
   let envGroup = null;
@@ -621,6 +622,18 @@
     scene.add(worldGroup);
 
     buildEnvironmentFloor();
+
+    if (renderer && typeof window.ArcaneBloomComposer === "function") {
+      try {
+        bloomComposer = new window.ArcaneBloomComposer(renderer, scene, camera, {
+          threshold: 0.74,
+          strength: 0.58,
+          radius: 0.55,
+        });
+      } catch (e) {
+        bloomComposer = null;
+      }
+    }
   }
 
   function resize() {
@@ -631,7 +644,10 @@
     camera.aspect = aspect;
     camera.fov = aspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, aspect)))) : CAM_FOV;
     camera.updateProjectionMatrix();
-    if (renderer) renderer.setSize(w, h);
+    if (renderer) {
+      renderer.setSize(w, h);
+      if (bloomComposer) bloomComposer.setSize(w, h, renderer.getPixelRatio ? renderer.getPixelRatio() : 1);
+    }
   }
 
   function addShake(amount) {
@@ -718,7 +734,11 @@
 
   function render() {
     if (renderer && scene && camera) {
-      renderer.render(scene, camera);
+      if (bloomComposer && bloomComposer.enabled) {
+        bloomComposer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
     }
   }
 
