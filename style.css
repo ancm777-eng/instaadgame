@@ -83,6 +83,14 @@ html, body {
   z-index: 1;
 }
 
+#webgl-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 84px rgba(4, 7, 18, 0.72);
+}
+
 #fx-overlay {
   position: absolute;
   inset: 0;
@@ -307,6 +315,12 @@ html, body {
 .stage-timer.battle {
   color: #fda4af;
   background: rgba(244, 63, 94, 0.22);
+}
+
+.stage-timer.paused {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.22);
+  border: 1px solid rgba(250, 204, 21, 0.45);
 }
 
 .mini-gold-btn {
@@ -930,13 +944,39 @@ html, body {
   gap: 10px;
   padding: 11px 12px;
   border-radius: 14px;
-  background: var(--obsidian-card);
-  border: 1px solid rgba(230, 194, 122, 0.24);
+  background: linear-gradient(145deg, rgba(26, 34, 64, 0.92), rgba(14, 19, 38, 0.94));
+  border: 1px solid rgba(230, 194, 122, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.14), 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 .upgrade-card.active-tier {
   border-color: var(--gold-border-strong);
   box-shadow: inset 0 0 18px rgba(230, 194, 122, 0.12);
+}
+
+.upgrade-card.highlight-card {
+  border: 2px solid #fde047;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(30, 41, 59, 0.92));
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35), inset 0 0 16px rgba(250, 204, 21, 0.14);
+  animation: cardHighlightPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cardHighlightPulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.32), inset 0 0 12px rgba(250, 204, 21, 0.12); }
+  50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.65), inset 0 0 20px rgba(250, 204, 21, 0.22); }
+}
+
+.uc-hl-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.22);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 
 .uc-left {
@@ -950,13 +990,20 @@ html, body {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: rgba(230, 194, 122, 0.12);
-  border: 1px solid rgba(230, 194, 122, 0.28);
+  background: linear-gradient(145deg, rgba(230, 194, 122, 0.18), rgba(20, 26, 52, 0.65));
+  border: 1px solid rgba(230, 194, 122, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 19px;
   flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.uc-ico svg {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
 }
 
 .uc-title {
@@ -993,6 +1040,16 @@ html, body {
   text-align: center;
 }
 
+.uc-btn:not(:disabled):not(.locked-hint) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #7c5318, 0 5px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.uc-btn:not(:disabled):not(.locked-hint):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #7c5318, 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
 .uc-btn:disabled {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.12);
@@ -1000,10 +1057,18 @@ html, body {
   cursor: not-allowed;
 }
 
+.uc-btn.locked-hint {
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px dashed rgba(250, 204, 21, 0.55);
+  color: #fde047;
+  cursor: pointer;
+}
+
 /* Opening & Confirm Modals */
 #opening-modal,
 #gameover-modal,
-#reset-modal {
+#reset-modal,
+#req-building-modal {
   align-items: center;
   padding: 18px;
 }

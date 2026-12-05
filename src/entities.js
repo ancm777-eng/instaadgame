@@ -113,48 +113,74 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const bgColor = opts.bgColor || "rgba(20, 16, 40, 0.92)";
-    const borderColor = opts.borderColor || "#fbbf24";
+    const borderColor = opts.borderColor || "#e6c27a";
     const accentColor = opts.accentColor || "#fffbeb";
-    const pad = 10;
-    const r = 24;
+    const pad = 14;
+    const boxW = w - pad * 2;
+    const boxH = h - pad * 2 - 4;
+    const r = 20;
 
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(pad + r, pad);
-    ctx.lineTo(w - pad - r, pad);
-    ctx.quadraticCurveTo(w - pad, pad, w - pad, pad + r);
-    ctx.lineTo(w - pad, h - pad - r);
-    ctx.quadraticCurveTo(w - pad, h - pad, w - pad - r, h - pad);
-    ctx.lineTo(pad + r, h - pad);
-    ctx.quadraticCurveTo(pad, h - pad, pad, h - pad - r);
-    ctx.lineTo(pad, pad + r);
-    ctx.quadraticCurveTo(pad, pad, pad + r, pad);
-    ctx.closePath();
-
-    ctx.fillStyle = bgColor;
+    roundRectPath(ctx, pad, pad, boxW, boxH, r);
+    const bgGrad = ctx.createLinearGradient(0, pad, 0, pad + boxH);
+    bgGrad.addColorStop(0, "rgba(28, 24, 56, 0.95)");
+    bgGrad.addColorStop(1, "rgba(11, 13, 28, 0.97)");
+    ctx.fillStyle = bgGrad;
     ctx.fill();
-    ctx.lineWidth = 7;
+
+    ctx.lineWidth = 4.5;
     ctx.strokeStyle = borderColor;
     ctx.stroke();
+
+    // Inner hairline metallic bevel
+    roundRectPath(ctx, pad + 7, pad + 7, boxW - 14, boxH - 14, Math.max(8, r - 6));
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255, 244, 214, 0.28)";
+    ctx.stroke();
+
+    // Bottom center pointer triangle (▼)
+    const ptrX = w * 0.5;
+    const ptrY = pad + boxH;
+    ctx.beginPath();
+    ctx.moveTo(ptrX - 9, ptrY - 1);
+    ctx.lineTo(ptrX + 9, ptrY - 1);
+    ctx.lineTo(ptrX, ptrY + 8);
+    ctx.closePath();
+    ctx.fillStyle = borderColor;
+    ctx.fill();
+
+    // Left & Right Diamond (◆) ornaments
+    const midY = pad + boxH * 0.5;
+    for (const dx of [pad + 20, w - pad - 20]) {
+      ctx.beginPath();
+      ctx.moveTo(dx, midY - 6);
+      ctx.lineTo(dx + 6, midY);
+      ctx.lineTo(dx, midY + 6);
+      ctx.lineTo(dx - 6, midY);
+      ctx.closePath();
+      ctx.fillStyle = "#f7dca1";
+      ctx.fill();
+    }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const hasSub = Boolean(opts.subtitle);
-    ctx.font = `900 ${hasSub ? 42 : 48}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
-    ctx.lineWidth = 6;
+    ctx.font = `900 ${hasSub ? 40 : 45}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 6;
+    ctx.lineWidth = 5;
     ctx.strokeStyle = "rgba(10, 8, 22, 0.95)";
-    const titleY = hasSub ? h * 0.37 : h * 0.51;
+    const titleY = hasSub ? pad + boxH * 0.37 : pad + boxH * 0.51;
     ctx.strokeText(opts.text || "", w * 0.5, titleY);
     ctx.fillStyle = accentColor;
     ctx.fillText(opts.text || "", w * 0.5, titleY);
 
     if (hasSub) {
-      ctx.font = '700 28px "Pretendard", "Malgun Gothic", sans-serif';
+      ctx.font = '700 26px "Pretendard", "Malgun Gothic", sans-serif';
       ctx.lineWidth = 4;
-      ctx.strokeText(opts.subtitle, w * 0.5, h * 0.74);
+      ctx.strokeText(opts.subtitle, w * 0.5, pad + boxH * 0.74);
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(opts.subtitle, w * 0.5, h * 0.74);
+      ctx.fillText(opts.subtitle, w * 0.5, pad + boxH * 0.74);
     }
     ctx.restore();
   }
@@ -743,21 +769,47 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // Translucent dark-tinted floor zone background
+    // Calm dark obsidian floor zone background
     roundRectPath(ctx, 10, 10, w - 20, h - 20, 22);
-    ctx.fillStyle = "rgba(18, 28, 48, 0.42)";
+    ctx.fillStyle = "rgba(14, 20, 40, 0.58)";
     ctx.fill();
 
-    // Thick crisp white outer border
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = "#ffffff";
+    // Subtle center magic circle ring
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.24, 0, Math.PI * 2);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(247, 220, 161, 0.26)";
     ctx.stroke();
+    ctx.restore();
 
-    // Accent inner dash border
+    // Accent inner dashed border
+    ctx.save();
     roundRectPath(ctx, 22, 22, w - 44, h - 44, 14);
-    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 3;
     ctx.strokeStyle = accentColor;
     ctx.stroke();
+    ctx.restore();
+
+    // Champagne gold corner brackets (┌ ┐ └ ┘)
+    const arm = 36;
+    const pad = 12;
+    const x0 = pad, y0 = pad, x1 = w - pad, y1 = h - pad;
+    ctx.save();
+    ctx.strokeStyle = "#f7dca1";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // TL
+    ctx.beginPath(); ctx.moveTo(x0, y0 + arm); ctx.lineTo(x0, y0); ctx.lineTo(x0 + arm, y0); ctx.stroke();
+    // TR
+    ctx.beginPath(); ctx.moveTo(x1 - arm, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + arm); ctx.stroke();
+    // BL
+    ctx.beginPath(); ctx.moveTo(x0, y1 - arm); ctx.lineTo(x0, y1); ctx.lineTo(x0 + arm, y1); ctx.stroke();
+    // BR
+    ctx.beginPath(); ctx.moveTo(x1 - arm, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - arm); ctx.stroke();
+    ctx.restore();
 
     if (badgeText) {
       ctx.font = "900 32px Pretendard, system-ui, sans-serif";
@@ -901,14 +953,18 @@
     const ch = H - padY * 2;
     const radius = 34;
 
-    // 1. Dark translucent card backing clipped inside rounded rectangle
+    // 1. Dark obsidian gradient card backing clipped inside rounded rectangle
     ctx.save();
     roundRectPath(ctx, padX, padY, cw, ch, radius);
-    ctx.fillStyle = unlocked
-      ? isActive
-        ? "rgba(22, 34, 62, 0.86)"
-        : "rgba(14, 22, 42, 0.78)"
-      : "rgba(30, 32, 46, 0.62)";
+    const cardGrad = ctx.createLinearGradient(0, padY, 0, padY + ch);
+    if (unlocked) {
+      cardGrad.addColorStop(0, isActive ? "rgba(28, 40, 74, 0.92)" : "rgba(23, 32, 61, 0.88)");
+      cardGrad.addColorStop(1, "rgba(12, 18, 38, 0.92)");
+    } else {
+      cardGrad.addColorStop(0, "rgba(30, 32, 46, 0.65)");
+      cardGrad.addColorStop(1, "rgba(18, 20, 32, 0.72)");
+    }
+    ctx.fillStyle = cardGrad;
     ctx.fill();
     ctx.clip();
 
@@ -960,7 +1016,7 @@
     ctx.lineWidth = 14;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = isMax ? "#ffe36e" : "#ffffff";
+    ctx.strokeStyle = isMax ? "#ffe36e" : canAfford ? "#fde047" : "rgba(230, 194, 122, 0.55)";
 
     // Top-Left ┌
     ctx.beginPath();
@@ -1064,23 +1120,28 @@
       const pillX = (W - pillW) * 0.5;
       const pillY = H * 0.72;
       roundRectPath(ctx, pillX, pillY, pillW, pillH, 24);
-      ctx.fillStyle = isMax
-        ? "rgba(180, 110, 12, 0.94)"
-        : canAfford
-        ? "rgba(12, 116, 62, 0.92)"
-        : "rgba(24, 30, 52, 0.92)";
+      if (isMax) {
+        ctx.fillStyle = "rgba(180, 110, 12, 0.94)";
+      } else if (canAfford) {
+        const pGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
+        pGrad.addColorStop(0, "#f3d285");
+        pGrad.addColorStop(1, "#b88435");
+        ctx.fillStyle = pGrad;
+      } else {
+        ctx.fillStyle = "rgba(20, 26, 48, 0.92)";
+      }
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = isMax ? "#fff3a8" : canAfford ? "#8effbe" : "rgba(255,255,255,0.42)";
+      ctx.strokeStyle = isMax ? "#fff3a8" : canAfford ? "#fef08a" : "rgba(230, 194, 122, 0.42)";
       ctx.stroke();
 
       ctx.font = longPrice
         ? "900 28px Pretendard, system-ui, sans-serif"
         : "900 38px Pretendard, system-ui, sans-serif";
       ctx.lineWidth = 6;
-      ctx.strokeStyle = "rgba(8, 12, 22, 0.9)";
+      ctx.strokeStyle = canAfford && !isMax ? "rgba(60, 36, 6, 0.75)" : "rgba(8, 12, 22, 0.9)";
       ctx.strokeText(price, W * 0.5, pillY + pillH * 0.5 + 2);
-      ctx.fillStyle = isMax ? "#fff8cc" : canAfford ? "#ffffff" : "#ffd866";
+      ctx.fillStyle = isMax ? "#fff8cc" : canAfford ? "#fffbeb" : "#ffd866";
       ctx.fillText(price, W * 0.5, pillY + pillH * 0.5 + 2);
     }
   }
@@ -1364,6 +1425,77 @@
     return chibi().animateGoldenAirship ? chibi().animateGoldenAirship(ship, dt) : undefined;
   }
 
+  function createBlueprintGhost(opts = {}) {
+    const x = opts.x || 0;
+    const z = opts.z || 0;
+    const w = opts.w || 2.8;
+    const d = opts.d || 2.4;
+    const h = opts.h || 2.2;
+    const accentHex = opts.accentHex || "#38bdf8";
+    const accentNum = typeof accentHex === "string" ? parseInt(accentHex.replace("#", ""), 16) : accentHex;
+
+    const root = new THREE.Group();
+    root.position.set(x, 0, z);
+
+    // 1. Stone foundation plinth + 4 gold corner studs
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.3, 0.12, d + 0.3),
+      new THREE.MeshLambertMaterial({ color: 0x1e293b })
+    );
+    plinth.position.y = 0.06;
+    plinth.castShadow = false;
+    plinth.receiveShadow = true;
+    root.add(plinth);
+
+    const studMat = new THREE.MeshStandardMaterial({ color: 0xe6c27a, metalness: 0.85, roughness: 0.25 });
+    const studGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    for (const [sx, sz] of [[-w * 0.5, -d * 0.5], [w * 0.5, -d * 0.5], [-w * 0.5, d * 0.5], [w * 0.5, d * 0.5]]) {
+      const stud = new THREE.Mesh(studGeo, studMat);
+      stud.position.set(sx, 0.13, sz);
+      stud.castShadow = false;
+      root.add(stud);
+    }
+
+    // 2. Translucent arcane hologram wire box + core volume
+    const holoMesh = new THREE.Group();
+    holoMesh.position.y = 0.16 + h * 0.5;
+    const boxGeo = new THREE.BoxGeometry(w * 0.82, h, d * 0.82);
+    const wire = new THREE.LineSegments(
+      new THREE.EdgesGeometry(boxGeo),
+      new THREE.LineBasicMaterial({ color: accentNum, transparent: true, opacity: 0.55 })
+    );
+    holoMesh.add(wire);
+    const core = new THREE.Mesh(
+      boxGeo,
+      new THREE.MeshBasicMaterial({
+        color: accentNum,
+        transparent: true,
+        opacity: 0.10,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    holoMesh.add(core);
+    root.add(holoMesh);
+
+    // 3. Rotating floor rune ring
+    const runeRing = new THREE.Mesh(
+      new THREE.RingGeometry(w * 0.32, w * 0.38, 24),
+      new THREE.MeshBasicMaterial({
+        color: accentNum,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+      })
+    );
+    runeRing.rotation.x = -Math.PI * 0.5;
+    runeRing.position.y = 0.135;
+    root.add(runeRing);
+
+    return { root, holoMesh, runeRing };
+  }
+
   window.Entities = {
     createOverheadBannerSprite,
     updateOverheadBannerSprite,
@@ -1390,6 +1522,7 @@
     animateArmoredTrain,
     createGoldenAirship,
     animateGoldenAirship,
+    createBlueprintGhost,
     createCuteMonster,
     animateCuteMonster,
     createDefenseTurret,

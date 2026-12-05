@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
-  <link rel="stylesheet" href="style.css?v=20261129a" />
+  <link rel="stylesheet" href="style.css?v=20261205r1" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
@@ -85,16 +85,21 @@
             </div>
           </div>
           <div class="bag-pill-hud" title="광석·금 가방 / 별가루·결정 가방">
-            <span class="num" id="ui-bag">⛏️ <b id="ui-bag-ore">0/15</b> · ✨ <b id="ui-bag-star">0/15</b></span>
+            <span class="num" id="ui-bag">
+              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 20,8 17,20 7,20 4,8" fill="#3b82f6"/><polygon points="12,2 20,8 12,12 4,8" fill="#93c5fd"/><polygon points="12,12 20,8 17,20 12,20" fill="#1d4ed8"/></svg>
+              <b id="ui-bag-ore">0/15</b> ·
+              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 14.5,9.5 22,12 14.5,14.5 12,22 9.5,14.5 2,12 9.5,9.5" fill="#d8b4fe"/><circle cx="19" cy="5" r="1.6" fill="#fef08a"/><circle cx="5" cy="18" r="1.3" fill="#fef08a"/></svg>
+              <b id="ui-bag-star">0/15</b>
+            </span>
           </div>
         </div>
 
         <!-- Row 3: Stored Resources Strip (Saved globally like Cash & Energy) -->
         <div class="hud-row-3">
-          <div class="res-pill res-ore" title="보유 광석 (요정 채집)">⛏️ <b class="num" id="ui-res-ore">0</b></div>
-          <div class="res-pill res-star" title="보유 별가루 (요정 채집)">✨ <b class="num" id="ui-res-stardust">0</b></div>
-          <div class="res-pill res-gold" title="보유 금 (가마 생산·회수)">🪙 <b class="num" id="ui-res-gold">0</b></div>
-          <div class="res-pill res-crystal" title="보유 별빛 결정 (공방 생산·회수)">💠 <b class="num" id="ui-res-crystal">0</b></div>
+          <div class="res-pill res-ore" title="보유 광석 (요정 채집)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 20,8 17,20 7,20 4,8" fill="#3b82f6"/><polygon points="12,2 20,8 12,12 4,8" fill="#93c5fd"/><polygon points="12,12 20,8 17,20 12,20" fill="#1d4ed8"/></svg> <b class="num" id="ui-res-ore">0</b></div>
+          <div class="res-pill res-star" title="보유 별가루 (요정 채집)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 14.5,9.5 22,12 14.5,14.5 12,22 9.5,14.5 2,12 9.5,9.5" fill="#d8b4fe"/><circle cx="19" cy="5" r="1.6" fill="#fef08a"/><circle cx="5" cy="18" r="1.3" fill="#fef08a"/></svg> <b class="num" id="ui-res-stardust">0</b></div>
+          <div class="res-pill res-gold" title="보유 금 (가마 생산·회수)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg> <b class="num" id="ui-res-gold">0</b></div>
+          <div class="res-pill res-crystal" title="보유 별빛 결정 (공방 생산·회수)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 19,7 19,17 12,22 5,17 5,7" fill="#0284c7"/><polygon points="12,2 19,7 12,12 5,7" fill="#bae6fd"/><polygon points="12,12 19,7 19,17 12,22" fill="#38bdf8" opacity="0.85"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
         </div>
 
         <!-- Compact Objective Strip -->
@@ -217,7 +222,7 @@
           <h3 id="gameover-title">성벽이 무너졌습니다!</h3>
           <p id="gameover-desc">성벽을 보수·강화하고 스킬 진화를 올려 다시 도전하세요.</p>
           <div class="confirm-actions">
-            <button class="luxury-btn primary" id="btn-retry-wave">현재 Stage 재도전</button>
+            <button class="luxury-btn primary" id="btn-retry-wave">이전 시점으로 돌아가기</button>
             <button class="luxury-btn danger" id="btn-gameover-reset">처음부터 시작</button>
           </div>
         </div>
@@ -234,6 +239,18 @@
           </div>
         </div>
       </div>
+
+      <!-- Prerequisite Building Required Modal -->
+      <div id="req-building-modal" class="modal-backdrop">
+        <div class="modal-confirm glass-panel">
+          <h3 id="req-building-title">🏗️ 생산 건물이 필요합니다</h3>
+          <p id="req-building-desc">해당 자원을 생산하는 건물을 먼저 건설해 주세요.</p>
+          <div class="confirm-actions">
+            <button class="luxury-btn neutral" id="btn-close-req-building">닫기</button>
+            <button class="luxury-btn primary" id="btn-go-req-building">해당 건물 보러가기</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -242,10 +259,10 @@
   <script src="src/vendor/SkeletonUtils.js"></script>
   <script src="src/vendor/RoomEnvironment.js"></script>
   <script src="src/asset-loader.js"></script>
-  <script src="src/chibi-characters.js?v=20261129c"></script>
-  <script src="src/engine.js?v=20261129c"></script>
-  <script src="src/entities.js?v=20261129c"></script>
-  <script src="src/bgm-classical.js?v=20261129c"></script>
-  <script src="src/gameplay.js?v=20261129c"></script>
+  <script src="src/chibi-characters.js?v=20261205r1"></script>
+  <script src="src/engine.js?v=20261205r1"></script>
+  <script src="src/entities.js?v=20261205r1"></script>
+  <script src="src/bgm-classical.js?v=20261205r1"></script>
+  <script src="src/gameplay.js?v=20261205r1"></script>
 </body>
 </html>
