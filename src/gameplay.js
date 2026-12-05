@@ -10,13 +10,14 @@
 
   const SAVE_KEY = "fairy_alchemy_atelier_v2_1";
 
-  // Timing Constants (Guide 03)
+  // Timing Constants (Guide 03 & Guide 07)
   const TOTAL_STAGES = 25;
-  const FIRST_STAGE_DELAY = 300; // 5 minutes
-  const STAGE_BREAK_INTERVAL = 90; // 1.5 minutes
-  const STAGE_BATTLE_DURATION = 60; // 1 minute
-  const SPAWN_TICK_INTERVAL = 10; // every 10 seconds
+  const FIRST_STAGE_DELAY = 140; // 2 minutes 20 seconds
+  const STAGE_BREAK_INTERVAL = 45; // 45 seconds
+  const STAGE_BATTLE_DURATION = 36; // 36 seconds
+  const SPAWN_TICK_INTERVAL = 9; // every 9 seconds
   const NORMAL_SPAWN_COUNT = 5;
+  const LAB_CYCLE_SEC = 10.0;
 
   const HERO_SPAWN = { x: 0.0, z: 2.5 };
   const GATE_POS = { x: 18.0, z: 0.0 };
@@ -49,9 +50,9 @@
   const ITEM_META = {
     ore: { id: "ore", label: "광석", icon: "⛏️", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
     stardust: { id: "stardust", label: "별가루", icon: "✨", sellValue: 0, canDirectSell: false, color: 0xd8b4fe },
-    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 200, canDirectSell: true, color: 0xf5b942 },
+    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 300, canDirectSell: true, color: 0xf5b942 },
     star_crystal: { id: "star_crystal", label: "별빛 결정", icon: "💠", sellValue: 0, canDirectSell: false, color: 0x38bdf8 },
-    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 5000, canDirectSell: true, color: 0xf43f5e },
+    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 8000, canDirectSell: true, color: 0xf43f5e },
   };
 
   const ENERGY_META = {
@@ -63,9 +64,9 @@
   // West Cluster (Ore Market & Gold Kiln) + East Cluster (Stardust Workshop & Star Gold Mixer) + North R&D District
   const BUILDING_POS = {
     ore_market: { x: -12.5, z: 3.5 },
-    gold_kiln: { x: -12.5, z: -2.2 },
+    gold_kiln: { x: -7.2, z: -4.8 },
     star_crystal_workshop: { x: 6.8, z: 3.5 },
-    star_gold_mixer: { x: 7.2, z: -3.8 },
+    star_gold_mixer: { x: 13.8, z: 5.8 },
     // North Tech & R&D District
     bag_station: { x: -7.0, z: -12.6 },
     energy_lab: { x: 0.0, z: -12.6 },
@@ -74,97 +75,104 @@
 
   const LAB_LEVELS = [
     null,
-    { lv: 1, cost: 500, reqSkillStage: 1, reqSkillLv: 1, inputType: "stardust", inputAmt: 10, out: { 1: 10 }, desc: "별가루 10 → 🔮 1차 10 (18초)" },
-    { lv: 2, cost: 2000, reqSkillStage: 1, reqSkillLv: 1, inputType: "stardust", inputAmt: 10, out: { 1: 20 }, desc: "별가루 10 → 🔮 1차 20 (18초)" },
-    { lv: 3, cost: 8000, reqSkillStage: 2, reqSkillLv: 3, inputType: "stardust", inputAmt: 20, out: { 2: 10 }, desc: "별가루 20 → 💠 2차 10 (18초) · 스킬 2단계 Lv.3 필요" },
-    { lv: 4, cost: 32000, reqSkillStage: 2, reqSkillLv: 3, inputType: "stardust", inputAmt: 20, out: { 2: 20 }, desc: "별가루 20 → 💠 2차 20 (18초)" },
-    { lv: 5, cost: 128000, reqSkillStage: 4, reqSkillLv: 3, inputType: "star_crystal", inputAmt: 5, out: { 3: 10 }, desc: "별빛 결정 5 → 🌟 3차 10 (18초) · 스킬 4단계 Lv.3 필요" },
+    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqSkillStage: 1, reqSkillLv: 1, inputType: "stardust", inputAmt: 5, out: { 1: 20 }, desc: "별가루 5 → 🔮 1차 20 (10초)" },
+    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqSkillStage: 1, reqSkillLv: 1, inputType: "stardust", inputAmt: 5, out: { 1: 35 }, desc: "별가루 5 → 🔮 1차 35 (10초)" },
+    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqSkillStage: 2, reqSkillLv: 3, inputType: "stardust", inputAmt: 8, out: { 1: 12, 2: 25 }, desc: "별가루 8 → 🔮 12 + 💠 25 (10초) · 스킬 2단계 Lv.3 필요" },
+    { lv: 4, cost: 16000, reqGold: 6, reqCrystal: 3, reqSkillStage: 2, reqSkillLv: 3, inputType: "stardust", inputAmt: 8, out: { 1: 12, 2: 40 }, desc: "별가루 8 → 🔮 12 + 💠 40 (10초)" },
+    { lv: 5, cost: 45000, reqGold: 10, reqCrystal: 8, reqSkillStage: 4, reqSkillLv: 3, inputType: "star_crystal", inputAmt: 2, out: { 1: 12, 2: 20, 3: 30 }, desc: "별빛 결정 2 → 🔮 12 + 💠 20 + 🌟 30 (10초) · 스킬 4단계 Lv.3 필요" },
   ];
 
   const FAIRY_DEFS = [
     { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 요정 (광석)", desc: "캐릭터 가방만큼 채굴 후 교역소에 투입·수금까지 자동 수행" },
-    { idx: 1, role: "stardust", tier: 1, cost: 100, speed: 5.2, yieldPerHit: 1, title: "2번째 요정 (별가루)", desc: "캐릭터 가방만큼 채굴 후 연구실 투입구로 직행 적재" },
-    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 고급 요정 (광석 ×2)", desc: "이속·채집량 2배! 가방만큼 채굴 후 교역소 투입·수금" },
-    { idx: 3, role: "stardust", tier: 2, cost: 150, speed: 10.4, yieldPerHit: 2, title: "4번째 고급 요정 (별가루 ×2)", desc: "이속·채집량 2배! 가방만큼 채굴 후 연구실 직행 적재" },
+    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 요정 (별가루)", desc: "캐릭터 가방만큼 채굴 후 연구실 투입구로 직행 투입" },
+    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 고급 요정 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
+    { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 고급 요정 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 직행 투입 (Lv.5+공방 시 공방 우선 투입)" },
   ];
 
-  const WALL_HP_BY_TIER = [0, 1000, 2000, 3000, 4000, 5000];
+  const WALL_SPECS = [
+    null,
+    { lv: 1, hp: 1000, cost: 0, reqGold: 0, reqCrystal: 0 },
+    { lv: 2, hp: 2000, cost: 2000, reqGold: 0, reqCrystal: 0 },
+    { lv: 3, hp: 3000, cost: 4000, reqGold: 4, reqCrystal: 0 },
+    { lv: 4, hp: 4000, cost: 10000, reqGold: 8, reqCrystal: 4 },
+    { lv: 5, hp: 5000, cost: 20000, reqGold: 12, reqCrystal: 10 },
+  ];
   const BAG_CAPS = [15, 30, 50];
   const BAG_UPGRADE_COSTS = [500, 1000];
 
-  // Guide 04: 6-Stage Skill Evolution Tree
+  // Guide 04 & Guide 07: 6-Stage Skill Evolution Tree
   const SKILL_EVOLUTIONS = [
     null,
     {
       stage: 1, name: "기초 원소 조합", element: "4원소 (불·물·바람·땅)", icon: "🔥",
       vfxDesc: "발밑 작은 마법진 + 4색 원소 방울이 톡톡 튀며 합체",
-      maxLv: 3, cooldown: 0.90, radius: 1.8, damages: [0, 18, 28, 42],
-      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 50 }, { tier: 1, amt: 100 }],
+      maxLv: 3, cooldown: 0.90, radius: 1.8, damages: [0, 22, 36, 56],
+      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }, { tier: 1, amt: 60 }],
     },
     {
       stage: 2, name: "다중 원소 증폭", element: "4원소 + 별가루", icon: "✨",
       vfxDesc: "원소 방울 회오리 공전 + 은은한 별빛 가루 + 지팡이 끝 발광",
-      maxLv: 3, cooldown: 0.85, radius: 3.2, damages: [0, 95, 140, 210],
-      costs: [null, { tier: 1, amt: 100 }, { tier: 1, amt: 100 }, { tier: 1, amt: 200 }],
+      maxLv: 3, cooldown: 0.85, radius: 3.2, damages: [0, 120, 180, 260],
+      costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 90 }, { tier: 1, amt: 140 }],
     },
     {
       stage: 3, name: "황금 연성술", element: "원소 융합 + 황금", icon: "⚙️",
       vfxDesc: "넓은 황금 연성진 + 금빛 파동과 톱니바퀴 잔상 확산",
-      maxLv: 3, cooldown: 0.80, radius: 4.8, damages: [0, 420, 620, 920],
-      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 50 }, { tier: 2, amt: 100 }],
+      maxLv: 3, cooldown: 0.80, radius: 4.8, damages: [0, 480, 720, 1050],
+      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 60 }, { tier: 2, amt: 100 }],
     },
     {
       stage: 4, name: "현자의 연성술", element: "현자의 돌 개방", icon: "💎",
       vfxDesc: "머리 위 붉은 현자의 돌 환영 + 무지갯빛 빛줄기 폭격",
-      maxLv: 3, cooldown: 0.75, radius: 6.2, damages: [0, 1800, 2700, 4000],
-      costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 100 }, { tier: 2, amt: 200 }],
+      maxLv: 3, cooldown: 0.75, radius: 6.2, damages: [0, 2000, 3000, 4400],
+      costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 110 }, { tier: 2, amt: 160 }],
     },
     {
       stage: 5, name: "차원 초월 연성", element: "모든 원소 + 차원 에너지", icon: "🌌",
       vfxDesc: "하늘 차원의 문 개방 + 별빛·황금·원소 융합 거대 빛기둥",
-      maxLv: 3, cooldown: 0.70, radius: 8.0, damages: [0, 7500, 11500, 17000],
-      costs: [null, { tier: 3, amt: 50 }, { tier: 3, amt: 50 }, { tier: 3, amt: 100 }],
+      maxLv: 3, cooldown: 0.70, radius: 8.0, damages: [0, 8200, 12500, 18500],
+      costs: [null, { tier: 3, amt: 50 }, { tier: 3, amt: 60 }, { tier: 3, amt: 100 }],
     },
     {
       stage: 6, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠",
       vfxDesc: "은하수 빛 전장 + 거대 입체 마법진 + 작은 우주 탄생 폭발",
       maxLv: 1, cooldown: 0.65, radius: 18.0, damages: [0, 65000],
-      costs: [null, { tier: 3, amt: 200 }],
+      costs: [null, { tier: 3, amt: 160 }],
     },
   ];
 
-  // Guide 03: 5-Phase Monster Roster (20 normal + 5 bosses)
+  // Guide 03 & Guide 07: 5-Phase Monster Roster (20 normal + 5 bosses)
   const PHASE_THEMES = {
     1: { name: "숲속 동물", species: "forest", monsters: [
-      { name: "숲 다람쥐", hp: 40, spd: 4.2, atk: 3, cash: 12, scale: 0.85 },
-      { name: "가시 고슴도치", hp: 75, spd: 3.6, atk: 4, cash: 16, scale: 0.95 },
-      { name: "뿔 사슴 전사", hp: 85, spd: 4.0, atk: 5, cash: 22, scale: 1.05 },
-      { name: "회색 늑대 우두머리", hp: 140, spd: 4.5, atk: 6, cash: 30, scale: 1.15 },
-    ], boss: { name: "고대 숲의 곰왕", hp: 3500, spd: 2.1, atk: 15, cash: 400, scale: 2.3 } },
+      { name: "숲 다람쥐", hp: 40, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
+      { name: "가시 고슴도치", hp: 75, spd: 3.6, atk: 4, cash: 11, scale: 0.95 },
+      { name: "뿔 사슴 전사", hp: 90, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
+      { name: "회색 늑대 우두머리", hp: 140, spd: 4.5, atk: 6, cash: 18, scale: 1.15 },
+    ], boss: { name: "고대 숲의 곰왕", hp: 3200, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
     2: { name: "오크", species: "orc", monsters: [
-      { name: "오크 정찰병", hp: 320, spd: 3.9, atk: 8, cash: 40, scale: 0.92 },
-      { name: "오크 도끼병", hp: 500, spd: 3.5, atk: 10, cash: 55, scale: 1.02 },
-      { name: "오크 주술사", hp: 720, spd: 3.3, atk: 12, cash: 70, scale: 1.0, ranged: true },
-      { name: "강철 오크 광전사", hp: 1100, spd: 3.8, atk: 14, cash: 95, scale: 1.18 },
-    ], boss: { name: "대족장 오크 워로드", hp: 18000, spd: 2.2, atk: 30, cash: 1500, scale: 2.45 } },
+      { name: "오크 정찰병", hp: 320, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
+      { name: "오크 도끼병", hp: 500, spd: 3.5, atk: 10, cash: 26, scale: 1.02 },
+      { name: "오크 주술사", hp: 720, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
+      { name: "강철 오크 광전사", hp: 1100, spd: 3.8, atk: 14, cash: 42, scale: 1.18 },
+    ], boss: { name: "대족장 오크 워로드", hp: 18000, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
     3: { name: "좀비", species: "zombie", monsters: [
-      { name: "묘지 좀비", hp: 1600, spd: 3.0, atk: 15, cash: 130, scale: 0.94 },
-      { name: "독안개 구울", hp: 2400, spd: 4.2, atk: 18, cash: 170, scale: 1.0 },
-      { name: "해골 저주술사", hp: 3400, spd: 3.2, atk: 21, cash: 220, scale: 1.02, ranged: true },
-      { name: "중갑 좀비 기사", hp: 5000, spd: 3.1, atk: 25, cash: 300, scale: 1.16 },
-    ], boss: { name: "네크로 타이탄", hp: 85000, spd: 2.0, atk: 55, cash: 4500, scale: 2.6 } },
+      { name: "묘지 좀비", hp: 1650, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
+      { name: "독안개 구울", hp: 2500, spd: 4.2, atk: 19, cash: 70, scale: 1.0 },
+      { name: "해골 저주술사", hp: 3600, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
+      { name: "중갑 좀비 기사", hp: 5400, spd: 3.1, atk: 26, cash: 110, scale: 1.16 },
+    ], boss: { name: "네크로 타이탄", hp: 125000, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 박쥐 사역마", hp: 7500, spd: 4.8, atk: 25, cash: 150, scale: 0.9 },
-      { name: "뱀파이어 시종", hp: 11500, spd: 4.2, atk: 30, cash: 200, scale: 1.0 },
-      { name: "혈마법사 귀족", hp: 16500, spd: 3.8, atk: 35, cash: 260, scale: 1.04, ranged: true },
-      { name: "진홍의 백작 기사", hp: 24000, spd: 4.3, atk: 40, cash: 340, scale: 1.15 },
-    ], boss: { name: "진조 블러드 로드", hp: 380000, spd: 2.4, atk: 90, cash: 4000, scale: 2.75 } },
+      { name: "핏빛 박쥐 사역마", hp: 7800, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
+      { name: "뱀파이어 시종", hp: 12000, spd: 4.2, atk: 32, cash: 105, scale: 1.0 },
+      { name: "혈마법사 귀족", hp: 17500, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
+      { name: "진홍의 백작 기사", hp: 26000, spd: 4.3, atk: 42, cash: 160, scale: 1.15 },
+    ], boss: { name: "진조 블러드 로드", hp: 460000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
     5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 임프", hp: 36000, spd: 4.7, atk: 40, cash: 420, scale: 0.95 },
-      { name: "지옥 화염견", hp: 54000, spd: 5.0, atk: 48, cash: 500, scale: 1.05 },
-      { name: "타락 대악마 마도사", hp: 78000, spd: 3.9, atk: 56, cash: 600, scale: 1.08, ranged: true },
-      { name: "지옥 군단장", hp: 115000, spd: 4.1, atk: 65, cash: 700, scale: 1.2 },
-    ], boss: { name: "심연의 대마왕", hp: 1800000, spd: 2.2, atk: 150, cash: 15000, scale: 3.0 } },
+      { name: "심연 임프", hp: 38000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
+      { name: "지옥 화염견", hp: 58000, spd: 5.0, atk: 52, cash: 185, scale: 1.05 },
+      { name: "타락 대악마 마도사", hp: 82000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
+      { name: "지옥 군단장", hp: 125000, spd: 4.1, atk: 70, cash: 260, scale: 1.2 },
+    ], boss: { name: "심연의 대마왕", hp: 2400000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
   };
 
   let state = createDefaultState();
@@ -195,6 +203,15 @@
         stardust: 0,
         gold: 0,
         star_crystal: 0,
+      },
+      obtained: {
+        ore: false,
+        stardust: false,
+        gold: false,
+        star_crystal: false,
+        dim1: false,
+        dim2: false,
+        dim3: false,
       },
       labStored: { 1: 0, 2: 0, 3: 0 },
     };
@@ -241,9 +258,12 @@
     spawnTickTimer: 0,
     gameOver: false,
     shopOpen: false,
-    shopTab: "workshop",
+    shopTab: "wall",
     highlightCardId: null,
     reqBuildingTarget: null,
+    guideTargetOverride: null,
+    hasActiveTileHint: false,
+    tileEdgeFlags: {},
     toastTimer: 0,
     missingResTimer: 0,
     missingResCd: 0,
@@ -341,7 +361,8 @@
   }
 
   function getWallMaxHp() {
-    return WALL_HP_BY_TIER[Math.max(1, Math.min(5, state.wallLv))] || 1000;
+    const spec = WALL_SPECS[Math.max(1, Math.min(5, state.wallLv))];
+    return spec ? spec.hp : 1000;
   }
 
   function getHeroBagCap() {
@@ -360,7 +381,17 @@
     return getBagForItem(type).length < getHeroBagCap();
   }
 
+  function markObtained(key) {
+    if (!state.obtained) state.obtained = createDefaultState().obtained;
+    if (key in state.obtained) state.obtained[key] = true;
+  }
+
+  function hasObtained(key) {
+    return Boolean(state.obtained && state.obtained[key]);
+  }
+
   function addToBag(type) {
+    markObtained(type);
     getBagForItem(type).push(type);
   }
 
@@ -392,6 +423,19 @@
     return c;
   }
 
+  function getTotalItemCount(type) {
+    return countInBags(type) + ((state.resources && state.resources[type]) || 0);
+  }
+
+  function consumeMultipleResources(type, amt) {
+    if (amt <= 0) return true;
+    if (getTotalItemCount(type) < amt) return false;
+    for (let i = 0; i < amt; i++) {
+      if (!consumeResource(type)) return false;
+    }
+    return true;
+  }
+
   function getRepairCostPer100() {
     return getCurrentPhase() * 100;
   }
@@ -409,13 +453,21 @@
   }
 
   function canUpgradeLab() {
-    if (state.labLv >= 5) return { ok: false, reason: "MAX" };
+    if (state.labLv >= 5) return { ok: false, reason: "MAX", missingType: null };
     const next = LAB_LEVELS[state.labLv + 1];
     if (!isSkillAtLeast(next.reqSkillStage, next.reqSkillLv)) {
-      return { ok: false, reason: `스킬 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv} 필요` };
+      return { ok: false, reason: `스킬 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv} 필요`, missingType: "skill" };
     }
-    if (state.gems < next.cost) return { ok: false, reason: `💵 ${next.cost.toLocaleString()}` };
-    return { ok: true, next };
+    if (state.gems < next.cost) {
+      return { ok: false, reason: `💵 ${next.cost.toLocaleString()}`, missingType: "cash" };
+    }
+    if (next.reqGold > 0 && getTotalItemCount("gold") < next.reqGold) {
+      return { ok: false, reason: `🪙 금 ${next.reqGold} 필요`, missingType: "gold" };
+    }
+    if (next.reqCrystal > 0 && getTotalItemCount("star_crystal") < next.reqCrystal) {
+      return { ok: false, reason: `💠 결정 ${next.reqCrystal} 필요`, missingType: "star_crystal" };
+    }
+    return { ok: true, next, missingType: null };
   }
 
   function getNextSkillUpgradeSpec() {
@@ -439,54 +491,119 @@
   }
 
   function addEnergyAmount(tier, amt) {
+    if (amt > 0) markObtained(`dim${tier}`);
     if (tier === 1) state.dim1 = Math.max(0, state.dim1 + amt);
     else if (tier === 2) state.dim2 = Math.max(0, state.dim2 + amt);
     else if (tier === 3) state.dim3 = Math.max(0, state.dim3 + amt);
   }
 
   function getMissingProducerForEnergyTier(tier) {
-    if (tier === 1 && state.labLv < 1) {
-      return {
-        tab: "lab",
-        cardId: "energy_lab",
-        title: "🔮 몽글몽글 연구실 Lv.1 필요",
-        desc: "🔮 1차 차원 에너지를 생산하려면 [🔮 몽글몽글 차원 에너지 연구실 Lv.1]을 먼저 건설하세요!",
-      };
+    const labPad = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 2.4 };
+    const labIn = { x: BUILDING_POS.energy_lab.x - 3.6, z: BUILDING_POS.energy_lab.z + 2.0 };
+    if (tier === 1) {
+      if (state.labLv < 1) {
+        return {
+          guidePos: labPad,
+          guideLabel: "🔮 몽글몽글 연구실 건설 타일",
+          title: "🔮 1차 차원 에너지가 필요합니다!",
+          desc: "아직 🔮 1차 차원 에너지를 얻은 적이 없습니다. 먼저 북쪽 중앙 [🔮 몽글몽글 연구실] 타일에 올라가 연구실 Lv.1을 건설한 뒤 별가루를 투입하세요!",
+        };
+      }
+      if (!hasObtained("dim1")) {
+        return {
+          guidePos: labIn,
+          guideLabel: "🔮 몽글몽글 연구실 투입구",
+          title: "🔮 1차 차원 에너지가 필요합니다!",
+          desc: "아직 🔮 1차 차원 에너지를 수거한 적이 없습니다. [🔮 몽글몽글 연구실] 투입구에 ✨ 별가루를 넣고, 에너지 타일에서 🔮 1차 에너지를 수거하세요!",
+        };
+      }
     }
-    if (tier === 2 && state.labLv < 3) {
-      return {
-        tab: "lab",
-        cardId: "energy_lab",
-        title: "🔮 몽글몽글 연구실 Lv.3 필요",
-        desc: "💠 2차 차원 에너지를 생산하려면 [🔮 몽글몽글 차원 에너지 연구실 Lv.3]으로 업그레이드하세요!",
-      };
+    if (tier === 2) {
+      if (state.labLv < 3) {
+        return {
+          guidePos: labPad,
+          guideLabel: "🔮 몽글몽글 연구실 타일",
+          title: "💠 2차 차원 에너지가 필요합니다!",
+          desc: "💠 2차 차원 에너지를 생산하려면 먼저 북쪽 [🔮 몽글몽글 연구실] 타일에서 연구실을 Lv.3으로 업그레이드하세요!",
+        };
+      }
+      if (!hasObtained("dim2")) {
+        return {
+          guidePos: labIn,
+          guideLabel: "🔮 몽글몽글 연구실 투입구",
+          title: "💠 2차 차원 에너지가 필요합니다!",
+          desc: "아직 💠 2차 차원 에너지를 수거한 적이 없습니다. [🔮 몽글몽글 연구실] 투입구에 ✨ 별가루 8개를 넣고, 💠 2차 에너지 타일에서 수거하세요!",
+        };
+      }
     }
-    if (tier === 3 && state.labLv < 5) {
-      return {
-        tab: "lab",
-        cardId: "energy_lab",
-        title: "🔮 몽글몽글 연구실 Lv.5 필요",
-        desc: "🌟 3차 차원 에너지를 생산하려면 [🔮 몽글몽글 차원 에너지 연구실 Lv.5]로 업그레이드하세요!",
-      };
+    if (tier === 3) {
+      if (state.labLv < 5) {
+        return {
+          guidePos: labPad,
+          guideLabel: "🔮 몽글몽글 연구실 타일",
+          title: "🌟 3차 차원 에너지가 필요합니다!",
+          desc: "🌟 3차 차원 에너지를 생산하려면 먼저 북쪽 [🔮 몽글몽글 연구실] 타일에서 연구실을 Lv.5로 업그레이드하세요!",
+        };
+      }
+      if (!hasObtained("dim3")) {
+        return {
+          guidePos: labIn,
+          guideLabel: "🔮 몽글몽글 연구실 투입구",
+          title: "🌟 3차 차원 에너지가 필요합니다!",
+          desc: "아직 🌟 3차 차원 에너지를 수거한 적이 없습니다. [🔮 몽글몽글 연구실]에 💠 별빛 결정 2개를 넣고, 🌟 3차 에너지 타일에서 수거하세요!",
+        };
+      }
     }
     return null;
   }
 
   function getMissingProducerForItem(itemType) {
-    if (itemType === "gold" && !state.goldKilnBuilt) {
+    if (itemType === "ore") {
       return {
-        tab: "workshop",
-        cardId: "gold_kiln",
-        title: "🔥 금 나와라 뚝딱 가마 필요",
-        desc: "🪙 금을 생산하려면 [🔥 금 나와라 뚝딱 가마]를 먼저 건설하세요!",
+        guidePos: { x: -7.2, z: 13.8 },
+        guideLabel: "⛏️ 남서쪽 광석 채집장",
+        title: "⛏️ 광석이 필요합니다!",
+        desc: "아직 ⛏️ 광석을 캔 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]으로 이동해 광석을 채굴하세요!",
       };
     }
-    if (itemType === "star_crystal" && !state.starWorkshopBuilt) {
+    if (itemType === "stardust") {
       return {
-        tab: "workshop",
-        cardId: "star_crystal_workshop",
-        title: "✨ 별가루 뭉치기 공방 필요",
-        desc: "💠 별빛 결정을 생산하려면 [✨ 별가루 뭉치기 공방]을 먼저 건설하세요!",
+        guidePos: { x: 6.7, z: 13.8 },
+        guideLabel: "✨ 남동쪽 별가루 채집장",
+        title: "✨ 별가루가 필요합니다!",
+        desc: "아직 ✨ 별가루를 캔 적이 없습니다. 남동쪽 [✨ 별가루 채집장]으로 이동해 별가루를 채굴하세요!",
+      };
+    }
+    if (itemType === "gold") {
+      if (!state.goldKilnBuilt) {
+        return {
+          guidePos: { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 },
+          guideLabel: "🔥 금 나와라 뚝딱 가마 건설 타일",
+          title: "🪙 금을 얻으려면 가마가 필요합니다!",
+          desc: "아직 🪙 금을 얻은 적이 없습니다. 먼저 서쪽 [🔥 금 나와라 뚝딱 가마] 타일에서 가마를 지은 뒤 광석 10개를 넣어 금을 생산하세요!",
+        };
+      }
+      return {
+        guidePos: { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z },
+        guideLabel: "🔥 금 나와라 뚝딱 가마",
+        title: "🪙 금이 필요합니다!",
+        desc: "아직 🪙 금을 수거한 적이 없습니다. [🔥 금 나와라 뚝딱 가마]에 광석 10개를 투입해 금을 만들고 우측 금 타일에서 수거하세요!",
+      };
+    }
+    if (itemType === "star_crystal") {
+      if (!state.starWorkshopBuilt) {
+        return {
+          guidePos: { x: BUILDING_POS.star_crystal_workshop.x, z: BUILDING_POS.star_crystal_workshop.z + 2.3 },
+          guideLabel: "✨ 별가루 뭉치기 공방 건설 타일",
+          title: "💠 별빛 결정을 얻으려면 공방이 필요합니다!",
+          desc: "아직 💠 별빛 결정을 얻은 적이 없습니다. 먼저 남동쪽 [✨ 별가루 뭉치기 공방] 타일에서 공방을 지은 뒤 별가루 10개를 넣어 생산하세요!",
+        };
+      }
+      return {
+        guidePos: { x: BUILDING_POS.star_crystal_workshop.x, z: BUILDING_POS.star_crystal_workshop.z + 2.3 },
+        guideLabel: "✨ 별가루 뭉치기 공방",
+        title: "💠 별빛 결정이 필요합니다!",
+        desc: "아직 💠 별빛 결정을 수거한 적이 없습니다. [✨ 별가루 뭉치기 공방]에 별가루 10개를 투입해 결정을 만들고 우측 타일에서 수거하세요!",
       };
     }
     return null;
@@ -494,13 +611,18 @@
 
   function showReqBuildingModal(spec) {
     if (!spec) return;
-    runtime.reqBuildingTarget = { tab: spec.tab, cardId: spec.cardId };
+    runtime.reqBuildingTarget = spec;
     const modal = document.getElementById("req-building-modal");
     if (!modal) return;
     const titleEl = document.getElementById("req-building-title");
     const descEl = document.getElementById("req-building-desc");
+    const goBtn = document.getElementById("btn-go-req-building");
     if (titleEl) titleEl.textContent = spec.title;
     if (descEl) descEl.textContent = spec.desc;
+    if (goBtn) {
+      goBtn.textContent = spec.btnLabel || (spec.openSkills ? "스킬 진화 열기" : "위치 안내받기");
+      goBtn.style.display = spec.openSkills || spec.guidePos ? "inline-block" : "none";
+    }
     modal.classList.add("open");
     syncHUD(true);
   }
@@ -590,7 +712,7 @@
     gkBanner.position.set(0, 3.6, 0);
     gkEnt.root.add(gkBanner);
     Engine.stationGroup.add(gkEnt.root);
-    const gkPed = Entities.createGemPedestal(gkPos.x - 2.3, gkPos.z, "🪙 금 판매 (200💵)");
+    const gkPed = Entities.createGemPedestal(gkPos.x - 2.3, gkPos.z, "🪙 금 판매 (300💵)");
     Engine.stationGroup.add(gkPed.root);
     const gkOutTile = Entities.createEnergyTile({ x: gkPos.x + 2.5, z: gkPos.z, accent: "#f5b942" });
     Engine.stationGroup.add(gkOutTile.root);
@@ -622,7 +744,7 @@
     mxBanner.position.set(0, 3.7, 0);
     mxEnt.root.add(mxBanner);
     Engine.stationGroup.add(mxEnt.root);
-    const mxPed = Entities.createGemPedestal(mxPos.x - 2.3, mxPos.z, "💎 현자의 돌 (5,000💵)");
+    const mxPed = Entities.createGemPedestal(mxPos.x - 2.3, mxPos.z, "💎 현자의 돌 (8,000💵)");
     Engine.stationGroup.add(mxPed.root);
     const mxBp = Entities.createBlueprintGhost({ x: mxPos.x, z: mxPos.z, w: 2.9, d: 2.4, h: 2.3, accentHex: "#f43f5e" });
     Engine.stationGroup.add(mxBp.root);
@@ -668,7 +790,7 @@
     for (const pc of padConfigs) {
       const padEnt = Entities.createStepPad({ id: pc.id, x: pc.x, z: pc.z, icon: pc.icon, title: pc.title, accent: pc.accent, priceText: "건설", canAfford: false });
       Engine.stationGroup.add(padEnt.root);
-      runtime.stepPads.push({ ...pc, entity: padEnt, progress: 0, wasOnPad: false });
+      runtime.stepPads.push({ ...pc, entity: padEnt, progress: 0, wasOnPad: false, buyCooldown: 0 });
     }
 
     // Hero Skill 4 Floating Philosopher's Stone Halo & Stage 1~6 Aura Ring
@@ -984,18 +1106,155 @@
     });
   }
 
+  function settleSkippedBreak(skipped) {
+    if (skipped <= 0) return { fairyCashGain: 0, settledEnergy: 0, craftSettled: 0 };
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
+    const mx = runtime.buildings.star_gold_mixer;
+
+    // 1. Fairy instant settlement
+    const cap = getHeroBagCap();
+    let fairyCashGain = 0;
+    for (const f of runtime.fairies) {
+      const tripSec = f.def.yieldPerHit >= 2 ? 12 : 22;
+      const trips = Math.floor(skipped / tripSec);
+      if (trips <= 0) continue;
+      const totalItems = trips * cap;
+      if (f.def.role === "ore") {
+        markObtained("ore");
+        if (f.def.idx === 2 && state.goldKilnBuilt && gk) {
+          const space = Math.max(0, 30 - gk.inQueue.length);
+          const put = Math.min(space, totalItems);
+          for (let k = 0; k < put; k++) gk.inQueue.push("ore");
+          const rem = totalItems - put;
+          if (rem > 0) state.resources.ore = (state.resources.ore || 0) + rem;
+        } else {
+          const earned = totalItems * ITEM_META.ore.sellValue;
+          state.gems += earned;
+          fairyCashGain += earned;
+          state.tutSoldOre = true;
+        }
+      } else {
+        markObtained("stardust");
+        if (f.def.idx === 3 && state.labLv >= 5 && state.starWorkshopBuilt && sw) {
+          const space = Math.max(0, 30 - sw.inQueue.length);
+          const put = Math.min(space, totalItems);
+          for (let k = 0; k < put; k++) sw.inQueue.push("stardust");
+          const rem = totalItems - put;
+          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+        } else if (state.labLv > 0 && LAB_LEVELS[state.labLv].inputType === "stardust") {
+          const space = Math.max(0, 60 - runtime.labInputQueue.length);
+          const put = Math.min(space, totalItems);
+          for (let k = 0; k < put; k++) runtime.labInputQueue.push("stardust");
+          const rem = totalItems - put;
+          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+        } else {
+          state.resources.stardust = (state.resources.stardust || 0) + totalItems;
+        }
+      }
+    }
+
+    // 2. Monggle Energy Lab instant settlement
+    let settledEnergy = 0;
+    if (state.labLv > 0) {
+      const spec = LAB_LEVELS[state.labLv];
+      const totalT = runtime.labProgress + skipped;
+      const maxCycles = Math.floor(totalT / LAB_CYCLE_SEC);
+      let done = 0;
+      for (let c = 0; c < maxCycles; c++) {
+        let validInQ = 0;
+        for (let k = 0; k < runtime.labInputQueue.length; k++) {
+          if (runtime.labInputQueue[k] === spec.inputType) validInQ++;
+        }
+        const resAvail = (state.resources && state.resources[spec.inputType]) || 0;
+        if (validInQ >= spec.inputAmt) {
+          let rem = spec.inputAmt;
+          for (let k = runtime.labInputQueue.length - 1; k >= 0 && rem > 0; k--) {
+            if (runtime.labInputQueue[k] === spec.inputType) {
+              runtime.labInputQueue.splice(k, 1);
+              rem--;
+            }
+          }
+          for (const [tStr, amt] of Object.entries(spec.out)) {
+            const t = Number(tStr);
+            state.labStored[t] = (state.labStored[t] || 0) + amt;
+            settledEnergy += amt;
+          }
+          done++;
+        } else if (validInQ + resAvail >= spec.inputAmt) {
+          const needFromRes = spec.inputAmt - validInQ;
+          for (let k = runtime.labInputQueue.length - 1; k >= 0; k--) {
+            if (runtime.labInputQueue[k] === spec.inputType) runtime.labInputQueue.splice(k, 1);
+          }
+          state.resources[spec.inputType] -= needFromRes;
+          for (const [tStr, amt] of Object.entries(spec.out)) {
+            const t = Number(tStr);
+            state.labStored[t] = (state.labStored[t] || 0) + amt;
+            settledEnergy += amt;
+          }
+          done++;
+        } else {
+          break;
+        }
+      }
+      runtime.labProgress = done === maxCycles ? (totalT - maxCycles * LAB_CYCLE_SEC) : 0;
+    }
+
+    // 3. Processing buildings queued work instant settlement
+    let craftSettled = 0;
+    if (state.goldKilnBuilt && gk) {
+      const c = Math.min(Math.floor(gk.inQueue.length / 10), Math.floor(skipped));
+      if (c > 0) {
+        gk.inQueue.splice(0, c * 10);
+        gk.outCount += c;
+        craftSettled += c;
+      }
+    }
+    if (state.starWorkshopBuilt && sw) {
+      const c = Math.min(Math.floor(sw.inQueue.length / 10), Math.floor(skipped));
+      if (c > 0) {
+        sw.inQueue.splice(0, c * 10);
+        sw.outCount += c;
+        craftSettled += c;
+      }
+    }
+    if (state.mixerBuilt && mx) {
+      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 5), Math.floor(skipped / 2));
+      if (c > 0) {
+        mx.inGold.splice(0, c * 5);
+        mx.inCrystal.splice(0, c * 5);
+        mx.cash += c * ITEM_META.philosopher_stone.sellValue;
+        craftSettled += c;
+      }
+    }
+
+    return { fairyCashGain, settledEnergy, craftSettled };
+  }
+
   function startStage(stageNum, isEarlyBonus = false) {
     const s = Math.max(1, Math.min(TOTAL_STAGES, stageNum));
+    const skipped = isEarlyBonus && runtime.stageTimer > 0 ? Math.max(0, runtime.stageTimer) : 0;
     state.stage = s;
     runtime.stageActive = true;
+    runtime.stageTimer = 0;
     runtime.battleElapsed = 0;
     runtime.spawnTickTimer = 0;
     if (window.ClassicalBGM) window.ClassicalBGM.setMode("battle");
 
+    let earlySummary = "";
     if (isEarlyBonus) {
-      const bonus = s * 30;
+      const bonus = s * 50;
       state.gems += bonus;
-      spawnFloatingText(player.x, 2.2, player.z, `⚡ 조기 시작 +💵 ${bonus}`, "#f7dca1");
+      const res = settleSkippedBreak(skipped);
+      const gainParts = [`보너스 +💵 ${bonus}`];
+      if (res.fairyCashGain > 0) gainParts.push(`요정 +💵 ${res.fairyCashGain.toLocaleString()}`);
+      if (res.settledEnergy > 0) gainParts.push(`연구 +⚡${res.settledEnergy}`);
+      if (res.craftSettled > 0) gainParts.push(`가공 +${res.craftSettled}`);
+      earlySummary = gainParts.join(" · ");
+      spawnFloatingText(player.x, 2.2, player.z, `⚡ 조기 시작 +💵 ${(bonus + res.fairyCashGain).toLocaleString()}`, "#f7dca1");
+      if (res.settledEnergy > 0) {
+        spawnFloatingText(BUILDING_POS.energy_lab.x, 2.4, BUILDING_POS.energy_lab.z + 2.5, `⚡ 휴식 ${Math.ceil(skipped)}초 정산 +${res.settledEnergy}`, "#c084fc");
+      }
     }
 
     const phase = getCurrentPhase();
@@ -1003,8 +1262,10 @@
     const isBossStage = s % 5 === 0;
     if (isBossStage) {
       spawnMonster(theme, theme.boss, true, phase);
-      showToast(`👑 STAGE ${s} 보스 출현! [${theme.boss.name}] (스킬 ${phase + 1}단계부터 피해!)`);
+      showToast(`👑 STAGE ${s} 보스 출현! [${theme.boss.name}] (스킬 ${phase + 1}단계부터 피해!)${earlySummary ? ` · ${earlySummary}` : ""}`);
       if (window.Engine) window.Engine.panCameraTo(22, 0, 1.3);
+    } else if (isEarlyBonus && skipped > 0) {
+      showToast(`⚡ STAGE ${s}/25 조기 시작! (${Math.ceil(skipped)}초 정산: ${earlySummary})`);
     } else {
       showToast(`⚔️ STAGE ${s}/25 시작! [${theme.name}]`);
     }
@@ -1054,7 +1315,7 @@
     player.vx = mx * spd;
     player.vz = mz * spd;
 
-    const maxX = Math.abs(player.z) <= 4.6 ? 28.0 : 17.2;
+    const maxX = 17.2;
     player.x = Math.max(-16.5, Math.min(maxX, player.x + player.vx * dt));
     player.z = Math.max(-15.0, Math.min(20.5, player.z + player.vz * dt));
 
@@ -1162,12 +1423,22 @@
       playTone(420, 0.04, "triangle", 0.03);
       return true;
     };
+    const hasHeroItem = (type) => countInBags(type) > 0 || ((state.resources && state.resources[type]) || 0) > 0;
+    const edgeCheckMissingItem = (edgeKey, isOn, itemType) => {
+      const wasOn = Boolean(runtime.tileEdgeFlags[edgeKey]);
+      runtime.tileEdgeFlags[edgeKey] = isOn;
+      if (isOn && !wasOn && !hasHeroItem(itemType) && !hasObtained(itemType)) {
+        const spec = getMissingProducerForItem(itemType);
+        if (spec) showReqBuildingModal(spec);
+      }
+    };
 
     // Ore Market: sell ore (10) at dedicated front pallet
     const om = runtime.buildings.ore_market;
     if (om) {
       const onPallet = Math.hypot(player.x - om.sellX, player.z - om.sellZ) < 1.9;
       if (window.Entities && om.sellPallet) window.Entities.updateWoodenPalletZone(om.sellPallet, onPallet ? 1 : 0, runtime.time);
+      edgeCheckMissingItem("ore_market", onPallet, "ore");
       if (onPallet) {
         activeTileHint = {
           ico: "⛏️",
@@ -1183,7 +1454,9 @@
 
     // Gold Kiln: deposit ore (10 -> 1 gold)
     const gk = runtime.buildings.gold_kiln;
-    if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.55) {
+    const onGkIn = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.55);
+    edgeCheckMissingItem("gold_kiln_in", onGkIn, "ore");
+    if (onGkIn) {
       activeTileHint = {
         ico: "⛏️",
         title: "금 나와라 뚝딱 가마 · 필요 재료: ⛏️ 광석 10개",
@@ -1194,15 +1467,19 @@
       }
     }
     // Gold Kiln front pedestal: sell gold (200) or collect cash
-    if (gk && state.goldKilnBuilt && Math.hypot(player.x - gk.cashX, player.z - gk.cashZ) < 2.1) {
+    const onGkSell = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.cashX, player.z - gk.cashZ) < 2.1);
+    if (onGkSell && gk.cash <= 0) edgeCheckMissingItem("gold_kiln_sell", true, "gold");
+    else runtime.tileEdgeFlags.gold_kiln_sell = onGkSell;
+    if (onGkSell) {
       if (player.transferCooldown <= 0 && consumeFromHero("gold")) {
-        gk.cash += 200;
-        spawnFloatingText(gk.cashX, 2.0, gk.cashZ, "+💵 200", "#facc15");
+        const goldVal = ITEM_META.gold.sellValue;
+        gk.cash += goldVal;
+        spawnFloatingText(gk.cashX, 2.0, gk.cashZ, `+💵 ${goldVal}`, "#facc15");
       } else if (gk.cash <= 0 && !activeTileHint) {
         activeTileHint = {
           ico: "🪙",
           title: "금 판매대 · 필요 재료: 🪙 금",
-          src: `금 1개 → 💵 200 (${RESOURCE_SOURCES.gold})`,
+          src: `금 1개 → 💵 ${ITEM_META.gold.sellValue} (${RESOURCE_SOURCES.gold})`,
         };
       }
     }
@@ -1211,6 +1488,7 @@
       const amt = gk.outCount;
       gk.outCount = 0;
       state.resources.gold += amt;
+      markObtained("gold");
       spawnFloatingText(player.x, 2.2, player.z, `+🪙 금 ${amt}`, "#f5b942");
       playTone(840, 0.08, "triangle", 0.05);
     }
@@ -1221,6 +1499,7 @@
       const onSwPallet = Math.hypot(player.x - sw.inX, player.z - sw.inZ) < 1.95;
       const nearSw = Math.hypot(player.x - sw.x, player.z - sw.z) < 2.35;
       if (window.Entities && sw.inPallet) window.Entities.updateWoodenPalletZone(sw.inPallet, onSwPallet ? 1 : 0, runtime.time);
+      edgeCheckMissingItem("star_workshop_in", onSwPallet || nearSw, "stardust");
       if (onSwPallet || nearSw) {
         activeTileHint = {
           ico: "✨",
@@ -1236,18 +1515,33 @@
         const amt = sw.outCount;
         sw.outCount = 0;
         state.resources.star_crystal += amt;
+        markObtained("star_crystal");
         spawnFloatingText(player.x, 2.2, player.z, `+💠 별빛 결정 ${amt}`, "#38bdf8");
         playTone(880, 0.08, "triangle", 0.05);
       }
+    } else {
+      runtime.tileEdgeFlags.star_workshop_in = false;
     }
 
     // Star Gold Mixer: deposit gold & star_crystal (5 + 5 -> 1 philosopher_stone)
     const mx = runtime.buildings.star_gold_mixer;
-    if (mx && state.mixerBuilt && Math.hypot(player.x - mx.x, player.z - mx.z) < 2.65) {
-      const hasGold = (state.resources.gold || 0) > 0 || countInBags("gold") > 0;
-      const hasCrystal = (state.resources.star_crystal || 0) > 0 || countInBags("star_crystal") > 0;
-      const missGoldProd = !hasGold ? getMissingProducerForItem("gold") : null;
-      const missCrystalProd = !hasCrystal ? getMissingProducerForItem("star_crystal") : null;
+    const onMx = Boolean(mx && state.mixerBuilt && Math.hypot(player.x - mx.x, player.z - mx.z) < 2.65);
+    const wasOnMx = Boolean(runtime.tileEdgeFlags.star_gold_mixer);
+    runtime.tileEdgeFlags.star_gold_mixer = onMx;
+    if (onMx) {
+      const hasGold = hasHeroItem("gold");
+      const hasCrystal = hasHeroItem("star_crystal");
+      if (!wasOnMx) {
+        if (!hasGold && !hasObtained("gold")) {
+          const spec = getMissingProducerForItem("gold");
+          if (spec) showReqBuildingModal(spec);
+        } else if (!hasCrystal && !hasObtained("star_crystal")) {
+          const spec = getMissingProducerForItem("star_crystal");
+          if (spec) showReqBuildingModal(spec);
+        }
+      }
+      const missGoldProd = !hasGold && !state.goldKilnBuilt ? getMissingProducerForItem("gold") : null;
+      const missCrystalProd = !hasCrystal && !state.starWorkshopBuilt ? getMissingProducerForItem("star_crystal") : null;
       let mixerSrc = `현재 투입: 🪙 금 ${mx.inGold.length}/5 · 💠 결정 ${mx.inCrystal.length}/5 → 💎 현자의 돌`;
       if (missGoldProd) mixerSrc = `⚠️ ${missGoldProd.desc}`;
       else if (missCrystalProd) mixerSrc = `⚠️ ${missCrystalProd.desc}`;
@@ -1271,33 +1565,39 @@
 
     // Energy Lab input pallet
     const lab = runtime.buildings.energy_lab;
-    if (lab && state.labLv > 0 && Math.hypot(player.x - (lab.x - 3.6), player.z - (lab.z + 2.0)) < 2.2) {
+    const onLabIn = Boolean(lab && state.labLv > 0 && Math.hypot(player.x - (lab.x - 3.6), player.z - (lab.z + 2.0)) < 2.2);
+    if (onLabIn) {
       const spec = LAB_LEVELS[state.labLv];
       const reqType = spec.inputType;
       const reqMeta = ITEM_META[reqType];
-      const hasReq = (state.resources[reqType] || 0) > 0 || countInBags(reqType) > 0;
-      const missProd = !hasReq ? getMissingProducerForItem(reqType) : null;
+      let validLabIn = 0;
+      for (let i = 0; i < runtime.labInputQueue.length; i++) {
+        if (runtime.labInputQueue[i] === reqType) validLabIn++;
+      }
+      edgeCheckMissingItem("energy_lab_in", true, reqType);
+      const hasReq = hasHeroItem(reqType);
+      const missProd = !hasReq && !hasObtained(reqType) ? getMissingProducerForItem(reqType) : null;
       activeTileHint = {
         ico: reqMeta.icon,
         title: `몽글몽글 연구실 Lv.${state.labLv} · 필요 재료: ${reqMeta.icon} ${reqMeta.label} ${spec.inputAmt}개`,
-        src: missProd ? `⚠️ ${missProd.desc}` : `현재 투입: ${runtime.labInputQueue.length}/${spec.inputAmt} (${RESOURCE_SOURCES[reqType]})`,
+        src: missProd ? `⚠️ ${missProd.desc}` : `현재 투입: ${validLabIn}/${spec.inputAmt} (${RESOURCE_SOURCES[reqType]})`,
       };
       if (player.transferCooldown <= 0 && runtime.labInputQueue.length < 60 && consumeFromHero(reqType)) {
         runtime.labInputQueue.push(reqType);
       }
+    } else {
+      runtime.tileEdgeFlags.energy_lab_in = false;
     }
+
+    runtime.hasActiveTileHint = Boolean(activeTileHint);
 
     // Update live Material Tile Requirement Banner
     const hintEl = document.getElementById("missing-resource-popup");
-    if (hintEl) {
-      if (activeTileHint) {
-        document.getElementById("mrp-ico").textContent = activeTileHint.ico;
-        document.getElementById("mrp-title").textContent = activeTileHint.title;
-        document.getElementById("mrp-src").textContent = activeTileHint.src;
-        hintEl.classList.add("show");
-      } else if (runtime.missingResTimer <= 0) {
-        hintEl.classList.remove("show");
-      }
+    if (hintEl && activeTileHint) {
+      document.getElementById("mrp-ico").textContent = activeTileHint.ico;
+      document.getElementById("mrp-title").textContent = activeTileHint.title;
+      document.getElementById("mrp-src").textContent = activeTileHint.src;
+      hintEl.classList.add("show");
     }
 
     // Collect cash pedestals
@@ -1384,8 +1684,9 @@
           mx.progress -= 2.0;
           mx.inGold.splice(0, 5);
           mx.inCrystal.splice(0, 5);
-          mx.cash += 5000;
-          spawnFloatingText(mx.cashX, 2.4, mx.cashZ, "+💎 현자의 돌 5,000💵!", "#f43f5e");
+          const stoneVal = ITEM_META.philosopher_stone.sellValue;
+          mx.cash += stoneVal;
+          spawnFloatingText(mx.cashX, 2.4, mx.cashZ, `+💎 현자의 돌 ${stoneVal.toLocaleString()}💵!`, "#f43f5e");
           spawnBurstVfx(mx.cashX, 1.4, mx.cashZ, 0xf43f5e, 10);
         }
       } else mx.progress = 0;
@@ -1399,15 +1700,25 @@
       syncCashPedestal(runtime.buildings[key]);
     }
 
-    // 4. Monggle Energy Lab (18s cycle)
+    // 4. Monggle Energy Lab (LAB_CYCLE_SEC cycle with strict inputType check)
     if (state.labLv > 0) {
       const spec = LAB_LEVELS[state.labLv];
-      const hasMat = runtime.labInputQueue.length >= spec.inputAmt;
+      let validCount = 0;
+      for (let i = 0; i < runtime.labInputQueue.length; i++) {
+        if (runtime.labInputQueue[i] === spec.inputType) validCount++;
+      }
+      const hasMat = validCount >= spec.inputAmt;
       if (hasMat) {
         runtime.labProgress += dt;
-        if (runtime.labProgress >= 18.0) {
-          runtime.labProgress -= 18.0;
-          runtime.labInputQueue.splice(0, spec.inputAmt);
+        if (runtime.labProgress >= LAB_CYCLE_SEC) {
+          runtime.labProgress -= LAB_CYCLE_SEC;
+          let rem = spec.inputAmt;
+          for (let i = runtime.labInputQueue.length - 1; i >= 0 && rem > 0; i--) {
+            if (runtime.labInputQueue[i] === spec.inputType) {
+              runtime.labInputQueue.splice(i, 1);
+              rem--;
+            }
+          }
           for (const [tStr, amt] of Object.entries(spec.out)) {
             const t = Number(tStr);
             state.labStored[t] = (state.labStored[t] || 0) + amt;
@@ -1425,7 +1736,7 @@
         tile.orb.rotation.y += dt * 1.8;
         const outAmt = spec.out[t];
         const topText = outAmt
-          ? (hasMat ? `${ENERGY_META[t].icon} +${outAmt} · ${Math.ceil(18 - runtime.labProgress)}s` : `${ITEM_META[spec.inputType].icon} ${runtime.labInputQueue.length}/${spec.inputAmt}`)
+          ? (hasMat ? `${ENERGY_META[t].icon} +${outAmt} · ${Math.ceil(LAB_CYCLE_SEC - runtime.labProgress)}s` : `${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt}`)
           : `${ENERGY_META[t].icon} 대기`;
         window.Entities.updateOverheadBannerSprite(tile.topSprite, topText, ENERGY_META[t].accent);
         window.Entities.updateOverheadBannerSprite(tile.bottomSprite, `보관: ${state.labStored[t] || 0}`, "#f7dca1");
@@ -1463,6 +1774,8 @@
   function updateFairies(dt) {
     const carryCap = getHeroBagCap();
     const om = runtime.buildings.ore_market;
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
     const lab = runtime.buildings.energy_lab;
     const labInX = lab ? lab.x - 3.6 : BUILDING_POS.energy_lab.x - 3.6;
     const labInZ = lab ? lab.z + 2.0 : BUILDING_POS.energy_lab.z + 2.0;
@@ -1495,9 +1808,45 @@
               f.targetNode = null;
             }
             if (f.bag.length >= carryCap) {
-              f.state = d.role === "ore" ? "deliver_market" : "deliver_lab";
+              if (d.role === "ore") {
+                f.state = (d.idx === 2 && state.goldKilnBuilt && gk && gk.inQueue.length < 30)
+                  ? "deliver_kiln"
+                  : "deliver_market";
+              } else {
+                f.state = (d.idx === 3 && state.labLv >= 5 && state.starWorkshopBuilt && sw && sw.inQueue.length < 30)
+                  ? "deliver_workshop"
+                  : "deliver_lab";
+              }
             }
           }
+        }
+      } else if (f.state === "deliver_kiln") {
+        const gx = gk ? gk.x : BUILDING_POS.gold_kiln.x;
+        const gz = gk ? gk.z : BUILDING_POS.gold_kiln.z;
+        const dx = gx - f.x;
+        const dz = gz - f.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 1.8) {
+          f.x += (dx / dist) * d.speed * dt;
+          f.z += (dz / dist) * d.speed * dt;
+          f.entity.root.rotation.y = Math.atan2(dx, dz);
+        } else {
+          const count = f.bag.length;
+          f.bag.length = 0;
+          if (count > 0) markObtained("ore");
+          const space = gk ? Math.max(0, 30 - gk.inQueue.length) : 0;
+          const put = Math.min(space, count);
+          for (let k = 0; k < put; k++) gk.inQueue.push("ore");
+          const rem = count - put;
+          if (rem > 0) state.resources.ore = (state.resources.ore || 0) + rem;
+          if (put > 0 && rem > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+⛏️ ${put} → 금 가마! (+${rem})`, "#f5b942");
+          } else if (put > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+⛏️ ${put} → 금 가마!`, "#f5b942");
+          } else if (rem > 0) {
+            spawnFloatingText(f.x, 1.6, f.z, `+⛏️ ${rem}`, "#60a5fa");
+          }
+          f.state = "seek";
         }
       } else if (f.state === "deliver_market") {
         const tx = om ? om.sellX : BUILDING_POS.ore_market.x;
@@ -1513,6 +1862,7 @@
           const count = f.bag.length;
           f.bag.length = 0;
           if (count > 0 && om) {
+            markObtained("ore");
             const earned = count * ITEM_META.ore.sellValue;
             om.cash += earned;
             state.tutSoldOre = true;
@@ -1541,8 +1891,36 @@
           }
           f.state = "seek";
         }
+      } else if (f.state === "deliver_workshop") {
+        const sx = sw ? sw.inX : BUILDING_POS.star_crystal_workshop.x;
+        const sz = sw ? sw.inZ : BUILDING_POS.star_crystal_workshop.z + 2.3;
+        const dx = sx - f.x;
+        const dz = sz - f.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 1.4) {
+          f.x += (dx / dist) * d.speed * dt;
+          f.z += (dz / dist) * d.speed * dt;
+          f.entity.root.rotation.y = Math.atan2(dx, dz);
+        } else {
+          const count = f.bag.length;
+          f.bag.length = 0;
+          if (count > 0) markObtained("stardust");
+          const space = sw ? Math.max(0, 30 - sw.inQueue.length) : 0;
+          const put = Math.min(space, count);
+          for (let k = 0; k < put; k++) sw.inQueue.push("stardust");
+          const rem = count - put;
+          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+          if (put > 0 && rem > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 별가루 공방! (+${rem})`, "#38bdf8");
+          } else if (put > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 별가루 공방!`, "#38bdf8");
+          } else if (rem > 0) {
+            spawnFloatingText(f.x, 1.6, f.z, `+✨ ${rem}`, "#d8b4fe");
+          }
+          f.state = "seek";
+        }
       } else {
-        // deliver_lab (stardust fairies)
+        // deliver_lab (stardust fairies -> direct feed into labInputQueue when Lab accepts stardust)
         const dx = labInX - f.x;
         const dz = labInZ - f.z;
         const dist = Math.hypot(dx, dz);
@@ -1553,8 +1931,22 @@
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
-          state.resources.stardust = (state.resources.stardust || 0) + count;
-          spawnFloatingText(f.x, 1.6, f.z, `+✨ ${count}`, "#d8b4fe");
+          if (count > 0) markObtained("stardust");
+          let put = 0;
+          if (state.labLv > 0 && LAB_LEVELS[state.labLv].inputType === "stardust") {
+            const space = Math.max(0, 60 - runtime.labInputQueue.length);
+            put = Math.min(space, count);
+            for (let k = 0; k < put; k++) runtime.labInputQueue.push("stardust");
+          }
+          const rem = count - put;
+          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+          if (put > 0 && rem > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 연구실 투입! (+${rem})`, "#d8b4fe");
+          } else if (put > 0) {
+            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 연구실 투입!`, "#d8b4fe");
+          } else if (rem > 0) {
+            spawnFloatingText(f.x, 1.6, f.z, `+✨ ${rem}`, "#d8b4fe");
+          }
           f.state = "seek";
         }
       }
@@ -1593,7 +1985,7 @@
         runtime.stageActive = false;
         if (window.ClassicalBGM) window.ClassicalBGM.setMode("peace");
         const cleared = state.stage;
-        const bonus = cleared * 150 * (cleared % 5 === 0 ? 3 : 1);
+        const bonus = cleared * 80 * (cleared % 5 === 0 ? 2 : 1);
         state.gems += bonus;
         spawnFloatingText(GATE_POS.x - 1, 2.5, 0, `🎉 STAGE ${cleared} 클리어 +💵 ${bonus.toLocaleString()}`, "#facc15");
         if (cleared >= TOTAL_STAGES) {
@@ -1602,7 +1994,7 @@
         } else {
           state.stage = cleared + 1;
           runtime.stageTimer = STAGE_BREAK_INTERVAL;
-          showToast(`🏆 STAGE ${cleared} 클리어! 1분 30초 휴식 후 STAGE ${state.stage} 시작`);
+          showToast(`🏆 STAGE ${cleared} 클리어! 45초 휴식 후 STAGE ${state.stage} 시작`);
         }
       }
     }
@@ -1890,87 +2282,59 @@
       cards.push(card);
     };
 
-    if (runtime.shopTab === "workshop") {
-      const bagCap = getHeroBagCap();
-      const bagCost = BAG_UPGRADE_COSTS[state.bagLv];
-      addCard(getArcaneIconHtml("bag"), "가방 용량", `현재 각 ${bagCap}칸`, "광석·별가루 가방 각각 15 → 30 → 50칸 확장",
-        state.bagLv >= 2 ? "MAX" : `💵 ${bagCost.toLocaleString()}`,
-        state.bagLv >= 2 || state.gems < bagCost,
-        () => { state.gems -= bagCost; state.bagLv++; showToast(`🎒 광석·별가루 가방 각 ${getHeroBagCap()}칸 확장!`); playTone(880, 0.14, "triangle", 0.12); syncHUD(true); },
-        false, "bag_station");
-
-      addCard(getArcaneIconHtml("kiln"), "금 나와라 뚝딱 가마", state.goldKilnBuilt ? "완공" : "미건설", "광석 10 → 금 1 (1초) · 금 판매 200💵",
-        state.goldKilnBuilt ? "가동 중" : "💵 1,000",
-        state.goldKilnBuilt || state.gems < 1000,
-        () => { state.gems -= 1000; state.goldKilnBuilt = true; syncBuildingVisibility(); if (runtime.buildings.gold_kiln) triggerBuildingPopIn(runtime.buildings.gold_kiln.entity.root); showToast("🔥 금 나와라 뚝딱 가마 완공!"); playTone(880, 0.14, "triangle", 0.12); syncHUD(true); },
-        false, "gold_kiln");
-
-      addCard(getArcaneIconHtml("workshop"), "별가루 뭉치기 공방", state.starWorkshopBuilt ? "완공" : "미건설", "별가루 10 → 별빛 결정 1 (1초)",
-        state.starWorkshopBuilt ? "가동 중" : "💵 1,000",
-        state.starWorkshopBuilt || state.gems < 1000,
-        () => { state.gems -= 1000; state.starWorkshopBuilt = true; syncBuildingVisibility(); if (runtime.buildings.star_crystal_workshop) triggerBuildingPopIn(runtime.buildings.star_crystal_workshop.entity.root); showToast("✨ 별가루 뭉치기 공방 완공!"); playTone(880, 0.14, "triangle", 0.12); syncHUD(true); },
-        false, "star_crystal_workshop");
-
-      addCard(getArcaneIconHtml("mixer"), "우주최강 금별 믹서기", state.mixerBuilt ? "완공" : "미건설", "금 5 + 별빛 결정 5 → 현자의 돌 1 (5,000💵)",
-        state.mixerBuilt ? "가동 중" : "💵 10,000",
-        state.mixerBuilt || state.gems < 10000,
-        () => { state.gems -= 10000; state.mixerBuilt = true; syncBuildingVisibility(); if (runtime.buildings.star_gold_mixer) triggerBuildingPopIn(runtime.buildings.star_gold_mixer.entity.root); showToast("💎 우주최강 금별 믹서기 완공!"); playTone(880, 0.14, "triangle", 0.12); syncHUD(true); },
-        false, "star_gold_mixer");
-    } else if (runtime.shopTab === "lab") {
-      const check = canUpgradeLab();
-      const curDesc = state.labLv > 0 ? LAB_LEVELS[state.labLv].desc : "건설 시 별가루 10 → 🔮 1차 10 생산 (18초)";
-      const nextDesc = state.labLv < 5 ? `다음: ${LAB_LEVELS[state.labLv + 1].desc}` : "최고 레벨 달성";
-      addCard(getArcaneIconHtml("lab"), "몽글몽글 차원 에너지 연구실", `Lv.${state.labLv}/5`, `${curDesc}<br>${nextDesc}`,
-        state.labLv >= 5 ? "MAX" : (check.ok ? `💵 ${check.next.cost.toLocaleString()}` : check.reason),
-        !check.ok,
-        () => {
-          state.gems -= check.next.cost;
-          state.labLv++;
-          syncBuildingVisibility();
-          if (runtime.buildings.energy_lab) triggerBuildingPopIn(runtime.buildings.energy_lab.entity.root);
-          showToast(`🔮 몽글몽글 연구실 Lv.${state.labLv} 업그레이드!`);
-          playTone(880, 0.14, "triangle", 0.12);
-          syncHUD(true);
-        }, false, "energy_lab");
-
-      for (const f of FAIRY_DEFS) {
-        const hired = state.fairyCount > f.idx;
-        const isNext = state.fairyCount === f.idx;
-        const hasEnergy = getEnergyAmount(f.tier) >= f.cost;
-        const canHire = isNext && hasEnergy;
-        const missingProd = isNext && !hasEnergy ? getMissingProducerForEnergyTier(f.tier) : null;
-        addCard(getArcaneIconHtml("fairy"), f.title, hired ? "소환됨" : (isNext ? "소환 가능" : "순서 대기"), f.desc,
-          hired ? "활동 중" : `${ENERGY_META[f.tier].icon} ${f.cost}`,
-          !canHire,
-          () => {
-            if (missingProd) {
-              showReqBuildingModal(missingProd);
-              return;
-            }
-            addEnergyAmount(f.tier, -f.cost);
-            state.fairyCount++;
-            syncFairiesCount();
-            showToast(`🧚 ${f.title} 소환 완료!`);
-            playTone(880, 0.14, "triangle", 0.12);
-            syncHUD(true);
-          }, false, isNext ? "fairy_shrine" : null, Boolean(missingProd));
-      }
-    } else if (runtime.shopTab === "wall") {
+    if (runtime.shopTab === "wall") {
       const nextWall = state.wallLv + 1;
-      const canPhase = phase >= nextWall;
-      const upCost = nextWall * 1000;
+      const wallSpec = nextWall <= 5 ? WALL_SPECS[nextWall] : null;
+      const canPhase = Boolean(wallSpec && phase >= nextWall);
+      const hasCash = Boolean(wallSpec && state.gems >= wallSpec.cost);
+      const hasGold = Boolean(wallSpec && getTotalItemCount("gold") >= wallSpec.reqGold);
+      const hasCrystal = Boolean(wallSpec && getTotalItemCount("star_crystal") >= wallSpec.reqCrystal);
+      const canBuyWall = Boolean(wallSpec && canPhase && hasCash && hasGold && hasCrystal);
+
+      let wallMissingProd = null;
+      let wallBtnTxt = "MAX";
+      let wallDesc = "최고 단계 성벽 완성";
+      if (wallSpec) {
+        const reqParts = [`💵 ${wallSpec.cost.toLocaleString()}`];
+        if (wallSpec.reqGold > 0) reqParts.push(`🪙 금 ${wallSpec.reqGold}`);
+        if (wallSpec.reqCrystal > 0) reqParts.push(`💠 결정 ${wallSpec.reqCrystal}`);
+        wallDesc = `다음 단계: HP ${wallSpec.hp.toLocaleString()} (Phase ${nextWall} 해금) · 필요: ${reqParts.join(" + ")}`;
+        if (!canPhase) {
+          wallBtnTxt = `Phase ${nextWall} 필요`;
+        } else if (!hasGold && (!state.goldKilnBuilt || !hasObtained("gold") || hasCash)) {
+          wallBtnTxt = `🪙 금 ${wallSpec.reqGold} 필요`;
+          if (!state.goldKilnBuilt || !hasObtained("gold")) wallMissingProd = getMissingProducerForItem("gold");
+        } else if (!hasCrystal && (!state.starWorkshopBuilt || !hasObtained("star_crystal") || hasCash)) {
+          wallBtnTxt = `💠 결정 ${wallSpec.reqCrystal} 필요`;
+          if (!state.starWorkshopBuilt || !hasObtained("star_crystal")) wallMissingProd = getMissingProducerForItem("star_crystal");
+        } else if (!hasCash) {
+          wallBtnTxt = `💵 ${wallSpec.cost.toLocaleString()}`;
+        } else {
+          wallBtnTxt = wallSpec.reqGold > 0 || wallSpec.reqCrystal > 0
+            ? `💵 ${wallSpec.cost.toLocaleString()} + 재료`
+            : `💵 ${wallSpec.cost.toLocaleString()}`;
+        }
+      }
+
       addCard(getArcaneIconHtml("wall"), "성벽 최대 체력 강화", `${state.wallLv}/5단계 (HP ${getWallMaxHp().toLocaleString()})`,
-        state.wallLv >= 5 ? "최고 단계 성벽 완성" : `다음 단계: HP ${WALL_HP_BY_TIER[nextWall].toLocaleString()} (Phase ${nextWall} 해금)`,
-        state.wallLv >= 5 ? "MAX" : (!canPhase ? `Phase ${nextWall} 필요` : `💵 ${upCost.toLocaleString()}`),
-        state.wallLv >= 5 || !canPhase || state.gems < upCost,
+        wallDesc,
+        wallBtnTxt,
+        state.wallLv >= 5 || !canBuyWall,
         () => {
-          state.gems -= upCost;
+          if (wallMissingProd) {
+            showReqBuildingModal(wallMissingProd);
+            return;
+          }
+          if (!wallSpec || !canBuyWall) return;
+          state.gems -= wallSpec.cost;
+          if (wallSpec.reqGold > 0) consumeMultipleResources("gold", wallSpec.reqGold);
+          if (wallSpec.reqCrystal > 0) consumeMultipleResources("star_crystal", wallSpec.reqCrystal);
           state.wallLv++;
           state.gateHp += 1000;
           if (window.Entities && sceneObjs.gate) window.Entities.updateVillageGateTier(sceneObjs.gate, Math.min(3, state.wallLv - 1));
           showToast(`🏰 성벽 ${state.wallLv}단계 강화! (최대 HP ${getWallMaxHp().toLocaleString()})`);
           syncHUD(true);
-        });
+        }, false, null, Boolean(wallMissingProd));
 
       const repairCost = getFullRepairCost();
       const missing = Math.max(0, getWallMaxHp() - state.gateHp);
@@ -2028,12 +2392,13 @@
     cards.forEach((c) => body.appendChild(c));
   }
 
-  function openShop(tab = "workshop", highlightCardId = null) {
+  function openShop(tab = "wall", highlightCardId = null) {
+    const safeTab = tab === "skills" ? "skills" : "wall";
     runtime.shopOpen = true;
-    runtime.shopTab = tab;
+    runtime.shopTab = safeTab;
     runtime.highlightCardId = highlightCardId;
     document.getElementById("settings-popover")?.classList.remove("open");
-    document.querySelectorAll(".shop-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".shop-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === safeTab));
     const modal = document.getElementById("shop-modal");
     if (modal) modal.classList.add("open");
     renderShop();
@@ -2091,6 +2456,7 @@
           delete state.storages;
         }
         state.labStored = { 1: 0, 2: 0, 3: 0, ...(parsed.state.labStored || {}) };
+        state.obtained = { ...createDefaultState().obtained, ...(parsed.state.obtained || {}) };
       }
       if (parsed && parsed.bags) {
         player.bags = {
@@ -2101,6 +2467,14 @@
         player.bags = { ore: [], star: [] };
         for (const item of parsed.bag) addToBag(item);
       }
+      // Infer obtained flags for backward-compatible saves
+      if ((state.resources.ore || 0) > 0 || countInBags("ore") > 0 || state.tutSoldOre || state.goldKilnBuilt) state.obtained.ore = true;
+      if ((state.resources.stardust || 0) > 0 || countInBags("stardust") > 0 || state.starWorkshopBuilt || state.labLv > 0) state.obtained.stardust = true;
+      if ((state.resources.gold || 0) > 0 || countInBags("gold") > 0) state.obtained.gold = true;
+      if ((state.resources.star_crystal || 0) > 0 || countInBags("star_crystal") > 0) state.obtained.star_crystal = true;
+      if (state.dim1 > 0 || state.fairyCount > 0 || state.skillStage > 1 || state.skillLv > 1) state.obtained.dim1 = true;
+      if (state.dim2 > 0 || state.fairyCount >= 3 || state.skillStage >= 3) state.obtained.dim2 = true;
+      if (state.dim3 > 0 || state.skillStage >= 5) state.obtained.dim3 = true;
     } catch (e) {}
   }
 
@@ -2171,7 +2545,7 @@
       if (window.ClassicalBGM) window.ClassicalBGM.start();
     }, { once: true });
     document.getElementById("btn-wave-now")?.addEventListener("click", startNextStageNow);
-    document.getElementById("btn-open-shop")?.addEventListener("click", () => openShop("workshop"));
+    document.getElementById("btn-open-shop")?.addEventListener("click", () => openShop("wall"));
     document.getElementById("btn-open-skills")?.addEventListener("click", () => openShop("skills"));
     document.getElementById("active-skill-pill")?.addEventListener("click", () => openShop("skills"));
     document.getElementById("btn-wall-quick")?.addEventListener("click", () => openShop("wall"));
@@ -2234,8 +2608,24 @@
       document.getElementById("req-building-modal")?.classList.remove("open");
       const target = runtime.reqBuildingTarget;
       runtime.reqBuildingTarget = null;
-      if (target) openShop(target.tab, target.cardId);
-      else syncHUD(true);
+      if (target && target.openSkills) {
+        openShop("skills");
+      } else if (target && target.guidePos) {
+        if (runtime.shopOpen) closeShop();
+        runtime.guideTargetOverride = {
+          x: target.guidePos.x,
+          z: target.guidePos.z,
+          timer: 8.5,
+          label: target.guideLabel || "목표 위치",
+        };
+        if (window.Engine && window.Engine.panCameraTo) {
+          window.Engine.panCameraTo(target.guidePos.x, target.guidePos.z, 1.0);
+        }
+        showToast(`📍 [${target.guideLabel || "목표 위치"}]로 안내합니다! 노란 화살표를 따라가세요.`);
+        syncHUD(true);
+      } else {
+        syncHUD(true);
+      }
     });
 
     document.getElementById("btn-retry-wave")?.addEventListener("click", () => {
@@ -2258,8 +2648,8 @@
       if (window.ClassicalBGM) window.ClassicalBGM.setMode("peace");
       showToast(
         state.stage <= 1
-          ? "⏪ Stage 1 시작 전 대기 시점(05:00)으로 복귀했습니다."
-          : `⏪ Stage ${state.stage - 1} 종료 직후 휴식 시점(01:30)으로 복귀했습니다.`
+          ? "⏪ Stage 1 시작 전 대기 시점(02:20)으로 복귀했습니다."
+          : `⏪ Stage ${state.stage - 1} 종료 직후 휴식 시점(00:45)으로 복귀했습니다.`
       );
       syncHUD(true);
     });
@@ -2271,12 +2661,42 @@
 
   const TUTORIAL_STEPS = {
     1: { title: "1. 광석 캐서 가방 업그레이드", desc: "광석을 캐서 원석 교역소에 팔아 💵 500원을 모은 뒤, 북쪽 [🎒 가방 강화소] 타일로 가세요!" },
-    2: { title: "2. 연구실 Lv.1 지어보기", desc: "💵 500원을 모아 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!" },
-    3: { title: "3. 별가루 캐서 1차 에너지 만들기", desc: "남동쪽에서 별가루 10개를 캐서 북쪽 연구실 투입구에 넣고 🔮 1차 에너지를 수거하세요!" },
-    4: { title: "4. 스킬 레벨업 해보기", desc: "🔮 1차 에너지 50개를 모아 [✨ 스킬 진화] 버튼에서 1단계 Lv.2로 강화하세요!" },
-    5: { title: "5. 별가루 뭉치기 공방 만들기", desc: "💵 1,000원을 모아 남동쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!" },
-    6: { title: "6. 별가루 캐서 별빛결정 만들기", desc: "별가루 10개를 캐서 별가루 뭉치기 공방에 투입해 💠 별빛 결정을 완성하세요!" },
+    2: { title: "2. 연구실 Lv.1 지어보기", desc: "💵 400원을 모아 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!" },
+    3: { title: "3. 별가루 캐서 1차 에너지 만들기", desc: "남동쪽에서 별가루 5개를 캐서 북쪽 연구실 투입구에 넣고 🔮 1차 에너지를 수거하세요!" },
+    4: { title: "4. 스킬 레벨업 해보기", desc: "🔮 1차 에너지 40개를 모아 [✨ 스킬 진화] 버튼에서 1단계 Lv.2로 강화하세요!" },
+    5: { title: "5. 1번째 요정(광석) 소환하기", desc: "🔮 1차 에너지 50개를 모아 북동쪽 [🧚 요정 소환] 타일에서 1번째 요정을 소환하세요!" },
+    6: { title: "6. 금 나와라 뚝딱 가마 지어보기", desc: "💵 1,000원을 모아 서쪽 [🔥 금 나와라 뚝딱 가마] 건설 타일 위로 올라가세요!" },
   };
+
+  function getBossSkillWarningText(reqStage) {
+    const needByTier = { 1: 0, 2: 0, 3: 0 };
+    let st = state.skillStage;
+    let lv = state.skillLv;
+    while (st < reqStage) {
+      const cur = SKILL_EVOLUTIONS[st];
+      if (!cur) break;
+      if (lv < cur.maxLv) {
+        lv++;
+        const c = cur.costs[lv];
+        if (c && c.tier > 0) needByTier[c.tier] += c.amt;
+      } else {
+        st++;
+        lv = 1;
+        const nxt = SKILL_EVOLUTIONS[st];
+        const c = nxt && nxt.costs[1];
+        if (c && c.tier > 0) needByTier[c.tier] += c.amt;
+      }
+    }
+    const parts = [];
+    for (const t of [1, 2, 3]) {
+      const rem = Math.max(0, needByTier[t] - getEnergyAmount(t));
+      if (rem > 0) parts.push(`${ENERGY_META[t].icon} ${rem} 더 필요`);
+    }
+    const phase = getCurrentPhase();
+    const bossName = PHASE_THEMES[phase].boss.name;
+    const statusTxt = parts.length > 0 ? parts.join(", ") : "지금 [✨ 스킬 진화] 가능!";
+    return `⚠️ 다음 STAGE ${state.stage} 보스 [${bossName}] — 스킬 ${reqStage}단계 필수! (${statusTxt})`;
+  }
 
   function triggerTutorialStepPopup(stepNum) {
     if (stepNum < 1 || stepNum > 6) return;
@@ -2300,21 +2720,56 @@
       }
     }
 
+    if (runtime.guideTargetOverride) {
+      runtime.guideTargetOverride.timer -= dt;
+      const gDist = Math.hypot(runtime.guideTargetOverride.x - player.x, runtime.guideTargetOverride.z - player.z);
+      if (runtime.guideTargetOverride.timer <= 0 || gDist < 2.0) {
+        runtime.guideTargetOverride = null;
+      }
+    }
+
     const stepNum = state.tutStep || 1;
     const stepEl = document.getElementById("ui-guide-step");
     const textEl = document.getElementById("ui-guide-text");
+    const bossReqStage = getCurrentPhase() + 1;
+    const showBossWarn = !runtime.stageActive && !state.allCleared && state.stage % 5 === 0 && state.skillStage < bossReqStage;
 
     if (stepNum > 6) {
-      if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) sceneObjs.hero.guideArrowGroup.visible = false;
-      if (runtime.tutorialRing) runtime.tutorialRing.visible = false;
-      if (stepEl) stepEl.textContent = `P${getCurrentPhase()}`;
-      if (textEl) {
-        const hunting = player.x >= HERO_COMBAT_X_MIN && Math.abs(player.z) <= 9.0;
-        textEl.textContent = runtime.stageActive
-          ? (hunting
-            ? `⚔️ Stage ${state.stage} 전투 중! (남은 몬스터 ${runtime.monsters.length}마리)`
-            : `⚔️ Stage ${state.stage} 몬스터 침공! 동쪽 성문으로 이동하세요.`)
-          : `휴식 시간! 자원 가공·연구·스킬 진화를 준비하세요.`;
+      if (runtime.guideTargetOverride) {
+        const gt = runtime.guideTargetOverride;
+        const gdx = gt.x - player.x;
+        const gdz = gt.z - player.z;
+        const gDist = Math.hypot(gdx, gdz);
+        if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) {
+          sceneObjs.hero.guideArrowGroup.visible = gDist > 1.8;
+          if (gDist > 0.2) sceneObjs.hero.guideArrowGroup.rotation.y = Math.atan2(gdx, gdz) - player.rotY;
+        }
+        if (runtime.tutorialRing) {
+          runtime.tutorialRing.visible = gDist > 1.8;
+          runtime.tutorialRing.position.set(gt.x, 0.08, gt.z);
+          const pulse = 1.0 + Math.sin(runtime.time * 5.0) * 0.14;
+          runtime.tutorialRing.scale.set(pulse, pulse, 1);
+        }
+      } else {
+        if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) sceneObjs.hero.guideArrowGroup.visible = false;
+        if (runtime.tutorialRing) runtime.tutorialRing.visible = false;
+      }
+      if (runtime.guideTargetOverride) {
+        if (stepEl) stepEl.textContent = `P${getCurrentPhase()}`;
+        if (textEl) textEl.textContent = `📍 [${runtime.guideTargetOverride.label}] 위치로 이동하세요!`;
+      } else if (showBossWarn) {
+        if (stepEl) stepEl.textContent = "👑 BOSS";
+        if (textEl) textEl.textContent = getBossSkillWarningText(bossReqStage);
+      } else {
+        if (stepEl) stepEl.textContent = `P${getCurrentPhase()}`;
+        if (textEl) {
+          const hunting = player.x >= HERO_COMBAT_X_MIN && Math.abs(player.z) <= 9.0;
+          textEl.textContent = runtime.stageActive
+            ? (hunting
+              ? `⚔️ Stage ${state.stage} 전투 중! (남은 몬스터 ${runtime.monsters.length}마리)`
+              : `⚔️ Stage ${state.stage} 몬스터 침공! 동쪽 성문으로 이동하세요.`)
+            : `휴식 시간! 자원 가공·연구·스킬 진화를 준비하세요.`;
+        }
       }
       return;
     }
@@ -2350,21 +2805,21 @@
         triggerTutorialStepPopup(3);
         return;
       }
-      if (state.gems >= 500) {
+      if (state.gems >= 400) {
         target = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 2.4 };
-        msg = "💵 500 확보! 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!";
+        msg = "💵 400 확보! 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!";
       } else if (om && om.cash > 0) {
         target = { x: om.cashX, z: om.cashZ };
-        msg = `교역소 수익을 수거하세요! (💵 ${state.gems}/500)`;
+        msg = `교역소 수익을 수거하세요! (💵 ${state.gems}/400)`;
       } else if (oreCount > 0) {
         target = { x: om.sellX, z: om.sellZ };
-        msg = `광석을 [⛏️ 광석 놓는 곳]에 팔아 💵 500을 모으세요! (${state.gems}/500)`;
+        msg = `광석을 [⛏️ 광석 놓는 곳]에 팔아 💵 400을 모으세요! (${state.gems}/400)`;
       } else {
         target = { x: -7.2, z: 13.8 };
-        msg = `광석을 캐서 💵 500원을 모으세요! (${state.gems}/500)`;
+        msg = `광석을 캐서 💵 400원을 모으세요! (${state.gems}/400)`;
       }
     } else if (stepNum === 3) {
-      if (state.dim1 > 0) {
+      if (state.dim1 >= 10) {
         state.tutStep = 4;
         triggerTutorialStepPopup(4);
         return;
@@ -2372,7 +2827,7 @@
       if (state.labStored[1] > 0) {
         target = { x: -2.6, z: -7.8 };
         msg = "🔮 1차 에너지 타일 위로 걸어가 에너지를 수거하세요!";
-      } else if (runtime.labInputQueue.length >= 10) {
+      } else if (runtime.labInputQueue.length >= 5) {
         target = { x: -2.6, z: -7.8 };
         msg = "연구실 연성 중... 1차 타일 앞에서 에너지를 기다리세요!";
       } else if (starCount > 0) {
@@ -2380,36 +2835,57 @@
         msg = `북쪽 연구실 투입구로 별가루(${starCount}개)를 넣으세요!`;
       } else {
         target = { x: 6.7, z: 13.8 };
-        msg = `남동쪽 별빛 채집지에서 별가루 10개를 캐세요! (${runtime.labInputQueue.length}/10)`;
+        msg = `남동쪽 별빛 채집지에서 별가루 5개를 캐세요! (${runtime.labInputQueue.length}/5)`;
       }
     } else if (stepNum === 4) {
-      if (state.skillStage >= 2 || state.skillLv >= 2) {
+      if (state.skillStage > 1 || state.skillLv >= 2) {
         state.tutStep = 5;
         triggerTutorialStepPopup(5);
         return;
       }
-      if (state.dim1 >= 50) {
+      if (state.dim1 >= 40) {
         target = { x: player.x, z: player.z };
-        msg = "🔮 50 달성! 우측 하단 [✨ 스킬 진화]에서 Lv.2로 레벨업하세요!";
+        msg = "🔮 40 달성! 우측 하단 [✨ 스킬 진화]에서 Lv.2로 레벨업하세요!";
+      } else if (state.labStored[1] > 0) {
+        target = { x: -2.6, z: -7.8 };
+        msg = `🔮 1차 에너지 타일에서 에너지를 수거하세요! (${state.dim1}/40)`;
+      } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
+        target = { x: BUILDING_POS.energy_lab.x - 3.6, z: BUILDING_POS.energy_lab.z + 2.0 };
+        msg = `연구실에 별가루를 넣어 🔮 40개를 모으세요! (${state.dim1}/40)`;
+      } else {
+        target = { x: 6.7, z: 13.8 };
+        msg = `별가루를 캐서 연구실에 넣고 🔮 40개를 모으세요! (${state.dim1}/40)`;
+      }
+    } else if (stepNum === 5) {
+      if (state.fairyCount >= 1) {
+        state.tutStep = 6;
+        triggerTutorialStepPopup(6);
+        return;
+      }
+      if (state.dim1 >= 50) {
+        target = { x: BUILDING_POS.fairy_shrine.x, z: BUILDING_POS.fairy_shrine.z + 2.4 };
+        msg = "🔮 50 달성! 북동쪽 [🧚 요정 소환] 타일 위로 올라가세요!";
       } else if (state.labStored[1] > 0) {
         target = { x: -2.6, z: -7.8 };
         msg = `🔮 1차 에너지 타일에서 에너지를 수거하세요! (${state.dim1}/50)`;
-      } else if (starCount > 0) {
+      } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
         target = { x: BUILDING_POS.energy_lab.x - 3.6, z: BUILDING_POS.energy_lab.z + 2.0 };
         msg = `연구실에 별가루를 넣어 🔮 50개를 모으세요! (${state.dim1}/50)`;
       } else {
         target = { x: 6.7, z: 13.8 };
         msg = `별가루를 캐서 연구실에 넣고 🔮 50개를 모으세요! (${state.dim1}/50)`;
       }
-    } else if (stepNum === 5) {
-      if (state.starWorkshopBuilt) {
-        state.tutStep = 6;
-        triggerTutorialStepPopup(6);
+    } else if (stepNum === 6) {
+      if (state.goldKilnBuilt) {
+        state.tutStep = 7;
+        state.gems += 200;
+        showToast("🎉 초보자 가이드 6단계 완료! 보너스 +💵 200 지급!");
+        playTone(987, 0.16, "triangle", 0.07);
         return;
       }
       if (state.gems >= 1000) {
-        target = { x: BUILDING_POS.star_crystal_workshop.x, z: BUILDING_POS.star_crystal_workshop.z + 2.3 };
-        msg = "💵 1,000 확보! 남동쪽 [✨ 별가루 뭉치기 공방] 건설 타일 위로 올라가세요!";
+        target = { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 };
+        msg = "💵 1,000 확보! 서쪽 [🔥 금 나와라 뚝딱 가마] 건설 타일 위로 올라가세요!";
       } else if (om && om.cash > 0) {
         target = { x: om.cashX, z: om.cashZ };
         msg = `교역소 수익을 수거하세요! (💵 ${state.gems}/1,000)`;
@@ -2420,33 +2896,20 @@
         target = { x: -7.2, z: 13.8 };
         msg = `광석을 캐서 💵 1,000원을 모으세요! (${state.gems}/1,000)`;
       }
-    } else if (stepNum === 6) {
-      const sw = runtime.buildings.star_crystal_workshop;
-      if (state.resources && state.resources.star_crystal > 0) {
-        state.tutStep = 7;
-        state.gems += 200;
-        showToast("🎉 초보자 가이드 6단계 완료! 보너스 +💵 200 지급!");
-        playTone(987, 0.16, "triangle", 0.07);
-        return;
-      }
-      if (sw && sw.outCount > 0) {
-        target = { x: sw.outX, z: sw.outZ };
-        msg = "💠 별빛 결정 타일 위로 걸어가 결정을 회수하세요!";
-      } else if (starCount > 0) {
-        target = { x: sw ? sw.inX : BUILDING_POS.star_crystal_workshop.x, z: sw ? sw.inZ : BUILDING_POS.star_crystal_workshop.z + 2.3 };
-        msg = `별가루 10개를 [✨ 별가루 넣는 곳]에 투입하세요! (보유 ${starCount})`;
-      } else {
-        target = { x: 6.7, z: 13.8 };
-        msg = "남동쪽에서 별가루 10개를 캐서 별빛 결정을 만드세요!";
-      }
     }
 
-    if (stepEl) stepEl.textContent = `가이드 ${stepNum}/6`;
-    if (textEl) textEl.textContent = msg;
+    if (showBossWarn && !runtime.guideTargetOverride) {
+      if (stepEl) stepEl.textContent = "👑 BOSS";
+      if (textEl) textEl.textContent = getBossSkillWarningText(bossReqStage);
+    } else {
+      if (stepEl) stepEl.textContent = `가이드 ${stepNum}/6`;
+      if (textEl) textEl.textContent = msg;
+    }
 
-    // Point 3D Hero Guide Arrow & Pulsing Ground Ring toward target
-    const dx = target.x - player.x;
-    const dz = target.z - player.z;
+    // Point 3D Hero Guide Arrow & Pulsing Ground Ring toward target (or guide override)
+    const activeTarget = runtime.guideTargetOverride || target;
+    const dx = activeTarget.x - player.x;
+    const dz = activeTarget.z - player.z;
     const dist = Math.hypot(dx, dz);
     if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) {
       sceneObjs.hero.guideArrowGroup.visible = dist > 1.8;
@@ -2456,29 +2919,27 @@
     }
     if (runtime.tutorialRing) {
       runtime.tutorialRing.visible = dist > 1.8;
-      runtime.tutorialRing.position.set(target.x, 0.08, target.z);
+      runtime.tutorialRing.position.set(activeTarget.x, 0.08, activeTarget.z);
       const pulse = 1.0 + Math.sin(runtime.time * 5.0) * 0.14;
       runtime.tutorialRing.scale.set(pulse, pulse, 1);
     }
   }
 
-  const PAD_TO_MENU = {
-    bag_station: { tab: "workshop", cardId: "bag_station" },
-    gold_kiln: { tab: "workshop", cardId: "gold_kiln" },
-    star_crystal_workshop: { tab: "workshop", cardId: "star_crystal_workshop" },
-    star_gold_mixer: { tab: "workshop", cardId: "star_gold_mixer" },
-    energy_lab: { tab: "lab", cardId: "energy_lab" },
-    fairy_shrine: { tab: "lab", cardId: "fairy_shrine" },
-  };
-
   function updateStepPads(dt) {
     if (!window.Entities || !window.Entities.updateStepPadTexture) return;
+    let activePadHint = null;
     for (const pad of runtime.stepPads) {
+      if (pad.buyCooldown > 0) pad.buyCooldown = Math.max(0, pad.buyCooldown - dt);
+
       let lvTxt = "미건설";
       let subtitleTxt = "";
       let priceTxt = "MAX";
       let canAfford = false;
       let isMax = false;
+      let onBuy = null;
+      let missingTitle = "";
+      let missingSrc = "";
+      let neverObtainedSpec = null;
 
       if (pad.id === "bag_station") {
         isMax = state.bagLv >= 2;
@@ -2490,6 +2951,25 @@
           const bCost = BAG_UPGRADE_COSTS[state.bagLv];
           priceTxt = `💵 ${bCost.toLocaleString()}`;
           canAfford = state.gems >= bCost;
+          onBuy = () => {
+            state.gems -= bCost;
+            state.bagLv++;
+            showToast(`🎒 광석·별가루 가방 각 ${getHeroBagCap()}칸으로 확장!`);
+            playTone(880, 0.14, "triangle", 0.12);
+            syncHUD(true);
+          };
+          if (!canAfford) {
+            missingTitle = `가방 강화 · 필요 자원: 💵 캐시 ${bCost.toLocaleString()} (보유: 💵 ${state.gems.toLocaleString()})`;
+            missingSrc = "얻는 곳: 원석 교역소·금 가마·믹서기 판매 또는 몬스터 처치";
+            if (!hasObtained("ore") && !state.tutSoldOre) {
+              neverObtainedSpec = {
+                guidePos: { x: -7.2, z: 13.8 },
+                guideLabel: "⛏️ 남서쪽 광석 채집장",
+                title: `💵 캐시 ${bCost.toLocaleString()}원이 필요합니다!`,
+                desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
+              };
+            }
+          }
         }
       } else if (pad.id === "fairy_shrine") {
         isMax = state.fairyCount >= 4;
@@ -2499,9 +2979,24 @@
           priceTxt = "MAX";
         } else {
           const f = FAIRY_DEFS[state.fairyCount];
-          subtitleTxt = `필요: ${ENERGY_META[f.tier].icon} ${ENERGY_META[f.tier].name}`;
-          priceTxt = `${ENERGY_META[f.tier].icon} ${f.cost}`;
-          canAfford = getEnergyAmount(f.tier) >= f.cost;
+          const eMeta = ENERGY_META[f.tier];
+          const curEnergy = getEnergyAmount(f.tier);
+          subtitleTxt = `필요: ${eMeta.icon} ${eMeta.name}`;
+          priceTxt = `${eMeta.icon} ${f.cost}`;
+          canAfford = curEnergy >= f.cost;
+          onBuy = () => {
+            addEnergyAmount(f.tier, -f.cost);
+            state.fairyCount++;
+            syncFairiesCount();
+            showToast(`🧚 ${f.title} 소환 완료!`);
+            playTone(880, 0.14, "triangle", 0.12);
+            syncHUD(true);
+          };
+          if (!canAfford) {
+            missingTitle = `요정 소환 · 필요 자원: ${eMeta.icon} ${eMeta.name} ${f.cost}개 (보유: ${curEnergy}개)`;
+            missingSrc = `얻는 곳: 🔮 몽글몽글 연구실 (${f.tier === 1 ? "Lv.1~5" : "Lv.3~5"})`;
+            neverObtainedSpec = getMissingProducerForEnergyTier(f.tier);
+          }
         }
       } else if (pad.id === "energy_lab") {
         lvTxt = `Lv.${state.labLv}/5`;
@@ -2511,9 +3006,79 @@
           priceTxt = "MAX";
         } else {
           const chk = canUpgradeLab();
+          const next = LAB_LEVELS[state.labLv + 1];
+          const costParts = [`💵 ${next.cost.toLocaleString()}`];
+          if (next.reqGold > 0) costParts.push(`🪙${next.reqGold}`);
+          if (next.reqCrystal > 0) costParts.push(`💠${next.reqCrystal}`);
+          const costStr = costParts.join(" · ");
           canAfford = chk.ok;
-          subtitleTxt = `필요: 💵 ${chk.next ? chk.next.cost.toLocaleString() : ""}${chk.ok ? "" : ` (${chk.reason})`}`;
-          priceTxt = chk.ok ? `💵 ${chk.next.cost.toLocaleString()}` : chk.reason;
+          subtitleTxt = `필요: ${costStr}${chk.ok ? "" : ` (${chk.reason})`}`;
+          priceTxt = chk.ok ? costStr : chk.reason;
+          onBuy = () => {
+            const oldSpec = state.labLv > 0 ? LAB_LEVELS[state.labLv] : null;
+            state.gems -= next.cost;
+            if (next.reqGold > 0) consumeMultipleResources("gold", next.reqGold);
+            if (next.reqCrystal > 0) consumeMultipleResources("star_crystal", next.reqCrystal);
+
+            let refundedCount = 0;
+            let oldLabel = "";
+            if (oldSpec && oldSpec.inputType !== next.inputType && runtime.labInputQueue.length > 0) {
+              refundedCount = runtime.labInputQueue.length;
+              oldLabel = (ITEM_META[oldSpec.inputType] && ITEM_META[oldSpec.inputType].label) || oldSpec.inputType;
+              for (const item of runtime.labInputQueue) {
+                state.resources[item] = (state.resources[item] || 0) + 1;
+              }
+              runtime.labInputQueue.length = 0;
+              runtime.labProgress = 0;
+            }
+
+            state.labLv++;
+            syncBuildingVisibility();
+            triggerBuildingPopIn(runtime.buildings.energy_lab.entity.root);
+            if (refundedCount > 0) {
+              showToast(`🔄 연구실 재료 변경으로 기존 ${oldLabel} ${refundedCount}개가 보관함으로 반환되었습니다.`);
+              spawnFloatingText(BUILDING_POS.energy_lab.x, 2.8, BUILDING_POS.energy_lab.z, `🔮 연구실 Lv.${state.labLv} 완공!`, "#c084fc");
+            } else {
+              showToast(`🔮 몽글몽글 연구실 Lv.${state.labLv} 완공!`);
+            }
+            playTone(880, 0.14, "triangle", 0.12);
+            syncHUD(true);
+          };
+          if (!canAfford) {
+            if (chk.missingType === "skill") {
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 조건: ✨ 스킬 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv}`;
+              missingSrc = "우측 하단 [✨ 스킬 진화] 버튼에서 스킬을 먼저 강화하세요!";
+              neverObtainedSpec = {
+                openSkills: true,
+                btnLabel: "스킬 진화 열기",
+                title: `✨ 스킬 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv} 필요`,
+                desc: `몽글몽글 연구실 Lv.${state.labLv + 1}을 지으려면 먼저 우측 하단 [✨ 스킬 진화] 메뉴에서 스킬을 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv}까지 강화하세요!`,
+              };
+            } else if (chk.missingType === "gold") {
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 재료: 🪙 금 ${next.reqGold}개 (보유: ${getTotalItemCount("gold")}개)`;
+              missingSrc = RESOURCE_SOURCES.gold;
+              if (!hasObtained("gold") || !state.goldKilnBuilt) {
+                neverObtainedSpec = getMissingProducerForItem("gold");
+              }
+            } else if (chk.missingType === "star_crystal") {
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 재료: 💠 별빛 결정 ${next.reqCrystal}개 (보유: ${getTotalItemCount("star_crystal")}개)`;
+              missingSrc = RESOURCE_SOURCES.star_crystal;
+              if (!hasObtained("star_crystal") || !state.starWorkshopBuilt) {
+                neverObtainedSpec = getMissingProducerForItem("star_crystal");
+              }
+            } else {
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 자원: 💵 캐시 ${next.cost.toLocaleString()} (보유: 💵 ${state.gems.toLocaleString()})`;
+              missingSrc = "얻는 곳: 원석 교역소·금 가마·믹서기 판매 또는 몬스터 처치";
+              if (!hasObtained("ore") && !state.tutSoldOre) {
+                neverObtainedSpec = {
+                  guidePos: { x: -7.2, z: 13.8 },
+                  guideLabel: "⛏️ 남서쪽 광석 채집장",
+                  title: `💵 캐시 ${next.cost.toLocaleString()}원이 필요합니다!`,
+                  desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
+                };
+              }
+            }
+          }
         }
       } else if (pad.id === "gold_kiln") {
         isMax = state.goldKilnBuilt;
@@ -2521,32 +3086,112 @@
         subtitleTxt = "필요: 💵 1,000 · 광석10→금1";
         priceTxt = isMax ? "완공" : "💵 1,000";
         canAfford = !isMax && state.gems >= 1000;
+        onBuy = () => {
+          state.gems -= 1000;
+          state.goldKilnBuilt = true;
+          syncBuildingVisibility();
+          triggerBuildingPopIn(runtime.buildings.gold_kiln.entity.root);
+          showToast("🔥 금 나와라 뚝딱 가마 완공!");
+          playTone(880, 0.14, "triangle", 0.12);
+          syncHUD(true);
+        };
+        if (!isMax && !canAfford) {
+          missingTitle = `금 나와라 뚝딱 가마 · 필요 자원: 💵 캐시 1,000 (보유: 💵 ${state.gems.toLocaleString()})`;
+          missingSrc = "얻는 곳: 원석 교역소(광석) · 몬스터 처치";
+          if (!hasObtained("ore") && !state.tutSoldOre) {
+            neverObtainedSpec = {
+              guidePos: { x: -7.2, z: 13.8 },
+              guideLabel: "⛏️ 남서쪽 광석 채집장",
+              title: "💵 캐시 1,000원이 필요합니다!",
+              desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
+            };
+          }
+        }
       } else if (pad.id === "star_crystal_workshop") {
         isMax = state.starWorkshopBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
         subtitleTxt = "필요: 💵 1,000 · 별가루10→결정1";
         priceTxt = isMax ? "완공" : "💵 1,000";
         canAfford = !isMax && state.gems >= 1000;
+        onBuy = () => {
+          state.gems -= 1000;
+          state.starWorkshopBuilt = true;
+          syncBuildingVisibility();
+          triggerBuildingPopIn(runtime.buildings.star_crystal_workshop.entity.root);
+          showToast("✨ 별가루 뭉치기 공방 완공!");
+          playTone(880, 0.14, "triangle", 0.12);
+          syncHUD(true);
+        };
+        if (!isMax && !canAfford) {
+          missingTitle = `별가루 뭉치기 공방 · 필요 자원: 💵 캐시 1,000 (보유: 💵 ${state.gems.toLocaleString()})`;
+          missingSrc = "얻는 곳: 원석 교역소(광석) · 금 가마(금) · 몬스터 처치";
+          if (!hasObtained("ore") && !state.tutSoldOre) {
+            neverObtainedSpec = {
+              guidePos: { x: -7.2, z: 13.8 },
+              guideLabel: "⛏️ 남서쪽 광석 채집장",
+              title: "💵 캐시 1,000원이 필요합니다!",
+              desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
+            };
+          }
+        }
       } else if (pad.id === "star_gold_mixer") {
         isMax = state.mixerBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
         subtitleTxt = "필요: 💵 10,000 · 금5+결정5→현자의돌";
         priceTxt = isMax ? "완공" : "💵 10,000";
         canAfford = !isMax && state.gems >= 10000;
+        onBuy = () => {
+          state.gems -= 10000;
+          state.mixerBuilt = true;
+          syncBuildingVisibility();
+          triggerBuildingPopIn(runtime.buildings.star_gold_mixer.entity.root);
+          showToast("💎 우주최강 금별 믹서기 완공!");
+          playTone(880, 0.14, "triangle", 0.12);
+          syncHUD(true);
+        };
+        if (!isMax && !canAfford) {
+          missingTitle = `우주최강 금별 믹서기 · 필요 자원: 💵 캐시 10,000 (보유: 💵 ${state.gems.toLocaleString()})`;
+          missingSrc = "얻는 곳: 금 가마(금 판매 300💵) · 원석 교역소 · 몬스터 처치";
+          if (!hasObtained("gold") && !state.goldKilnBuilt) {
+            neverObtainedSpec = {
+              guidePos: { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 },
+              guideLabel: "🔥 금 나와라 뚝딱 가마 건설 타일",
+              title: "💵 캐시 10,000원이 필요합니다!",
+              desc: "큰 자금을 모으려면 먼저 서쪽 [🔥 금 나와라 뚝딱 가마]를 지어 광석을 금(300💵)으로 가공·판매하세요!",
+            };
+          }
+        }
       }
 
       // Hide production pads once built (keep energy_lab pad visible until Lv.5 MAX)
       pad.entity.root.visible = !isMax;
 
       const onPad = pad.entity.root.visible && Math.abs(player.x - pad.x) < 1.65 && Math.abs(player.z - pad.z) < 1.35;
-      if (onPad && !pad.wasOnPad && !isMax) {
-        const menuTarget = PAD_TO_MENU[pad.id];
-        if (menuTarget && !runtime.shopOpen) {
-          openShop(menuTarget.tab, menuTarget.cardId);
+      if (onPad && !isMax && canAfford && onBuy && pad.buyCooldown <= 0) {
+        pad.progress = Math.min(1, pad.progress + dt / 0.45);
+        if (pad.progress >= 1) {
+          pad.progress = 0;
+          pad.buyCooldown = 0.65;
+          onBuy();
+        }
+      } else {
+        pad.progress = Math.max(0, pad.progress - dt * 2.5);
+        if (onPad && !isMax && !canAfford) {
+          activePadHint = {
+            ico: pad.icon,
+            title: missingTitle || `${pad.title} · 필요 자원: ${priceTxt}`,
+            src: missingSrc || subtitleTxt,
+          };
+          if (!pad.wasOnPad) {
+            if (neverObtainedSpec) {
+              showReqBuildingModal(neverObtainedSpec);
+            } else {
+              showToast(`⚠️ ${missingTitle || `${pad.title}: ${priceTxt} 필요`}`);
+            }
+          }
         }
       }
       pad.wasOnPad = onPad;
-      pad.progress = onPad ? 1 : 0;
 
       window.Entities.updateStepPadTexture(pad.entity, {
         title: pad.title,
@@ -2560,6 +3205,18 @@
         isStepped: onPad,
         paidRatio: pad.progress,
       });
+    }
+
+    const hintEl = document.getElementById("missing-resource-popup");
+    if (hintEl) {
+      if (activePadHint) {
+        document.getElementById("mrp-ico").textContent = activePadHint.ico;
+        document.getElementById("mrp-title").textContent = activePadHint.title;
+        document.getElementById("mrp-src").textContent = activePadHint.src;
+        hintEl.classList.add("show");
+      } else if (!runtime.hasActiveTileHint && runtime.missingResTimer <= 0) {
+        hintEl.classList.remove("show");
+      }
     }
   }
 

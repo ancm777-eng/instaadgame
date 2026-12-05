@@ -36,7 +36,7 @@
         <div class="hud-row-1">
           <div class="stage-cluster">
             <span class="stage-badge" id="ui-stage-badge">STAGE 1/25 · P1</span>
-            <span class="stage-timer num" id="ui-wave-timer">05:00</span>
+            <span class="stage-timer num" id="ui-wave-timer">02:20</span>
             <button class="mini-gold-btn" id="btn-wave-now" title="다음 Stage 즉시 시작">
               <svg viewBox="0 0 24 24" class="svg-xs"><path fill="currentColor" d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
               시작
@@ -161,8 +161,8 @@
           <span class="qa-dot" id="dot-skill-ready" style="display:none"></span>
         </button>
         <button class="qa-btn qa-workshop" id="btn-open-shop" type="button">
-          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 3L2 9v2h20V9L12 3zm-7 9v7H3v2h18v-2h-2v-7h-2v7h-3v-7h-4v7H7v-7H5z"/></svg>
-          <span class="qa-lbl">공방·성벽</span>
+          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+          <span class="qa-lbl">성벽·보수</span>
           <span class="qa-dot" id="dot-shop-ready" style="display:none"></span>
         </button>
       </div>
@@ -173,7 +173,7 @@
           <div class="sheet-handle-bar" id="sheet-close-bar"><span></span></div>
           <div class="sheet-header">
             <div>
-              <h2 id="ui-shop-title">연금술 공방 &amp; 성벽 관리</h2>
+              <h2 id="ui-shop-title">성벽 수호 &amp; 스킬 진화</h2>
               <p class="sheet-sub" id="ui-shop-stats">Stage 1/25 · Phase 1 (숲속 동물) · 요정 0/4</p>
             </div>
             <button class="modal-close-x" id="btn-close-shop" title="닫기">✕</button>
@@ -183,9 +183,7 @@
             <span class="sc-chip num" id="ui-shop-dim">🔮 0 · 💠 0 · 🌟 0</span>
           </div>
           <div class="shop-tabs">
-            <button class="shop-tab active" data-tab="workshop">공방·가방</button>
-            <button class="shop-tab" data-tab="lab">연구실·요정</button>
-            <button class="shop-tab" data-tab="wall">성벽·보수</button>
+            <button class="shop-tab active" data-tab="wall">성벽·보수</button>
             <button class="shop-tab" data-tab="skills">스킬 진화</button>
           </div>
           <div id="shop-body" class="shop-body"></div>
@@ -247,7 +245,7 @@
           <p id="req-building-desc">해당 자원을 생산하는 건물을 먼저 건설해 주세요.</p>
           <div class="confirm-actions">
             <button class="luxury-btn neutral" id="btn-close-req-building">닫기</button>
-            <button class="luxury-btn primary" id="btn-go-req-building">해당 건물 보러가기</button>
+            <button class="luxury-btn primary" id="btn-go-req-building">위치 안내받기</button>
           </div>
         </div>
       </div>
@@ -266,6 +264,6 @@
   <script src="src/entities.js?v=20261205r2"></script>
   <script src="src/skill-vfx.js?v=20261205r2"></script>
   <script src="src/bgm-classical.js?v=20261205r2"></script>
-  <script src="src/gameplay.js?v=20261205r2"></script>
+  <script src="src/gameplay.js?v=20261205r4"></script>
 </body>
 </html>
