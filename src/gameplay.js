@@ -758,25 +758,26 @@
 
     // 1) Ore Market + Dedicated Ore Drop-off Pallet + Non-Overlapping Cash Pedestal
     const omPos = BUILDING_POS.ore_market;
-    const omEnt = Entities.createSalesStall(omPos.x, omPos.z, "🏛️ 원석 교역소 (10💵)");
+    const omEnt = Entities.createSalesStall(omPos.x, omPos.z, "🏛️ 원석 교역소");
     Engine.stationGroup.add(omEnt.root);
-    const omPallet = Entities.createWoodenPalletZone({ x: -10.8, z: 6.1, accent: "#60a5fa", badgeText: "⛏️ 광석 놓는 곳" });
+    const omPallet = Entities.createWoodenPalletZone({ x: -10.8, z: 6.1, accentColor: "#60a5fa", badgeText: "📥 광석 놓는 곳" });
     Engine.stationGroup.add(omPallet.root);
-    const omPed = Entities.createGemPedestal(-10.8, 3.9, "💵 교역소 수익");
+    const omPed = Entities.createGemPedestal(-10.8, 3.9, "💰 돈 받는 곳");
     Engine.stationGroup.add(omPed.root);
     runtime.buildings.ore_market = { x: omPos.x, z: omPos.z, sellX: -10.8, sellZ: 6.1, cashX: -10.8, cashZ: 3.9, entity: omEnt, sellPallet: omPallet, pedestal: omPed, cash: 0, cashUnit: 10, cashVisuals: [], queue: [], cooldown: 0 };
 
-    // 2) Gold Kiln (West) + Sell Pedestal + Output Collection Tile
+    // 2) Gold Kiln (West) + Sell Pedestal + Output Collection Tile (Overhead banner stays visible even when unbuilt)
     const gkPos = BUILDING_POS.gold_kiln;
     const gkEnt = Entities.createProductionMachine("cutter");
     gkEnt.root.position.set(gkPos.x, 0, gkPos.z);
-    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 나와라 뚝딱 가마", accentColor: "#f5b942", borderColor: "#f5b942", w: 3.3, h: 0.76 });
-    gkBanner.position.set(0, 3.6, 0);
-    gkEnt.root.add(gkBanner);
     Engine.stationGroup.add(gkEnt.root);
-    const gkPed = Entities.createGemPedestal(-11.8, -3.9, "🪙 금 판매 (300💵)");
+    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 가마 (미건설)", accentColor: "#f5b942", borderColor: "#f5b942", x: gkPos.x, y: 3.7, z: gkPos.z, w: 3.4, h: 0.78 });
+    Engine.stationGroup.add(gkBanner);
+    const gkPed = Entities.createGemPedestal(-11.8, -3.9, "💰 금 판매 · 수금");
     Engine.stationGroup.add(gkPed.root);
     const gkOutTile = Entities.createEnergyTile({ x: -11.6, z: -0.4, accent: "#f5b942" });
+    gkOutTile.collectPin = Entities.createCollectPinSprite({ icon: "🪙", countText: "", bgColor: "#d97706", y: 2.45, visible: false });
+    gkOutTile.root.add(gkOutTile.collectPin);
     Engine.stationGroup.add(gkOutTile.root);
     const gkBp = Entities.createBlueprintGhost({ x: gkPos.x, z: gkPos.z, w: 2.8, d: 2.3, h: 2.1, accentHex: "#f5b942" });
     Engine.stationGroup.add(gkBp.root);
@@ -786,13 +787,14 @@
     const swPos = BUILDING_POS.star_crystal_workshop;
     const swEnt = Entities.createProductionMachine("cauldron");
     swEnt.root.position.set(swPos.x, 0, swPos.z);
-    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 뭉치기 공방", accentColor: "#38bdf8", borderColor: "#38bdf8", w: 3.3, h: 0.76 });
-    swBanner.position.set(0, 3.6, 0);
-    swEnt.root.add(swBanner);
     Engine.stationGroup.add(swEnt.root);
-    const swPallet = Entities.createWoodenPalletZone({ x: 8.9, z: 6.8, accent: "#d8b4fe", badgeText: "✨ 별가루 넣는 곳" });
+    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 공방 (미건설)", accentColor: "#38bdf8", borderColor: "#38bdf8", x: swPos.x, y: 3.7, z: swPos.z, w: 3.4, h: 0.78 });
+    Engine.stationGroup.add(swBanner);
+    const swPallet = Entities.createWoodenPalletZone({ x: 8.9, z: 6.8, accentColor: "#d8b4fe", badgeText: "📥 별가루 넣는 곳" });
     Engine.stationGroup.add(swPallet.root);
     const swOutTile = Entities.createEnergyTile({ x: 8.9, z: 4.8, accent: "#38bdf8" });
+    swOutTile.collectPin = Entities.createCollectPinSprite({ icon: "💠", countText: "", bgColor: "#0284c7", y: 2.45, visible: false });
+    swOutTile.root.add(swOutTile.collectPin);
     Engine.stationGroup.add(swOutTile.root);
     const swBp = Entities.createBlueprintGhost({ x: swPos.x, z: swPos.z, w: 2.8, d: 2.3, h: 2.0, accentHex: "#38bdf8" });
     Engine.stationGroup.add(swBp.root);
@@ -802,13 +804,14 @@
     const mxPos = BUILDING_POS.star_gold_mixer;
     const mxEnt = Entities.createProductionMachine("distillery");
     mxEnt.root.position.set(mxPos.x, 0, mxPos.z);
-    const mxBanner = Entities.createOverheadBannerSprite({ text: "💎 우주최강 금별 믹서기", accentColor: "#f43f5e", borderColor: "#f43f5e", w: 3.6, h: 0.80 });
-    mxBanner.position.set(0, 3.7, 0);
-    mxEnt.root.add(mxBanner);
     Engine.stationGroup.add(mxEnt.root);
-    const mxPed = Entities.createGemPedestal(11.5, -9.0, "💎 현자의 돌 판매 (8,000💵)");
+    const mxBanner = Entities.createOverheadBannerSprite({ text: "💎 금별 믹서기 (미건설)", accentColor: "#f43f5e", borderColor: "#f43f5e", x: mxPos.x, y: 3.85, z: mxPos.z, w: 3.6, h: 0.80 });
+    Engine.stationGroup.add(mxBanner);
+    const mxPed = Entities.createGemPedestal(11.5, -9.0, "💰 현자의 돌 수금");
     Engine.stationGroup.add(mxPed.root);
     const mxOutTile = Entities.createEnergyTile({ x: 11.6, z: -7.0, accent: "#f43f5e" });
+    mxOutTile.collectPin = Entities.createCollectPinSprite({ icon: "💎", countText: "", bgColor: "#e11d48", y: 2.45, visible: false });
+    mxOutTile.root.add(mxOutTile.collectPin);
     Engine.stationGroup.add(mxOutTile.root);
     const mxBp = Entities.createBlueprintGhost({ x: mxPos.x, z: mxPos.z, w: 2.9, d: 2.4, h: 2.3, accentHex: "#f43f5e" });
     Engine.stationGroup.add(mxBp.root);
@@ -821,15 +824,19 @@
     runtime.buildings.fairy_shrine = { x: fairyPos.x, z: fairyPos.z, entity: fairyEnt };
 
     const labPos = BUILDING_POS.energy_lab;
-    const labEnt = Entities.createCategoryBuilding("alchemy_lab", labPos.x, labPos.z, "🔮 몽글몽글 차원 에너지 연구실", "#c084fc");
+    const labEnt = Entities.createCategoryBuilding("alchemy_lab", labPos.x, labPos.z, "", "#c084fc");
     Engine.stationGroup.add(labEnt.root);
-    const labPallet = Entities.createWoodenPalletZone({ x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z, accent: "#d8b4fe", badgeText: "✨ 연구 재료 투입" });
+    const labBanner = Entities.createOverheadBannerSprite({ text: "🔮 몽글몽글 연구실 (미건설)", accentColor: "#c084fc", borderColor: "#c084fc", x: labPos.x, y: 4.35, z: labPos.z, w: 4.1, h: 0.92 });
+    Engine.stationGroup.add(labBanner);
+    const labPallet = Entities.createWoodenPalletZone({ x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z, accentColor: "#d8b4fe", badgeText: "📥 연구 재료 투입" });
     Engine.stationGroup.add(labPallet.root);
     const labBp = Entities.createBlueprintGhost({ x: labPos.x, z: labPos.z, w: 3.1, d: 2.6, h: 2.2, accentHex: "#c084fc" });
     Engine.stationGroup.add(labBp.root);
-    runtime.buildings.energy_lab = { x: labPos.x, z: labPos.z, inX: BUILDING_POS.energy_lab_in.x, inZ: BUILDING_POS.energy_lab_in.z, entity: labEnt, pallet: labPallet, blueprint: labBp };
+    runtime.buildings.energy_lab = { x: labPos.x, z: labPos.z, inX: BUILDING_POS.energy_lab_in.x, inZ: BUILDING_POS.energy_lab_in.z, entity: labEnt, banner: labBanner, pallet: labPallet, blueprint: labBp };
 
     const uniTile = Entities.createEnergyTile({ x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z, accent: ENERGY_META[1].accent });
+    uniTile.collectPin = Entities.createCollectPinSprite({ icon: "✨", countText: "", bgColor: "#9333ea", y: 2.45, visible: false });
+    uniTile.root.add(uniTile.collectPin);
     Engine.stationGroup.add(uniTile.root);
     runtime.labTile = uniTile;
     runtime.labTiles = { 1: uniTile, 2: uniTile, 3: uniTile };
@@ -888,18 +895,39 @@
       runtime.buildings.gold_kiln.pedestal.root.visible = state.goldKilnBuilt;
       if (runtime.buildings.gold_kiln.outTile) runtime.buildings.gold_kiln.outTile.root.visible = state.goldKilnBuilt;
       if (runtime.buildings.gold_kiln.blueprint) runtime.buildings.gold_kiln.blueprint.root.visible = !state.goldKilnBuilt;
+      if (window.Entities && window.Entities.updateOverheadBannerSprite && runtime.buildings.gold_kiln.banner) {
+        window.Entities.updateOverheadBannerSprite(
+          runtime.buildings.gold_kiln.banner,
+          state.goldKilnBuilt ? "🔥 금 나와라 뚝딱 가마" : "🔥 금 가마 (미건설)",
+          "#f5b942"
+        );
+      }
     }
     if (runtime.buildings.star_crystal_workshop) {
       runtime.buildings.star_crystal_workshop.entity.root.visible = state.starWorkshopBuilt;
       if (runtime.buildings.star_crystal_workshop.inPallet) runtime.buildings.star_crystal_workshop.inPallet.root.visible = state.starWorkshopBuilt;
       if (runtime.buildings.star_crystal_workshop.outTile) runtime.buildings.star_crystal_workshop.outTile.root.visible = state.starWorkshopBuilt;
       if (runtime.buildings.star_crystal_workshop.blueprint) runtime.buildings.star_crystal_workshop.blueprint.root.visible = !state.starWorkshopBuilt;
+      if (window.Entities && window.Entities.updateOverheadBannerSprite && runtime.buildings.star_crystal_workshop.banner) {
+        window.Entities.updateOverheadBannerSprite(
+          runtime.buildings.star_crystal_workshop.banner,
+          state.starWorkshopBuilt ? "✨ 별가루 뭉치기 공방" : "✨ 별가루 공방 (미건설)",
+          "#38bdf8"
+        );
+      }
     }
     if (runtime.buildings.star_gold_mixer) {
       runtime.buildings.star_gold_mixer.entity.root.visible = state.mixerBuilt;
       runtime.buildings.star_gold_mixer.pedestal.root.visible = state.mixerBuilt;
       if (runtime.buildings.star_gold_mixer.outTile) runtime.buildings.star_gold_mixer.outTile.root.visible = state.mixerBuilt;
       if (runtime.buildings.star_gold_mixer.blueprint) runtime.buildings.star_gold_mixer.blueprint.root.visible = !state.mixerBuilt;
+      if (window.Entities && window.Entities.updateOverheadBannerSprite && runtime.buildings.star_gold_mixer.banner) {
+        window.Entities.updateOverheadBannerSprite(
+          runtime.buildings.star_gold_mixer.banner,
+          state.mixerBuilt ? "💎 우주최강 금별 믹서기" : "💎 금별 믹서기 (미건설)",
+          "#f43f5e"
+        );
+      }
     }
     if (runtime.buildings.energy_lab) {
       const built = state.labLv > 0;
@@ -909,10 +937,10 @@
       if (window.Entities && window.Entities.updateAlchemyLabTier) {
         window.Entities.updateAlchemyLabTier(runtime.buildings.energy_lab.entity, Math.min(3, state.labLv));
       }
-      if (window.Entities && window.Entities.updateOverheadBannerSprite && runtime.buildings.energy_lab.entity.bannerSprite) {
+      if (window.Entities && window.Entities.updateOverheadBannerSprite && runtime.buildings.energy_lab.banner) {
         window.Entities.updateOverheadBannerSprite(
-          runtime.buildings.energy_lab.entity.bannerSprite,
-          `🔮 몽글몽글 연구실 Lv.${state.labLv}`,
+          runtime.buildings.energy_lab.banner,
+          built ? `🔮 몽글몽글 연구실 Lv.${state.labLv}` : "🔮 몽글몽글 연구실 (미건설)",
           "#c084fc"
         );
       }
@@ -1059,18 +1087,46 @@
       mesh.rotation.y = layer % 2 === 0 ? 0.06 : -0.06;
     }
 
+    if (b.pedestal.glowRing) {
+      if (cash > 0) {
+        const pulse = 0.5 + 0.5 * Math.sin(runtime.time * 5.0);
+        b.pedestal.glowRing.material.opacity = 0.42 + pulse * 0.32;
+        const sc = 1.0 + pulse * 0.06;
+        b.pedestal.glowRing.scale.set(sc, sc, 1);
+      } else {
+        b.pedestal.glowRing.material.opacity = 0.22;
+        b.pedestal.glowRing.scale.set(1, 1, 1);
+      }
+    }
+
     if (b.pedestal.amountSprite) {
       if (cash > 0) {
         const layers = Math.ceil(targetCount / 9);
+        const amtY = Math.max(2.12, 1.45 + layers * 0.16);
         b.pedestal.amountSprite.visible = true;
-        b.pedestal.amountSprite.position.y = 0.95 + layers * 0.16;
+        b.pedestal.amountSprite.position.y = amtY;
         window.Entities.updateOverheadBannerSprite(
           b.pedestal.amountSprite,
-          `💵 ${cash.toLocaleString()}`,
-          "#4ade80"
+          `💰 💵 ${cash.toLocaleString()}`,
+          "#fef08a"
         );
+        if (!b.pedestal.collectPin && b.pedestal.root) {
+          b.pedestal.collectPin = window.Entities.createCollectPinSprite({ icon: "💵", countText: "", bgColor: "#16a34a", y: amtY + 0.92, visible: false });
+          b.pedestal.root.add(b.pedestal.collectPin);
+        }
+        if (b.pedestal.collectPin) {
+          window.Entities.updateCollectPinSprite(b.pedestal.collectPin, {
+            icon: "💵",
+            countText: cash >= 1000 ? `${(cash / 1000).toFixed(1)}k` : String(cash),
+            bgColor: "#16a34a",
+            visible: true,
+            pulseTime: runtime.time,
+            baseY: amtY + 0.92
+          });
+        }
       } else {
         b.pedestal.amountSprite.visible = false;
+        if (b.pedestal.collectPin) b.pedestal.collectPin.visible = false;
       }
     }
   }
@@ -1773,6 +1829,10 @@
     }
 
     // 3. Building Craft Loops & Overhead Queue / Output Tile Banners
+    if (om && om.entity) {
+      window.Entities.animateProductionMachine(om.entity, (om.cash || 0) > 0, dt);
+    }
+
     if (gk && state.goldKilnBuilt) {
       const active = gk.inQueue.length >= 10;
       window.Entities.animateProductionMachine(gk.entity, active, dt);
@@ -1792,6 +1852,16 @@
         gk.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(gk.outTile.topSprite, active ? "🪙 금 제작 중..." : "🪙 금 수거", "#f5b942");
         window.Entities.updateOverheadBannerSprite(gk.outTile.bottomSprite, `보관: ${gk.outCount}`, "#f7dca1");
+        if (gk.outTile.collectPin) {
+          window.Entities.updateCollectPinSprite(gk.outTile.collectPin, {
+            icon: "🪙",
+            countText: gk.outCount > 0 ? String(gk.outCount) : "",
+            bgColor: "#d97706",
+            visible: gk.outCount > 0,
+            pulseTime: runtime.time,
+            baseY: 2.45
+          });
+        }
       }
     }
 
@@ -1814,6 +1884,16 @@
         sw.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(sw.outTile.topSprite, active ? "💠 결정 제작 중..." : "💠 결정 수거", "#38bdf8");
         window.Entities.updateOverheadBannerSprite(sw.outTile.bottomSprite, `보관: ${sw.outCount}`, "#f7dca1");
+        if (sw.outTile.collectPin) {
+          window.Entities.updateCollectPinSprite(sw.outTile.collectPin, {
+            icon: "💠",
+            countText: sw.outCount > 0 ? String(sw.outCount) : "",
+            bgColor: "#0284c7",
+            visible: sw.outCount > 0,
+            pulseTime: runtime.time,
+            baseY: 2.45
+          });
+        }
       }
     }
 
@@ -1838,6 +1918,16 @@
         mx.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(mx.outTile.topSprite, active ? "💎 현자의 돌 제작 중..." : "💎 현자의 돌 수거", "#f43f5e");
         window.Entities.updateOverheadBannerSprite(mx.outTile.bottomSprite, `보관: ${mx.outCount || 0}`, "#f7dca1");
+        if (mx.outTile.collectPin) {
+          window.Entities.updateCollectPinSprite(mx.outTile.collectPin, {
+            icon: "💎",
+            countText: (mx.outCount || 0) > 0 ? String(mx.outCount) : "",
+            bgColor: "#e11d48",
+            visible: (mx.outCount || 0) > 0,
+            pulseTime: runtime.time,
+            baseY: 2.45
+          });
+        }
       }
     }
 
@@ -1879,11 +1969,22 @@
       if (runtime.labTile && runtime.labTile.root.visible) {
         runtime.labTile.orb.rotation.y += dt * 1.8;
         const outAmt = spec.out[activeTier] || 0;
+        const storedAmt = state.labStored[activeTier] || 0;
         const topText = hasMat
           ? `${ENERGY_META[activeTier].icon} +${outAmt} · ${Math.ceil(LAB_CYCLE_SEC - runtime.labProgress)}s`
           : `${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt}`;
         window.Entities.updateOverheadBannerSprite(runtime.labTile.topSprite, topText, ENERGY_META[activeTier].accent);
-        window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${state.labStored[activeTier] || 0}`, "#f7dca1");
+        window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${storedAmt}`, "#f7dca1");
+        if (runtime.labTile.collectPin) {
+          window.Entities.updateCollectPinSprite(runtime.labTile.collectPin, {
+            icon: ENERGY_META[activeTier].icon,
+            countText: storedAmt > 0 ? String(storedAmt) : "",
+            bgColor: activeTier === 3 ? "#db2777" : activeTier === 2 ? "#7c3aed" : "#0284c7",
+            visible: storedAmt > 0,
+            pulseTime: runtime.time,
+            baseY: 2.45
+          });
+        }
       }
     }
 
@@ -3222,6 +3323,8 @@
       let lvTxt = "미건설";
       let subtitleTxt = "";
       let priceTxt = "MAX";
+      let resourceLines = null;
+      let lockText = "";
       let canAfford = false;
       let isMax = false;
       let onBuy = null;
@@ -3235,12 +3338,14 @@
         if (isMax) {
           subtitleTxt = "요정 4기 모두 소환";
           priceTxt = "MAX";
+          resourceLines = ["✨ MAX"];
         } else {
           const f = FAIRY_DEFS[state.fairyCount];
           const eMeta = ENERGY_META[f.tier];
           const curEnergy = getEnergyAmount(f.tier);
           subtitleTxt = `필요: ${eMeta.icon} ${eMeta.name}`;
           priceTxt = `${eMeta.icon} ${f.cost}`;
+          resourceLines = [`${eMeta.icon} ${f.cost}`];
           canAfford = curEnergy >= f.cost;
           onBuy = () => {
             addEnergyAmount(f.tier, -f.cost);
@@ -3258,22 +3363,30 @@
           }
         }
       } else if (pad.id === "energy_lab") {
-        lvTxt = `Lv.${state.labLv}/5`;
+        lvTxt = state.labLv <= 0 ? "미건설" : `Lv.${state.labLv}/5`;
         if (state.labLv >= 5) {
           isMax = true;
           subtitleTxt = "최고 레벨 달성";
           priceTxt = "MAX";
+          resourceLines = ["✨ MAX"];
         } else {
           const chk = canUpgradeLab();
           const next = LAB_LEVELS[state.labLv + 1];
           const costParts = [`💵 ${next.cost.toLocaleString()}`];
-          if (next.reqGold > 0) costParts.push(`🪙${next.reqGold}`);
-          if (next.reqCrystal > 0) costParts.push(`💠${next.reqCrystal}`);
-          if (next.reqStone > 0) costParts.push(`💎${next.reqStone}`);
+          const matParts = [];
+          if (next.reqGold > 0) { costParts.push(`🪙${next.reqGold}`); matParts.push(`🪙 ${next.reqGold}`); }
+          if (next.reqCrystal > 0) { costParts.push(`💠${next.reqCrystal}`); matParts.push(`💠 ${next.reqCrystal}`); }
+          if (next.reqStone > 0) { costParts.push(`💎${next.reqStone}`); matParts.push(`💎 ${next.reqStone}`); }
           const costStr = costParts.join(" · ");
           canAfford = chk.ok;
           subtitleTxt = `필요: ${costStr}${chk.ok ? "" : ` (${chk.reason})`}`;
           priceTxt = chk.ok ? costStr : chk.reason;
+          resourceLines = matParts.length > 0
+            ? [`💵 ${next.cost.toLocaleString()}`, matParts.join(" · ")]
+            : [`💵 ${next.cost.toLocaleString()}`];
+          if (!chk.ok && (chk.missingType === "skill" || chk.missingType === "fairy")) {
+            lockText = `🔒 ${chk.reason}`;
+          }
           onBuy = () => {
             const oldSpec = state.labLv > 0 ? LAB_LEVELS[state.labLv] : null;
             state.gems -= next.cost;
@@ -3380,6 +3493,7 @@
         lvTxt = isMax ? "가동 중" : "미건설";
         subtitleTxt = "필요: 💵 1,000 · 광석10→금1";
         priceTxt = isMax ? "완공" : "💵 1,000";
+        resourceLines = isMax ? ["완공"] : ["💵 1,000"];
         canAfford = !isMax && state.gems >= 1000;
         onBuy = () => {
           state.gems -= 1000;
@@ -3407,6 +3521,7 @@
         lvTxt = isMax ? "가동 중" : "미건설";
         subtitleTxt = "필요: 💵 1,000 · 별가루10→결정1";
         priceTxt = isMax ? "완공" : "💵 1,000";
+        resourceLines = isMax ? ["완공"] : ["💵 1,000"];
         canAfford = !isMax && state.gems >= 1000;
         onBuy = () => {
           state.gems -= 1000;
@@ -3434,6 +3549,7 @@
         lvTxt = isMax ? "가동 중" : "미건설";
         subtitleTxt = "필요: 💵 10,000 · 금5+결정5→현자의돌";
         priceTxt = isMax ? "완공" : "💵 10,000";
+        resourceLines = isMax ? ["완공"] : ["💵 10,000"];
         canAfford = !isMax && state.gems >= 10000;
         onBuy = () => {
           state.gems -= 10000;
@@ -3491,6 +3607,8 @@
       window.Entities.updateStepPadTexture(pad.entity, {
         title: pad.title,
         subtitle: subtitleTxt,
+        resourceLines,
+        lockText,
         icon: pad.icon,
         accentHex: pad.accent,
         levelText: lvTxt,

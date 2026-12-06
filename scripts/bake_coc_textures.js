@@ -332,24 +332,307 @@ function bakeCocContactAO() {
   return rgba;
 }
 
+// ---------------------------------------------------------------------------
+// 4. Guide 10 v2 PBR Textures (Checker Grass, Stone+Bump, Wood+Bump, Iron, Gold, Lava, Rect AO)
+// ---------------------------------------------------------------------------
+function bakeCocGrassChecker() {
+  const S = 512;
+  const rgba = Buffer.alloc(S * S * 4);
+  const subTiles = 4;
+  const wildflowers = [
+    [0.12, 0.18, [230, 226, 206]],
+    [0.64, 0.14, [212, 198, 224]],
+    [0.37, 0.69, [224, 214, 178]],
+    [0.86, 0.78, [228, 224, 208]],
+  ];
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+
+      const tx = Math.floor(u * subTiles);
+      const ty = Math.floor(v * subTiles);
+      const isAlt = (tx + ty) % 2 === 0;
+      const lx = (u * subTiles) % 1.0;
+      const ly = (v * subTiles) % 1.0;
+
+      // Diagonal anisotropic grass brush strokes + patch FBM
+      const diag = fbmPeriodic((u + v * 0.65) * 1.6, (v - u * 0.65) * 0.85, 8, 3, 21);
+      const patch = fbmPeriodic(u, v, 4, 3, 7);
+      const seam = smoothstep(0.035, 0.0, Math.min(lx, 1 - lx, ly, 1 - ly));
+
+      // Low-glare eye-friendly CoC sage-olive checker tones
+      let r = isAlt ? lerp(76, 88, patch) : lerp(84, 96, patch);
+      let g = isAlt ? lerp(103, 118, patch) : lerp(112, 128, patch);
+      let b = isAlt ? lerp(68, 78, patch) : lerp(74, 86, patch);
+
+      r += (diag - 0.5) * 16 - seam * 8;
+      g += (diag - 0.5) * 18 - seam * 10;
+      b += (diag - 0.5) * 10 - seam * 6;
+
+      for (const [fx, fy, fc] of wildflowers) {
+        let dx = Math.abs(u - fx);
+        let dy = Math.abs(v - fy);
+        if (dx > 0.5) dx = 1 - dx;
+        if (dy > 0.5) dy = 1 - dy;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.008) {
+          const w = smoothstep(0.008, 0.002, d) * 0.65;
+          r = lerp(r, fc[0], w);
+          g = lerp(g, fc[1], w);
+          b = lerp(b, fc[2], w);
+        }
+      }
+
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function evalStoneBlock(u, v, cols = 6, rows = 8) {
+  const row = Math.floor(v * rows);
+  const shift = (row % 2) * 0.5;
+  const gx = (u * cols + shift) % cols;
+  const gy = (v * rows) % 1.0;
+  const cellX = Math.floor(gx);
+  const lx = (gx - cellX) - 0.5;
+  const ly = gy - 0.5;
+
+  const qx = Math.max(Math.abs(lx) - 0.39, 0);
+  const qy = Math.max(Math.abs(ly) - 0.37, 0);
+  const dist = Math.hypot(qx, qy) - 0.07;
+  const mask = smoothstep(0.028, -0.025, dist);
+  const edgeSlope = smoothstep(0.028, -0.10, dist);
+  return { cellX, row, lx, ly, mask, edgeSlope };
+}
+
+function bakeCocStoneAlbedo() {
+  const S = 512;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const st = evalStoneBlock(u, v);
+      const grain = fbmPeriodic(u, v, 10, 3, 55);
+      const crack = smoothstep(0.76, 0.86, fbmPeriodic(u * 1.5, v * 1.5, 12, 2, 137));
+      const h = hashPeriodic(st.cellX, st.row, 16, 83);
+
+      // Warm gray-sandstone low-glare tones (#7c776e ~ #8e887d)
+      const baseR = lerp(120, 142, h) + (grain - 0.5) * 16 - crack * 14;
+      const baseG = lerp(115, 136, h) + (grain - 0.5) * 15 - crack * 13;
+      const baseB = lerp(106, 125, h) + (grain - 0.5) * 14 - crack * 11;
+
+      const bevel = clamp((-st.lx * 0.35 - st.ly * 0.65) * 26, -22, 22) * st.mask;
+      const r = lerp(66, baseR + bevel, st.mask);
+      const g = lerp(62, baseG + bevel, st.mask);
+      const b = lerp(56, baseB + bevel * 0.85, st.mask);
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocStoneBump() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const st = evalStoneBlock(u, v);
+      const grain = fbmPeriodic(u, v, 10, 3, 55);
+      const h = clamp(lerp(14, 224, st.edgeSlope) + (grain - 0.5) * 28 * st.mask, 0, 255);
+      setPixel(rgba, idx, h, h, h, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocWoodPlank() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  const planks = 5;
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const pIdx = Math.floor(v * planks);
+      const pv = (v * planks) % 1.0;
+      const seam = smoothstep(0.05, 0.0, Math.min(pv, 1.0 - pv));
+      const grain = fbmPeriodic(u * 0.45, v * 5.0, 6, 4, 307 + pIdx * 11);
+      const streak = Math.sin((v * 30 + grain * 5.5) * Math.PI) * 0.5 + 0.5;
+      const h = hashPeriodic(pIdx, 0, 8, 43);
+
+      // Warm CoC honey-oak planks (#8d5724 ~ #b6793b)
+      let r = lerp(144, 186, h) + (grain - 0.5) * 26 + streak * 10;
+      let g = lerp(89, 122, h) + (grain - 0.5) * 18 + streak * 7;
+      let b = lerp(38, 60, h) + (grain - 0.5) * 12;
+
+      for (const nx of [0.08, 0.92]) {
+        for (const ny of [0.25, 0.75]) {
+          const d = Math.hypot(u - nx, pv - ny);
+          if (d < 0.036) {
+            const w = smoothstep(0.036, 0.014, d);
+            r = lerp(r, 56, w);
+            g = lerp(g, 58, w);
+            b = lerp(b, 68, w);
+          }
+        }
+      }
+
+      r = lerp(r, 52, seam * 0.82);
+      g = lerp(g, 32, seam * 0.82);
+      b = lerp(b, 18, seam * 0.82);
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocWoodBump() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  const planks = 5;
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const pIdx = Math.floor(v * planks);
+      const pv = (v * planks) % 1.0;
+      const seam = smoothstep(0.06, 0.0, Math.min(pv, 1.0 - pv));
+      const grain = fbmPeriodic(u * 0.45, v * 5.0, 6, 4, 307 + pIdx * 11);
+      const h = clamp(lerp(205, 22, seam) + (grain - 0.5) * 42 * (1 - seam), 0, 255);
+      setPixel(rgba, idx, h, h, h, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocForgedIron() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const hammer = fbmPeriodic(u, v, 10, 4, 401);
+      const edgeWear = smoothstep(0.08, 0.0, Math.min(u, 1 - u, v, 1 - v));
+      const r = lerp(70, 96, hammer) + edgeWear * 28;
+      const g = lerp(76, 104, hammer) + edgeWear * 30;
+      const b = lerp(92, 122, hammer) + edgeWear * 34;
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocBrushedGold() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const brush = fbmPeriodic(u * 0.3, v * 6.0, 8, 3, 509);
+      let r = lerp(218, 246, brush);
+      let g = lerp(164, 208, brush);
+      let b = lerp(58, 104, brush);
+      for (const rx of [0.12, 0.50, 0.88]) {
+        const d = Math.hypot(u - rx, v - 0.5);
+        if (d < 0.045) {
+          const w = smoothstep(0.045, 0.018, d);
+          r = lerp(r, 255, w * 0.65);
+          g = lerp(g, 232, w * 0.65);
+          b = lerp(b, 140, w * 0.65);
+        }
+      }
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocLavaMagma() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const idx = (y * S + x) * 4;
+      const n1 = fbmPeriodic(u, v, 5, 4, 613);
+      const n2 = fbmPeriodic(u + 0.31, v + 0.17, 7, 3, 641);
+      const vein = 1.0 - Math.abs(n1 - n2) * 3.4;
+      const heat = clamp(smoothstep(0.32, 0.92, vein), 0, 1);
+
+      // Basalt crust (#2a1818) -> orange magma (#ff5500) -> golden core (#fff098)
+      let r = lerp(42, 255, smoothstep(0.0, 0.55, heat));
+      let g = lerp(24, 150, smoothstep(0.15, 0.80, heat)) + smoothstep(0.70, 1.0, heat) * 90;
+      let b = lerp(24, 30, heat) + smoothstep(0.75, 1.0, heat) * 125;
+      setPixel(rgba, idx, r, g, b, 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
+function bakeCocContactAORect() {
+  const S = 256;
+  const rgba = Buffer.alloc(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const py = ((y + 0.5) / S) * 2 - 1;
+    for (let x = 0; x < S; x++) {
+      const px = ((x + 0.5) / S) * 2 - 1;
+      const idx = (y * S + x) * 4;
+      const qx = Math.max(Math.abs(px) - 0.58, 0);
+      const qy = Math.max(Math.abs(py) - 0.58, 0);
+      const d = Math.hypot(qx, qy);
+      const alpha = smoothstep(0.42, 0.04, d) * 0.62;
+      setPixel(rgba, idx, 14, 22, 18, alpha * 255);
+    }
+  }
+  return { w: S, h: S, rgba };
+}
+
 function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const specs = [
-    { key: "coc_grass", gen: bakeCocGrass },
-    { key: "coc_cobble", gen: bakeCocCobble },
-    { key: "coc_roof_tile", gen: bakeCocRoofTile },
-    { key: "coc_timber", gen: bakeCocTimber },
-    { key: "coc_contact_ao", gen: bakeCocContactAO },
+    { key: "coc_grass", w: 256, h: 256, gen: bakeCocGrass },
+    { key: "coc_cobble", w: 256, h: 256, gen: bakeCocCobble },
+    { key: "coc_roof_tile", w: 256, h: 256, gen: bakeCocRoofTile },
+    { key: "coc_timber", w: 256, h: 256, gen: bakeCocTimber },
+    { key: "coc_contact_ao", w: 256, h: 256, gen: bakeCocContactAO },
+    { key: "coc_grass_checker", gen: bakeCocGrassChecker },
+    { key: "coc_stone_albedo", gen: bakeCocStoneAlbedo },
+    { key: "coc_stone_bump", gen: bakeCocStoneBump },
+    { key: "coc_wood_plank", gen: bakeCocWoodPlank },
+    { key: "coc_wood_bump", gen: bakeCocWoodBump },
+    { key: "coc_forged_iron", gen: bakeCocForgedIron },
+    { key: "coc_brushed_gold", gen: bakeCocBrushedGold },
+    { key: "coc_lava_magma", gen: bakeCocLavaMagma },
+    { key: "coc_contact_ao_rect", gen: bakeCocContactAORect },
   ];
 
   const bundle = {};
   for (const s of specs) {
-    const rgba = s.gen();
-    const png = encodePNG(256, 256, rgba);
+    const res = s.gen();
+    const w = res.w || s.w || 256;
+    const h = res.h || s.h || 256;
+    const rgba = res.rgba || res;
+    const png = encodePNG(w, h, rgba);
     const outPng = path.join(OUT_DIR, `${s.key}.png`);
     fs.writeFileSync(outPng, png);
     bundle[s.key] = `data:image/png;base64,${png.toString("base64")}`;
-    console.log(`[CoC Baker] Baked ${s.key}.png (${(png.length / 1024).toFixed(1)} KB)`);
+    console.log(`[CoC Baker] Baked ${s.key}.png (${w}x${h}, ${(png.length / 1024).toFixed(1)} KB)`);
   }
 
   const js = [

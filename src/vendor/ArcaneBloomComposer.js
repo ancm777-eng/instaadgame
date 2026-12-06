@@ -66,9 +66,9 @@
       this.renderer = renderer;
       this.scene = scene;
       this.camera = camera;
-      this.threshold = opts.threshold != null ? opts.threshold : 0.72;
-      this.strength = opts.strength != null ? opts.strength : 0.62;
-      this.radius = opts.radius != null ? opts.radius : 0.5;
+      this.threshold = opts.threshold != null ? opts.threshold : 0.84;
+      this.strength = opts.strength != null ? opts.strength : 0.38;
+      this.radius = opts.radius != null ? opts.radius : 0.45;
       this.isMobile =
         opts.isMobile != null
           ? Boolean(opts.isMobile)

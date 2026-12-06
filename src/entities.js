@@ -68,11 +68,21 @@
     return chibi().createResourceCrate(itemType);
   }
 
+  function cocBld() {
+    return typeof window !== "undefined" ? window.CocBuildings : null;
+  }
+
   function createProductionMachine(kind) {
+    if (cocBld() && typeof cocBld().createProductionMachine === "function") {
+      return cocBld().createProductionMachine(kind);
+    }
     return chibi().createProductionMachine(kind);
   }
 
   function animateProductionMachine(machine, processing, dt) {
+    if (cocBld() && typeof cocBld().animateProductionMachine === "function" && machine && (machine.cogs || machine.liquid || machine.turbineMesh || machine.activeGlow)) {
+      return cocBld().animateProductionMachine(machine, processing, dt);
+    }
     return chibi().animateProductionMachine(machine, processing, dt);
   }
 
@@ -115,72 +125,133 @@
 
     const borderColor = opts.borderColor || "#e6c27a";
     const accentColor = opts.accentColor || "#fffbeb";
-    const pad = 14;
+    const pad = 16;
     const boxW = w - pad * 2;
     const boxH = h - pad * 2 - 4;
-    const r = 20;
+    const r = 26;
+
+    // Parse optional CoC Shield Badge ("Lv.2" or "(미건설)") from banner text
+    let rawText = String(opts.text || "");
+    let shieldBadge = opts.shieldText || "";
+    if (!shieldBadge) {
+      const lvMatch = rawText.match(/\s+(Lv\.\d+)$/);
+      const unbuiltMatch = rawText.match(/\s+\((미건설)\)$/);
+      if (lvMatch) {
+        shieldBadge = lvMatch[1];
+        rawText = rawText.slice(0, lvMatch.index).trim();
+      } else if (unbuiltMatch) {
+        shieldBadge = "미건설";
+        rawText = rawText.slice(0, unbuiltMatch.index).trim();
+      }
+    }
 
     ctx.save();
+    // Cozy warm wood-slate ribbon backing
     roundRectPath(ctx, pad, pad, boxW, boxH, r);
     const bgGrad = ctx.createLinearGradient(0, pad, 0, pad + boxH);
-    bgGrad.addColorStop(0, "rgba(28, 24, 56, 0.95)");
-    bgGrad.addColorStop(1, "rgba(11, 13, 28, 0.97)");
+    bgGrad.addColorStop(0, "rgba(44, 35, 58, 0.94)");
+    bgGrad.addColorStop(1, "rgba(22, 18, 34, 0.96)");
     ctx.fillStyle = bgGrad;
     ctx.fill();
 
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 5;
     ctx.strokeStyle = borderColor;
     ctx.stroke();
 
-    // Inner hairline metallic bevel
-    roundRectPath(ctx, pad + 7, pad + 7, boxW - 14, boxH - 14, Math.max(8, r - 6));
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "rgba(255, 244, 214, 0.28)";
+    // Inner cozy champagne stitching border
+    roundRectPath(ctx, pad + 8, pad + 8, boxW - 16, boxH - 16, Math.max(10, r - 8));
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "rgba(255, 244, 214, 0.34)";
     ctx.stroke();
 
     // Bottom center pointer triangle (▼)
     const ptrX = w * 0.5;
     const ptrY = pad + boxH;
     ctx.beginPath();
-    ctx.moveTo(ptrX - 9, ptrY - 1);
-    ctx.lineTo(ptrX + 9, ptrY - 1);
-    ctx.lineTo(ptrX, ptrY + 8);
+    ctx.moveTo(ptrX - 10, ptrY - 1);
+    ctx.lineTo(ptrX + 10, ptrY - 1);
+    ctx.lineTo(ptrX, ptrY + 9);
     ctx.closePath();
     ctx.fillStyle = borderColor;
     ctx.fill();
 
-    // Left & Right Diamond (◆) ornaments
-    const midY = pad + boxH * 0.5;
-    for (const dx of [pad + 20, w - pad - 20]) {
+    let textCenterX = w * 0.5;
+    if (shieldBadge) {
+      // Draw CoC Citadel Shield Crest on the left side
+      const sx = pad + 56;
+      const sy = pad + boxH * 0.5;
+      const sw = 38;
+      const sh = 42;
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(dx, midY - 6);
-      ctx.lineTo(dx + 6, midY);
-      ctx.lineTo(dx, midY + 6);
-      ctx.lineTo(dx - 6, midY);
+      ctx.moveTo(sx - sw, sy - sh * 0.8);
+      ctx.lineTo(sx + sw, sy - sh * 0.8);
+      ctx.lineTo(sx + sw, sy + sh * 0.12);
+      ctx.quadraticCurveTo(sx + sw * 0.6, sy + sh * 0.85, sx, sy + sh);
+      ctx.quadraticCurveTo(sx - sw * 0.6, sy + sh * 0.85, sx - sw, sy + sh * 0.12);
       ctx.closePath();
-      ctx.fillStyle = "#f7dca1";
+      ctx.fillStyle = shieldBadge === "미건설" ? "#3b2f4a" : "#1f2937";
       ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#fde68a";
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `900 ${shieldBadge.length > 3 ? 21 : 26}px "Pretendard", sans-serif`;
+      ctx.fillStyle = shieldBadge === "미건설" ? "#fda4af" : "#fef08a";
+      ctx.fillText(shieldBadge, sx, sy + 2);
+      ctx.restore();
+      textCenterX = w * 0.5 + 34;
+    } else {
+      // Top star crest & side diamond ornaments
+      const topX = w * 0.5;
+      const topY = pad;
+      ctx.beginPath();
+      ctx.moveTo(topX, topY - 10);
+      ctx.lineTo(topX + 10, topY + 2);
+      ctx.lineTo(topX, topY + 11);
+      ctx.lineTo(topX - 10, topY + 2);
+      ctx.closePath();
+      ctx.fillStyle = "#fde68a";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      const midY = pad + boxH * 0.5;
+      for (const dx of [pad + 24, w - pad - 24]) {
+        ctx.beginPath();
+        ctx.moveTo(dx, midY - 7);
+        ctx.lineTo(dx + 7, midY);
+        ctx.lineTo(dx, midY + 7);
+        ctx.lineTo(dx - 7, midY);
+        ctx.closePath();
+        ctx.fillStyle = "#f7dca1";
+        ctx.fill();
+      }
     }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const hasSub = Boolean(opts.subtitle);
-    ctx.font = `900 ${hasSub ? 40 : 45}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
+    const fontSize = hasSub ? 38 : (rawText.length > 12 ? 38 : 43);
+    ctx.font = `900 ${fontSize}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
     ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
     ctx.shadowBlur = 6;
     ctx.lineWidth = 5;
     ctx.strokeStyle = "rgba(10, 8, 22, 0.95)";
-    const titleY = hasSub ? pad + boxH * 0.37 : pad + boxH * 0.51;
-    ctx.strokeText(opts.text || "", w * 0.5, titleY);
+    const titleY = hasSub ? pad + boxH * 0.37 : pad + boxH * 0.52;
+    ctx.strokeText(rawText, textCenterX, titleY);
     ctx.fillStyle = accentColor;
-    ctx.fillText(opts.text || "", w * 0.5, titleY);
+    ctx.fillText(rawText, textCenterX, titleY);
 
     if (hasSub) {
       ctx.font = '700 26px "Pretendard", "Malgun Gothic", sans-serif';
       ctx.lineWidth = 4;
-      ctx.strokeText(opts.subtitle, w * 0.5, pad + boxH * 0.74);
+      ctx.strokeText(opts.subtitle, textCenterX, pad + boxH * 0.74);
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(opts.subtitle, w * 0.5, pad + boxH * 0.74);
+      ctx.fillText(opts.subtitle, textCenterX, pad + boxH * 0.74);
     }
     ctx.restore();
   }
@@ -392,16 +463,18 @@
   }
 
   function createCategoryBuilding(kind, x = 0, z = 0, badgeText = "", accentHex = "#ffd56b") {
-    const bld = chibi().createCategoryBuilding(kind);
+    const bld = (cocBld() && (kind === "alchemy_lab" || kind === "automation_guild"))
+      ? cocBld().createCategoryBuilding(kind)
+      : chibi().createCategoryBuilding(kind);
     bld.root.position.set(x, 0, z);
     if (badgeText) {
       const sprite = createOverheadBannerSprite({
         text: badgeText,
         x: 0,
-        y: 4.35,
+        y: 4.15,
         z: 0,
-        w: 5.0,
-        h: 1.18,
+        w: 3.9,
+        h: 0.92,
         accentColor: accentHex,
         borderColor: accentHex,
         renderOrder: 999,
@@ -470,6 +543,26 @@
   }
 
   function createSalesStall(x = -16.5, z = 0.5, badgeText = "🏛️ 원석 교역소") {
+    if (cocBld() && typeof cocBld().createOreMarketBuilding === "function") {
+      const bld = cocBld().createOreMarketBuilding();
+      bld.root.position.set(x, 0, z);
+      if (badgeText) {
+        const sprite = createOverheadBannerSprite({
+          text: badgeText,
+          x: 0,
+          y: 3.75,
+          z: 0,
+          w: 3.7,
+          h: 0.88,
+          accentColor: "#e0f2fe",
+          borderColor: "#38bdf8",
+          renderOrder: 999,
+        });
+        bld.root.add(sprite);
+        bld.bannerSprite = sprite;
+      }
+      return bld;
+    }
     const root = new THREE.Group();
     root.position.set(x, 0, z);
     if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
@@ -534,17 +627,17 @@
     return { root, visualRoot, stockAnchor };
   }
 
-  function createGemPedestal(x = -10.4, z = 0.4, badgeText = "💵 돈 받는 곳") {
+  function createGemPedestal(x = -10.4, z = 0.4, badgeText = "💰 돈 받는 곳") {
     const root = new THREE.Group();
     root.position.set(x, 0, z);
 
     const visualRoot = new THREE.Group();
     root.add(visualRoot);
 
-    // Wide sturdy 3x3 Cash Collection Platform Base (초록 지폐 수금대)
+    // Wide sturdy 3x3 Cash Collection Platform Base (에메랄드 골드 수금대)
     const baseMat = chibi().makeToonMat(0x1f5e3b);
-    const rimMat = chibi().makeToonMat(0x2ecc71, { emissive: 0x16a34a, emissiveIntensity: 0.38 });
-    const goldMat = chibi().makeToonMat(0xf7cb4d);
+    const rimMat = chibi().makeToonMat(0x2ecc71, { emissive: 0x16a34a, emissiveIntensity: 0.35 });
+    const goldMat = chibi().makeToonMat(0xf7cb4d, { emissive: 0xd97706, emissiveIntensity: 0.2 });
     chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(2.55, 0.24, 2.25), baseMat, {
       pos: [0, 0.12, 0],
       castShadow: true,
@@ -563,33 +656,58 @@
       outline: false,
     });
 
-    // Dedicated uncovered Front Floor-Apron Label ("💵 돈 받는 곳")
-    const apron = createFloorApronBanner(2.9, badgeText, "#4ade80", "rgba(12, 62, 34, 0.94)");
-    if (apron) {
-      apron.position.set(0, 0.035, 1.62);
-      root.add(apron);
+    // 4 Corner Golden Coin Pillars to distinguish Cash Collection Tiles at a glance
+    const pillarGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.40, 10);
+    const capCoinGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.06, 12);
+    for (const [px, pz] of [[-1.08, -0.92], [1.08, -0.92], [-1.08, 0.92], [1.08, 0.92]]) {
+      chibi().addOutlinedMesh(visualRoot, pillarGeo, baseMat, { pos: [px, 0.36, pz], outlineScale: 1.06 });
+      chibi().addOutlinedMesh(visualRoot, capCoinGeo, goldMat, { pos: [px, 0.59, pz], outlineScale: 1.08 });
     }
+
+    // Pulsing Emerald Floor Ring around Cash Pedestal
+    const glowRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.42, 1.66, 28),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.28, depthWrite: false })
+    );
+    glowRing.rotation.x = -Math.PI * 0.5;
+    glowRing.position.y = 0.032;
+    root.add(glowRing);
 
     // 3x3 Tall Cash Bundle Skyscraper Anchor
     const stackAnchor = new THREE.Group();
     stackAnchor.position.set(0, 0.27, 0);
     root.add(stackAnchor);
 
+    // Fixed Overhead Mini Sign ("💰 돈 받는 곳" etc.) so empty/full cash pedestals are always clear
+    const labelSprite = createOverheadBannerSprite({
+      text: badgeText,
+      accentColor: "#bbf7d0",
+      borderColor: "#4ade80",
+      x: 0,
+      y: 1.32,
+      z: 0,
+      w: 2.65,
+      h: 0.62,
+      renderOrder: 998,
+    });
+    root.add(labelSprite);
+
     // Overhead Dynamic Cash Amount Badge (visible when cash > 0)
     const amountSprite = createOverheadBannerSprite({
       text: "",
-      accentColor: "#4ade80",
+      accentColor: "#fef08a",
       borderColor: "#4ade80",
       x: 0,
-      y: 1.35,
+      y: 2.05,
       z: 0,
-      w: 2.1,
-      h: 0.56,
+      w: 2.35,
+      h: 0.60,
+      renderOrder: 999,
     });
     amountSprite.visible = false;
     root.add(amountSprite);
 
-    return { root, visualRoot, stackAnchor, amountSprite };
+    return { root, visualRoot, stackAnchor, amountSprite, labelSprite, glowRing };
   }
 
   function createShowcaseCounter({ x = -7.6, z = -11.4, kind = "jewel", accentColor = 0xc56bff } = {}) {
@@ -804,7 +922,27 @@
     ctx.save();
     roundRectPath(ctx, 22, 22, w - 44, h - 44, 14);
     ctx.setLineDash([10, 8]);
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = accentColor;
+    ctx.stroke();
+    ctx.restore();
+
+    // Clear Center Downward Input Arrow (▼) indicating "Drop / Input Resources Here"
+    ctx.save();
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 22, cy - 34);
+    ctx.lineTo(cx + 22, cy - 34);
+    ctx.lineTo(cx + 22, cy - 2);
+    ctx.lineTo(cx + 42, cy - 2);
+    ctx.lineTo(cx, cy + 40);
+    ctx.lineTo(cx - 42, cy - 2);
+    ctx.lineTo(cx - 22, cy - 2);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.fill();
+    ctx.lineWidth = 5;
     ctx.strokeStyle = accentColor;
     ctx.stroke();
     ctx.restore();
@@ -907,27 +1045,19 @@
 
     let bannerSprite = null;
     if (badgeText) {
-      if (opts.overheadY != null) {
-        bannerSprite = createOverheadBannerSprite({
-          text: badgeText,
-          subtitle: opts.overheadSub || "",
-          x: 0,
-          y: opts.overheadY,
-          z: 0,
-          w: opts.overheadW || 4.8,
-          h: opts.overheadH || 1.12,
-          accentColor: accentHex,
-          borderColor: accentHex,
-          renderOrder: 999,
-        });
-        root.add(bannerSprite);
-      } else {
-        const apron = createFloorApronBanner(w * 1.15, badgeText, accentHex, "rgba(18, 28, 52, 0.94)");
-        if (apron) {
-          apron.position.set(0, 0.035, d * 0.5 + 0.52);
-          root.add(apron);
-        }
-      }
+      bannerSprite = createOverheadBannerSprite({
+        text: badgeText,
+        subtitle: opts.overheadSub || "",
+        x: 0,
+        y: opts.overheadY != null ? opts.overheadY : 1.55,
+        z: 0,
+        w: opts.overheadW || 2.65,
+        h: opts.overheadH || 0.62,
+        accentColor: accentHex,
+        borderColor: accentHex,
+        renderOrder: 998,
+      });
+      root.add(bannerSprite);
     }
 
     return { root, matMesh, floorMat, palletGroup, stackAnchor, bannerSprite, w, d };
@@ -970,13 +1100,20 @@
     const ch = H - padY * 2;
     const radius = 34;
 
-    // 1. Dark obsidian gradient card backing clipped inside rounded rectangle
+    // 1. Inlaid Stone Socket + Dark Slate Card Backing clipped inside rounded rectangle
     ctx.save();
+    roundRectPath(ctx, padX - 8, padY - 8, cw + 16, ch + 16, radius + 6);
+    ctx.fillStyle = "rgba(110, 104, 94, 0.86)";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(54, 50, 44, 0.90)";
+    ctx.stroke();
+
     roundRectPath(ctx, padX, padY, cw, ch, radius);
     const cardGrad = ctx.createLinearGradient(0, padY, 0, padY + ch);
     if (unlocked) {
-      cardGrad.addColorStop(0, isActive ? "rgba(28, 40, 74, 0.92)" : "rgba(23, 32, 61, 0.88)");
-      cardGrad.addColorStop(1, "rgba(12, 18, 38, 0.92)");
+      cardGrad.addColorStop(0, isActive ? "rgba(44, 48, 62, 0.94)" : "rgba(34, 36, 46, 0.90)");
+      cardGrad.addColorStop(1, "rgba(22, 24, 32, 0.94)");
     } else {
       cardGrad.addColorStop(0, "rgba(30, 32, 46, 0.65)");
       cardGrad.addColorStop(1, "rgba(18, 20, 32, 0.72)");
@@ -1090,12 +1227,12 @@
 
     // Level pill chip at top-right inside frame
     if (levelText) {
-      const chipW = 112;
-      const chipH = 40;
+      const chipW = 122;
+      const chipH = 42;
       const chipX = x1 - chipW - 22;
-      const chipY = y0 + 24;
+      const chipY = y0 + 22;
       roundRectPath(ctx, chipX, chipY, chipW, chipH, 16);
-      ctx.fillStyle = isMax ? "#f59e0b" : "rgba(15, 23, 42, 0.85)";
+      ctx.fillStyle = isMax ? "#f59e0b" : "rgba(15, 23, 42, 0.88)";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(255,255,255,0.65)";
@@ -1105,61 +1242,75 @@
       ctx.fillText(levelText, chipX + chipW * 0.5, chipY + chipH * 0.5 + 1);
     }
 
-    // Large crisp Emoji Icon
-    ctx.font = "76px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(icon, W * 0.5, H * 0.27);
-
-    // Bold readable title with dark drop outline
-    const subtitle = opts.subtitle || "";
-    ctx.font = "900 36px Pretendard, Apple SD Gothic Neo, system-ui, sans-serif";
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = "rgba(10, 14, 28, 0.92)";
-    const titleY = subtitle ? H * 0.47 : H * 0.55;
-    ctx.strokeText(title, W * 0.5, titleY);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(title, W * 0.5, titleY);
-
-    if (subtitle) {
-      ctx.font = "800 22px Pretendard, Apple SD Gothic Neo, system-ui, sans-serif";
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "rgba(8, 12, 24, 0.95)";
-      ctx.strokeText(subtitle, W * 0.5, H * 0.61);
-      ctx.fillStyle = "#bae6fd";
-      ctx.fillText(subtitle, W * 0.5, H * 0.61);
+    // Optional Lock Reason Badge (e.g. "🔒 스킬 2단계 MAX")
+    const lockText = opts.lockText || "";
+    if (lockText) {
+      const lockW = Math.min(cw - 40, 320);
+      const lockH = 42;
+      const lockX = x0 + 20;
+      const lockY = y0 + 22;
+      roundRectPath(ctx, lockX, lockY, lockW, lockH, 16);
+      ctx.fillStyle = "rgba(127, 29, 29, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fda4af";
+      ctx.stroke();
+      ctx.font = "900 22px Pretendard, system-ui, sans-serif";
+      ctx.fillStyle = "#ffe4e6";
+      ctx.fillText(lockText, lockX + lockW * 0.5, lockY + lockH * 0.5 + 1);
     }
 
-    // Bold Price Pill at bottom half (adapts cleanly for hybrid prices like "💵160 + 🔮30")
-    if (price) {
-      const longPrice = String(price).length > 9;
-      const pillW = Math.min(cw - 44, longPrice ? 420 : 346);
-      const pillH = 62;
-      const pillX = (W - pillW) * 0.5;
-      const pillY = H * 0.72;
-      roundRectPath(ctx, pillX, pillY, pillW, pillH, 24);
-      if (isMax) {
-        ctx.fillStyle = "rgba(180, 110, 12, 0.94)";
-      } else if (canAfford) {
-        const pGrad = ctx.createLinearGradient(pillX, pillY, pillX + pillW, pillY + pillH);
-        pGrad.addColorStop(0, "#f3d285");
-        pGrad.addColorStop(1, "#b88435");
-        ctx.fillStyle = pGrad;
-      } else {
-        ctx.fillStyle = "rgba(20, 26, 48, 0.92)";
-      }
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = isMax ? "#fff3a8" : canAfford ? "#fef08a" : "rgba(230, 194, 122, 0.42)";
-      ctx.stroke();
+    // Giant Required Resource Pill Only (Building name is displayed overhead on building signpost!)
+    const lines = Array.isArray(opts.resourceLines) && opts.resourceLines.length > 0
+      ? opts.resourceLines
+      : (price ? [String(price)] : [icon]);
 
-      ctx.font = longPrice
-        ? "900 28px Pretendard, system-ui, sans-serif"
-        : "900 38px Pretendard, system-ui, sans-serif";
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = canAfford && !isMax ? "rgba(60, 36, 6, 0.75)" : "rgba(8, 12, 22, 0.9)";
-      ctx.strokeText(price, W * 0.5, pillY + pillH * 0.5 + 2);
-      ctx.fillStyle = isMax ? "#fff8cc" : canAfford ? "#fffbeb" : "#ffd866";
-      ctx.fillText(price, W * 0.5, pillY + pillH * 0.5 + 2);
+    const pillW = cw - 36;
+    const pillH = lines.length >= 2 ? 196 : 168;
+    const pillX = (W - pillW) * 0.5;
+    const pillY = lockText ? H * 0.34 : H * 0.32;
+    roundRectPath(ctx, pillX, pillY, pillW, pillH, 30);
+    if (isMax) {
+      ctx.fillStyle = "rgba(180, 110, 12, 0.94)";
+    } else if (canAfford) {
+      const pGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+      pGrad.addColorStop(0, "rgba(22, 163, 74, 0.94)");
+      pGrad.addColorStop(1, "rgba(12, 108, 52, 0.96)");
+      ctx.fillStyle = pGrad;
+    } else {
+      ctx.fillStyle = "rgba(18, 22, 36, 0.90)";
+    }
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = isMax ? "#fff3a8" : canAfford ? "#6ee7b7" : "rgba(252, 211, 77, 0.65)";
+    ctx.stroke();
+
+    const textColor = isMax ? "#fff8cc" : canAfford ? "#ffffff" : "#fde68a";
+    const strokeCol = canAfford && !isMax ? "rgba(6, 46, 22, 0.85)" : "rgba(8, 12, 22, 0.95)";
+    if (lines.length === 1) {
+      const line = String(lines[0]);
+      const fontSize = line.length <= 8 ? 68 : line.length <= 13 ? 52 : 40;
+      ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = strokeCol;
+      const cy = pillY + pillH * 0.52;
+      ctx.strokeText(line, W * 0.5, cy);
+      ctx.fillStyle = textColor;
+      ctx.fillText(line, W * 0.5, cy);
+    } else {
+      const topY = pillY + pillH * 0.32;
+      const botY = pillY + pillH * 0.72;
+      lines.slice(0, 2).forEach((ln, idx) => {
+        const s = String(ln);
+        const fontSize = s.length <= 10 ? 48 : 38;
+        ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = strokeCol;
+        const yy = idx === 0 ? topY : botY;
+        ctx.strokeText(s, W * 0.5, yy);
+        ctx.fillStyle = textColor;
+        ctx.fillText(s, W * 0.5, yy);
+      });
     }
   }
 
@@ -1212,8 +1363,8 @@
     const qRatio = Math.round((opts.paidRatio || 0) * 60) / 60;
     const key = [
       opts.icon || "",
-      opts.title || "",
-      opts.subtitle || "",
+      opts.lockText || "",
+      Array.isArray(opts.resourceLines) ? opts.resourceLines.join(",") : "",
       opts.price || "",
       opts.levelText || "",
       opts.dirLabel || "",
@@ -1561,9 +1712,137 @@
     return { root, holoMesh, runeRing };
   }
 
+  // ---------------------------------------------------------------------------
+  // CoC Glossy Speech-Bubble Collect Pin (수거 가능 자원 말풍선 핀)
+  // ---------------------------------------------------------------------------
+  function drawCollectPinCanvas(canvas, ctx, opts) {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const bg = opts.bgColor || "#22c55e";
+    const pad = 14;
+    const bw = w - pad * 2;
+    const bh = h - pad * 2 - 22;
+    const r = 28;
+
+    ctx.save();
+    // Speech bubble path + pointer tail
+    ctx.beginPath();
+    ctx.moveTo(pad + r, pad);
+    ctx.lineTo(pad + bw - r, pad);
+    ctx.quadraticCurveTo(pad + bw, pad, pad + bw, pad + r);
+    ctx.lineTo(pad + bw, pad + bh - r);
+    ctx.quadraticCurveTo(pad + bw, pad + bh, pad + bw - r, pad + bh);
+    ctx.lineTo(w * 0.5 + 16, pad + bh);
+    ctx.lineTo(w * 0.5, pad + bh + 20);
+    ctx.lineTo(w * 0.5 - 16, pad + bh);
+    ctx.lineTo(pad + r, pad + bh);
+    ctx.quadraticCurveTo(pad, pad + bh, pad, pad + bh - r);
+    ctx.lineTo(pad, pad + r);
+    ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+    ctx.closePath();
+
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = "#1a1423";
+    ctx.stroke();
+
+    // Glossy top specular highlight band
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, pad + 18, bw * 0.48, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp center icon
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "68px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(opts.icon || "🪙", w * 0.5, pad + bh * 0.45);
+
+    // Count pill at bottom-right
+    if (opts.countText) {
+      const txt = String(opts.countText);
+      const pw = Math.min(bw - 12, Math.max(58, txt.length * 22 + 22));
+      const ph = 36;
+      const px = pad + bw - pw - 6;
+      const py = pad + bh - ph - 4;
+      roundRectPath(ctx, px, py, pw, ph, 14);
+      ctx.fillStyle = "rgba(18, 16, 30, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fef08a";
+      ctx.stroke();
+      ctx.font = "900 22px Pretendard, system-ui, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(txt, px + pw * 0.5, py + ph * 0.5 + 1);
+    }
+    ctx.restore();
+  }
+
+  function createCollectPinSprite(opts = {}) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    canvas.height = 180;
+    const ctx = canvas.getContext("2d");
+    const normOpts = {
+      icon: opts.icon || "🪙",
+      countText: opts.countText || "",
+      bgColor: opts.bgColor || "#22c55e",
+    };
+    drawCollectPinCanvas(canvas, ctx, normOpts);
+    const tex = new THREE.CanvasTexture(canvas);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    const baseY = opts.y != null ? opts.y : 2.35;
+    sprite.position.set(opts.x || 0, baseY, opts.z || 0);
+    sprite.scale.set(opts.w || 1.25, opts.h || 1.40, 1);
+    sprite.renderOrder = 1001;
+    sprite.visible = Boolean(opts.visible);
+    sprite.userData = { canvas, ctx, tex, opts: normOpts, baseY, _lastKey: `${normOpts.icon}|${normOpts.countText}|${normOpts.bgColor}` };
+    return sprite;
+  }
+
+  function updateCollectPinSprite(sprite, opts = {}) {
+    if (!sprite || !sprite.userData || !sprite.userData.canvas) return;
+    const u = sprite.userData;
+    if (opts.visible !== undefined) sprite.visible = Boolean(opts.visible);
+    if (!sprite.visible) return;
+
+    const icon = opts.icon != null ? opts.icon : u.opts.icon;
+    const countText = opts.countText != null ? String(opts.countText) : u.opts.countText;
+    const bgColor = opts.bgColor || u.opts.bgColor;
+    const key = `${icon}|${countText}|${bgColor}`;
+    if (key !== u._lastKey) {
+      u._lastKey = key;
+      u.opts.icon = icon;
+      u.opts.countText = countText;
+      u.opts.bgColor = bgColor;
+      drawCollectPinCanvas(u.canvas, u.ctx, u.opts);
+      if (u.tex) u.tex.needsUpdate = true;
+    }
+    if (opts.pulseTime != null) {
+      sprite.position.y = (opts.baseY != null ? opts.baseY : u.baseY) + Math.abs(Math.sin(opts.pulseTime * 4.2)) * 0.24;
+    }
+  }
+
   window.Entities = {
     createOverheadBannerSprite,
     updateOverheadBannerSprite,
+    createCollectPinSprite,
+    updateCollectPinSprite,
     createZoneHeaderBanner,
     createDistrictPlatform,
     createPlayerHero,
