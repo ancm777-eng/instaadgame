@@ -273,7 +273,10 @@ html, body {
 }
 
 #hud-top button,
-#hud-top .wall-cluster {
+#hud-top .wall-cluster,
+#hud-top .cur-pill,
+#hud-top .res-pill,
+#hud-top .res-info-popover {
   pointer-events: auto;
 }
 
@@ -404,6 +407,7 @@ html, body {
   backdrop-filter: blur(12px);
   font-size: 11.5px;
   font-weight: 700;
+  cursor: pointer;
 }
 
 .cur-pill .ico { font-size: 12px; }
@@ -415,7 +419,7 @@ html, body {
 .hud-row-3 {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .res-pill {
@@ -423,21 +427,77 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 3px 6px;
+  gap: 3px;
+  padding: 3px 4px;
   border-radius: 9px;
   background: rgba(12, 16, 34, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(10px);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #e2e8f0;
+  cursor: pointer;
 }
 
 .res-ore { border-color: rgba(96, 165, 250, 0.35); color: #bfdbfe; }
 .res-star { border-color: rgba(216, 180, 254, 0.35); color: #e9d5ff; }
 .res-gold { border-color: rgba(245, 185, 66, 0.42); color: #fde68a; }
 .res-crystal { border-color: rgba(56, 189, 248, 0.42); color: #bae6fd; }
+.res-stone { border-color: rgba(244, 63, 94, 0.48); color: #fecdd3; }
+
+.res-info-popover {
+  margin-top: 2px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(14, 18, 36, 0.94);
+  border: 1px solid var(--gold-border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  z-index: 40;
+}
+
+.rip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.rip-title {
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-size: 12.5px;
+}
+
+.rip-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rip-lbl {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(230, 194, 122, 0.18);
+  color: var(--gold-bright);
+  font-weight: 700;
+  font-size: 10.5px;
+  margin-right: 4px;
+}
 
 .util-strip {
   display: flex;
@@ -1068,9 +1128,23 @@ html, body {
 #opening-modal,
 #gameover-modal,
 #reset-modal,
-#req-building-modal {
+#req-building-modal,
+#fairy-info-modal {
   align-items: center;
   padding: 18px;
+}
+
+.fairy-role-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e9d5ff;
+  margin: 0;
+}
+
+.fairy-bonus-text {
+  font-size: 12px;
+  color: #bae6fd;
+  margin: 0;
 }
 
 .opening-card,

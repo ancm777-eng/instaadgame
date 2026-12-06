@@ -472,12 +472,18 @@
   function createSalesStall(x = -16.5, z = 0.5, badgeText = "🏛️ 원석 교역소") {
     const root = new THREE.Group();
     root.position.set(x, 0, z);
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
+      window.Engine.addContactAO(root, 2.0, 0.025);
+    }
 
     const visualRoot = new THREE.Group();
     root.add(visualRoot);
 
-    // Low-profile Open Oak Market Counter (height <= 1.25m, ZERO overhanging canopy!)
-    const matWood = chibi().makeToonMat(0x9b6234);
+    // Low-profile Open Oak Market Counter (CoC Timber texture + bright cream slab)
+    const timberTex = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture
+      ? window.Engine.getCocTexture("coc_timber", 1, 1)
+      : null;
+    const matWood = chibi().makeToonMat(timberTex ? 0xe5b27a : 0x9b6234, { map: timberTex, mapKey: "coc_timber_stall" });
     const matCounterTop = chibi().makeToonMat(0xf5dfba);
     const matStripes = chibi().makeToonMat(0x38bdf8);
     const matGold = chibi().makeToonMat(0xfacc15);
@@ -627,11 +633,22 @@
   function createResourceNode(kind, x, z) {
     const root = new THREE.Group();
     root.position.set(x, 0, z);
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
+      window.Engine.addContactAO(root, 1.05, 0.024);
+    }
 
     const visualRoot = new THREE.Group();
     root.add(visualRoot);
 
     const V10_NODES = {
+      ore: { ring: 0x3b82f6, build: () => {
+        const rockMat = chibi().makeToonMat(0x475569);
+        const veinMat = chibi().makeToonMat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.48 });
+        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.68, 0), rockMat, { pos: [0, 0.44, 0], scale: [1.18, 0.85, 1.12] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.42, 0), rockMat, { pos: [-0.34, 0.34, 0.24], rot: [0.4, 0.8, 0.2] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(0.28, 0.34, 0.22), veinMat, { pos: [0.16, 0.72, 0.14], rot: [0.2, 0.5, -0.3] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(0.20, 0.28, 0.18), veinMat, { pos: [-0.24, 0.58, -0.18], rot: [-0.3, 0.2, 0.4] });
+      }},
       stardust: { ring: 0xd8b4fe, build: () => {
         chibi().addOutlinedMesh(visualRoot, new THREE.CylinderGeometry(0.64, 0.72, 0.14, 10), chibi().makeToonMat(0x2e1f47), { pos: [0, 0.1, 0] });
         const starMat1 = chibi().makeToonMat(0xd8b4fe, { emissive: 0xa855f7, emissiveIntensity: 0.55 });
@@ -1310,36 +1327,84 @@
     const accentHex = opts.accent || "#c084fc";
     const root = new THREE.Group();
     root.position.set(x, 0, z);
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
+      window.Engine.addContactAO(root, 1.45, 0.024);
+    }
 
     const tile = new THREE.Mesh(
       new THREE.BoxGeometry(2.1, 0.14, 2.1),
-      new THREE.MeshLambertMaterial({ color: 0x1d1b3a })
+      new THREE.MeshLambertMaterial({ color: 0x3b3556 })
     );
     tile.position.y = 0.07;
     tile.receiveShadow = true;
     root.add(tile);
 
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.72, 0.92, 24),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex), side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
-    );
+    const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex), side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.94, 24), ringMat);
     ring.rotation.x = -Math.PI * 0.5;
     ring.position.y = 0.15;
     root.add(ring);
 
-    const orb = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.32, 0),
-      new THREE.MeshLambertMaterial({ color: new THREE.Color(accentHex), emissive: new THREE.Color(accentHex), emissiveIntensity: 0.65 })
-    );
-    orb.position.y = 0.78;
+    const orb = new THREE.Group();
+    orb.position.y = 0.82;
     root.add(orb);
+
+    // Tier 1 silhouette (1st Dim Energy: Purple Octahedron + 1 Ring)
+    const t1Group = new THREE.Group();
+    t1Group.add(new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.30, 0),
+      new THREE.MeshLambertMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 0.7 })
+    ));
+    const t1Ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.04, 6, 16),
+      new THREE.MeshLambertMaterial({ color: 0xe6c27a, emissive: 0xa855f7, emissiveIntensity: 0.3 })
+    );
+    t1Ring.rotation.set(Math.PI * 0.45, 0.3, 0);
+    t1Group.add(t1Ring);
+    orb.add(t1Group);
+
+    // Tier 2 silhouette (2nd Dim Energy: Cyan Sphere + X-Crossed Rings)
+    const t2Group = new THREE.Group();
+    t2Group.visible = false;
+    t2Group.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 12, 10),
+      new THREE.MeshLambertMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.8 })
+    ));
+    const t2RingMat = new THREE.MeshLambertMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 });
+    const t2R1 = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.036, 6, 18), t2RingMat);
+    t2R1.rotation.set(0.75, 0.5, 0);
+    const t2R2 = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.036, 6, 18), t2RingMat);
+    t2R2.rotation.set(-0.75, -0.5, 0);
+    t2Group.add(t2R1, t2R2);
+    orb.add(t2Group);
+
+    // Tier 3 silhouette (3rd Dim Energy: Radiant Gold Sun + 4 Spike Rays)
+    const t3Group = new THREE.Group();
+    t3Group.visible = false;
+    t3Group.add(new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.25, 0),
+      new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.85 })
+    ));
+    const t3RayMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.65 });
+    const spikeGeo = new THREE.ConeGeometry(0.075, 0.28, 4);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2;
+      const sp = new THREE.Mesh(spikeGeo, t3RayMat);
+      sp.position.set(Math.cos(ang) * 0.28, 0, Math.sin(ang) * 0.28);
+      sp.rotation.set(0, -ang, -Math.PI * 0.5);
+      t3Group.add(sp);
+    }
+    const t3Halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 6, 20), t3RayMat);
+    t3Halo.rotation.x = Math.PI * 0.5;
+    t3Group.add(t3Halo);
+    orb.add(t3Group);
 
     const topSprite = createOverheadBannerSprite({
       text: "대기 중",
       accentColor: accentHex,
       borderColor: accentHex,
-      scaleX: 2.9,
-      scaleY: 0.72,
+      w: 3.1,
+      h: 0.78,
     });
     topSprite.position.set(0, 2.35, 0);
     root.add(topSprite);
@@ -1348,13 +1413,13 @@
       text: "보관: 0",
       accentColor: "#f7dca1",
       borderColor: accentHex,
-      scaleX: 2.4,
-      scaleY: 0.62,
+      w: 2.5,
+      h: 0.66,
     });
     bottomSprite.position.set(0, 0.45, 1.35);
     root.add(bottomSprite);
 
-    return { root, orb, ring, topSprite, bottomSprite, x, z, accent: accentHex };
+    return { root, orb, t1Group, t2Group, t3Group, ring, topSprite, bottomSprite, x, z, accent: accentHex };
   }
 
   function createResourceSignpost(opts = {}) {

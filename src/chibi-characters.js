@@ -47,7 +47,8 @@
     const opacity = opts.opacity != null ? opts.opacity : 1;
     const doubleSide = !!opts.doubleSide;
     const uncached = !!opts.uncached;
-    const key = `${color}|${emissive}|${emissiveIntensity}|${transparent}|${opacity}|${doubleSide}`;
+    const mapKey = opts.mapKey || "";
+    const key = `${color}|${emissive}|${emissiveIntensity}|${transparent}|${opacity}|${doubleSide}|${mapKey}`;
     if (!uncached && _matCache.has(key)) return _matCache.get(key);
 
     const MatClass = THREE.MeshToonMaterial || THREE.MeshLambertMaterial || THREE.MeshBasicMaterial;
@@ -56,6 +57,7 @@
       transparent,
       opacity,
     };
+    if (opts.map) params.map = opts.map;
     if (MatClass === THREE.MeshToonMaterial) {
       const gm = getToonGradientMap();
       if (gm) params.gradientMap = gm;
@@ -70,6 +72,19 @@
     const mat = new MatClass(params);
     if (!uncached) _matCache.set(key, mat);
     return mat;
+  }
+
+  function getCocMap(name, rx = 1, ry = 1) {
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.getCocTexture === "function") {
+      return window.Engine.getCocTexture(name, rx, ry);
+    }
+    return null;
+  }
+
+  function applyCocAO(group, radius = 2.0, yOffset = 0.025) {
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
+      window.Engine.addContactAO(group, radius, yOffset);
+    }
   }
 
   function makePbrMat(color, opts = {}) {
@@ -969,21 +984,71 @@
     }
 
     if (type === "dim1" || type === "dim2" || type === "dim3") {
-      const hex = type === "dim1" ? 0xa855f7 : type === "dim2" ? 0x38bdf8 : 0xfacc15;
-      const matCrystal = makePbrMat(hex, { metalness: 0.20, roughness: 0.10, emissive: hex, emissiveIntensity: 0.60, transparent: true, opacity: 0.90 });
-      const matRing = makePbrMat(type === "dim3" ? 0xfef08a : 0xe6c27a, { metalness: 0.90, roughness: 0.18, emissive: hex, emissiveIntensity: 0.22 });
-      addOutlinedMesh(
-        g,
-        cachedGeo(`dim_orb_${type}`, () => new THREE.OctahedronGeometry(0.24, 0)),
-        matCrystal,
-        { pos: [0, 0.22, 0], scale: [0.95, 1.32, 0.95], castShadow: false, outlineScale: 1.06 }
-      );
-      addOutlinedMesh(
-        g,
-        cachedGeo("dim_orb_ring", () => new THREE.TorusGeometry(0.28, 0.04, 6, 12)),
-        matRing,
-        { pos: [0, 0.22, 0], rot: [Math.PI * 0.45, 0.3, 0], castShadow: false, outline: false }
-      );
+      if (type === "dim1") {
+        // Tier 1: Violet Arcane Energy Orb + Single Golden Orbital Ring
+        const matCore = makePbrMat(0xa855f7, { metalness: 0.25, roughness: 0.12, emissive: 0x9333ea, emissiveIntensity: 0.65, transparent: true, opacity: 0.92 });
+        const matRing = makePbrMat(0xe6c27a, { metalness: 0.90, roughness: 0.18, emissive: 0xa855f7, emissiveIntensity: 0.24 });
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_dim1", () => new THREE.OctahedronGeometry(0.23, 0)),
+          matCore,
+          { pos: [0, 0.24, 0], scale: [0.95, 1.30, 0.95], castShadow: false, outlineScale: 1.06 }
+        );
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_ring", () => new THREE.TorusGeometry(0.28, 0.04, 6, 14)),
+          matRing,
+          { pos: [0, 0.24, 0], rot: [Math.PI * 0.45, 0.3, 0], castShadow: false, outline: false }
+        );
+      } else if (type === "dim2") {
+        // Tier 2: Dual-Axis Cyan Star Core + X-Crossed Orbital Rings
+        const matCore = makePbrMat(0x22d3ee, { metalness: 0.28, roughness: 0.08, emissive: 0x06b6d4, emissiveIntensity: 0.72, transparent: true, opacity: 0.92 });
+        const matRing = makePbrMat(0xe0f2fe, { metalness: 0.85, roughness: 0.15, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_dim2", () => new THREE.SphereGeometry(0.18, 10, 10)),
+          matCore,
+          { pos: [0, 0.25, 0], castShadow: false, outlineScale: 1.06 }
+        );
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_ring2", () => new THREE.TorusGeometry(0.28, 0.035, 6, 16)),
+          matRing,
+          { pos: [0, 0.25, 0], rot: [0.75, 0.5, 0], castShadow: false, outline: false }
+        );
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_ring2", () => new THREE.TorusGeometry(0.28, 0.035, 6, 16)),
+          matRing,
+          { pos: [0, 0.25, 0], rot: [-0.75, -0.5, 0], castShadow: false, outline: false }
+        );
+      } else {
+        // Tier 3: Celestial Gold Sun Core + 4 Radiant Solar Spikes + Halo Ring
+        const matCore = makePbrMat(0xfacc15, { metalness: 0.35, roughness: 0.08, emissive: 0xf59e0b, emissiveIntensity: 0.8 });
+        const matRay = makePbrMat(0xfef08a, { metalness: 0.85, roughness: 0.12, emissive: 0xfbbf24, emissiveIntensity: 0.55 });
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_dim3_sun", () => new THREE.IcosahedronGeometry(0.19, 0)),
+          matCore,
+          { pos: [0, 0.26, 0], castShadow: false, outlineScale: 1.06 }
+        );
+        const spikeGeo = cachedGeo("dim_orb_dim3_spike", () => new THREE.ConeGeometry(0.06, 0.24, 4));
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          addOutlinedMesh(
+            g,
+            spikeGeo,
+            matRay,
+            { pos: [Math.cos(ang) * 0.22, 0.26, Math.sin(ang) * 0.22], rot: [0, -ang, -Math.PI * 0.5], castShadow: false, outline: false }
+          );
+        }
+        addOutlinedMesh(
+          g,
+          cachedGeo("dim_orb_ring3", () => new THREE.TorusGeometry(0.30, 0.038, 6, 18)),
+          matRay,
+          { pos: [0, 0.26, 0], rot: [Math.PI * 0.5, 0, 0], castShadow: false, outline: false }
+        );
+      }
       return g;
     }
 
@@ -1117,12 +1182,14 @@
   // ===========================================================================
   function createProductionMachine(kind = "cauldron") {
     const root = new THREE.Group();
+    applyCocAO(root, 2.0, 0.025);
     const visualRoot = new THREE.Group();
     root.add(visualRoot);
 
-    const matIron = makeToonMat(0x4c4a6b);
+    const cobbleMap = getCocMap("coc_cobble", 1, 1);
+    const matIron = makeToonMat(0x525073);
     const matGold = makePbrMat(0xe6c27a, { metalness: 0.86, roughness: 0.24, emissive: 0xb87a10, emissiveIntensity: 0.14 });
-    const matStone = makeToonMat(0x7c7b96);
+    const matStone = makeToonMat(cobbleMap ? 0xdad4c6 : 0x7c7b96, { map: cobbleMap, mapKey: "coc_cobble" });
     const matBeltFrame = makeToonMat(0x524c63);
     const matSlat = makeToonMat(0x9d99b8);
 
@@ -2091,11 +2158,13 @@
   // ===========================================================================
   function createVillageGate() {
     const root = new THREE.Group();
-    const matStone = makeToonMat(0x7680a1);
+    const gateCobble = getCocMap("coc_cobble", 2, 2);
+    const gateRoof = getCocMap("coc_roof_tile", 2, 1);
+    const matStone = makeToonMat(gateCobble ? 0xd2d6e4 : 0x7680a1, { map: gateCobble, mapKey: "coc_cobble_gate", uncached: true });
     const matTrim = makePbrMat(0xb8863b, { metalness: 0.78, roughness: 0.28 });
     const matGold = makePbrMat(0xf5c542, { metalness: 0.88, roughness: 0.20, emissive: 0xd99b00, emissiveIntensity: 0.20 });
-    const matMarble = makeToonMat(0xdce3f2);
-    const matRoof = makeToonMat(0x2563eb);
+    const matMarble = makeToonMat(0xe8ecf7);
+    const matRoof = makeToonMat(0x3b82f6, { map: gateRoof, mapKey: "coc_roof_gate", uncached: true });
     const matEmblem = makeToonMat(0x60efff, { emissive: 0x0ea5e9, emissiveIntensity: 0.55 });
     const matShield = new THREE.MeshToonMaterial({
       color: 0x38bdf8,
@@ -2110,6 +2179,7 @@
     sideSign.forEach((sz) => {
       const tower = new THREE.Group();
       tower.position.set(0, 0, sz * 4.2);
+      applyCocAO(tower, 2.2, 0.025);
 
       // Stepped octagonal foundation plinths
       addOutlinedMesh(
@@ -2464,8 +2534,11 @@
   // ===========================================================================
   function createCategoryBuilding(kind = "forge") {
     const root = new THREE.Group();
-    const matStone = makeToonMat(0x767a99);
-    const matTimber = makeToonMat(0x9b6236);
+    applyCocAO(root, 2.6, 0.025);
+    const hubCobble = getCocMap("coc_cobble", 1, 1);
+    const hubTimber = getCocMap("coc_timber", 1, 1);
+    const matStone = makeToonMat(hubCobble ? 0xd9d4c4 : 0x767a99, { map: hubCobble, mapKey: "coc_cobble_hub" });
+    const matTimber = makeToonMat(hubTimber ? 0xd29c68 : 0x9b6236, { map: hubTimber, mapKey: "coc_timber_hub" });
     const matGold = makePbrMat(0xe6c27a, { metalness: 0.86, roughness: 0.24, emissive: 0xb87a10, emissiveIntensity: 0.14 });
     let accentRotor = null;
 
@@ -2714,14 +2787,23 @@
     const matGold = makePbrMat(0xfbbf24, { metalness: 0.90, roughness: 0.18, emissive: 0xb45309, emissiveIntensity: 0.15 });
     const crates = {
       ore: () => {
-        const m1 = makeToonMat(0x3b82f6, { emissive: 0x1d4ed8, emissiveIntensity: 0.28 });
-        const m2 = makeToonMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 0.34 });
+        const rockMat = makeToonMat(0x475569);
+        const veinMat = makeToonMat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.35 });
+        const rockGeo = cachedGeo("crate_ore_rock", () => new THREE.DodecahedronGeometry(0.115, 0));
+        const veinGeo = cachedGeo("crate_ore_vein", () => new THREE.BoxGeometry(0.11, 0.06, 0.07));
         for (let i = 0; i < 6; i++) {
           const col = i % 3;
           const row = (i / 3) | 0;
-          addOutlinedMesh(group, new THREE.DodecahedronGeometry(0.115, 0), i % 2 === 0 ? m1 : m2, {
-            pos: [-0.26 + col * 0.26, 0.145, -0.11 + row * 0.22],
-            scale: [1.05, 0.82, 1.05],
+          const px = -0.26 + col * 0.26;
+          const pz = -0.11 + row * 0.22;
+          addOutlinedMesh(group, rockGeo, rockMat, {
+            pos: [px, 0.14, pz],
+            scale: [1.08, 0.82, 1.05],
+          });
+          addOutlinedMesh(group, veinGeo, veinMat, {
+            pos: [px + 0.02, 0.185, pz],
+            rot: [0.3 * i, 0.7 * i, 0.2],
+            outline: false,
           });
         }
       },
@@ -2744,21 +2826,17 @@
         }
       },
       star_crystal: () => {
-        const m = makePbrMat(0x38bdf8, { metalness: 0.15, roughness: 0.08, emissive: 0x0284c7, emissiveIntensity: 0.45, transparent: true, opacity: 0.86 });
-        const coreMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-        const crystalGeo = cachedGeo("crate_star_crystal_shell", () => new THREE.OctahedronGeometry(0.125, 0));
-        const coreGeo = cachedGeo("crate_star_crystal_core", () => new THREE.OctahedronGeometry(0.055, 0));
-        for (let i = 0; i < 4; i++) {
-          const px = -0.24 + i * 0.16;
-          const pz = (i % 2 - 0.5) * 0.14;
-          addOutlinedMesh(group, crystalGeo, m, {
-            pos: [px, 0.165, pz],
-            scale: [0.85, 1.35, 0.85],
-          });
-          const core = new THREE.Mesh(coreGeo, coreMat);
-          core.position.set(px, 0.165, pz);
-          core.scale.set(0.85, 1.35, 0.85);
-          group.add(core);
+        const m = makePbrMat(0x22d3ee, { metalness: 0.18, roughness: 0.08, emissive: 0x06b6d4, emissiveIntensity: 0.55, transparent: true, opacity: 0.88 });
+        const baseRock = makeToonMat(0x334155);
+        const pillarGeo = cachedGeo("crate_star_pillar", () => new THREE.CylinderGeometry(0.045, 0.075, 0.30, 6));
+        addOutlinedMesh(group, cachedGeo("crate_star_base", () => new THREE.CylinderGeometry(0.32, 0.36, 0.06, 7)), baseRock, { pos: [0, 0.11, 0] });
+        const pillars = [
+          { pos: [0, 0.27, 0], scale: [1.1, 1.15, 1.1], rot: [0, 0, 0] },
+          { pos: [-0.15, 0.22, 0.05], scale: [0.85, 0.82, 0.85], rot: [0.1, 0.3, 0.38] },
+          { pos: [0.15, 0.23, -0.04], scale: [0.9, 0.88, 0.9], rot: [-0.1, -0.2, -0.34] },
+        ];
+        for (const p of pillars) {
+          addOutlinedMesh(group, pillarGeo, m, p);
         }
       },
       fire_mana_stone: () => {
@@ -2813,11 +2891,12 @@
         }
       },
       philosopher_stone: () => {
-        const ruby = makePbrMat(0xf43f5e, { metalness: 0.20, roughness: 0.06, emissive: 0xe11d48, emissiveIntensity: 0.65 });
-        const ringMat = makePbrMat(0xfacc15, { metalness: 0.92, roughness: 0.18, emissive: 0xb45309, emissiveIntensity: 0.18 });
-        addOutlinedMesh(group, cachedGeo("pstone_pedestal", () => new THREE.CylinderGeometry(0.28, 0.34, 0.08, 8)), matGold, { pos: [0, 0.12, 0] });
-        addOutlinedMesh(group, cachedGeo("pstone_core", () => new THREE.OctahedronGeometry(0.2, 0)), ruby, { pos: [0, 0.28, 0], scale: [1, 1.3, 1] });
-        addOutlinedMesh(group, cachedGeo("pstone_ring", () => new THREE.TorusGeometry(0.25, 0.035, 6, 16)), ringMat, { pos: [0, 0.28, 0], rot: [Math.PI * 0.38, 0.3, 0], outline: false });
+        const ruby = makePbrMat(0xf43f5e, { metalness: 0.22, roughness: 0.06, emissive: 0xe11d48, emissiveIntensity: 0.72 });
+        const ringMat = makePbrMat(0xfacc15, { metalness: 0.92, roughness: 0.18, emissive: 0xb45309, emissiveIntensity: 0.22 });
+        addOutlinedMesh(group, cachedGeo("pstone_pedestal", () => new THREE.CylinderGeometry(0.30, 0.36, 0.08, 10)), matGold, { pos: [0, 0.12, 0] });
+        addOutlinedMesh(group, cachedGeo("pstone_elixir_orb", () => new THREE.SphereGeometry(0.16, 12, 10)), ruby, { pos: [0, 0.28, 0] });
+        addOutlinedMesh(group, cachedGeo("pstone_ouroboros", () => new THREE.TorusGeometry(0.24, 0.042, 8, 18)), ringMat, { pos: [0, 0.28, 0], rot: [Math.PI * 0.36, 0.25, 0], outline: false });
+        addOutlinedMesh(group, cachedGeo("pstone_crown", () => new THREE.OctahedronGeometry(0.065, 0)), ringMat, { pos: [0, 0.46, 0], outline: false });
       },
     };
     const fn = crates[type];

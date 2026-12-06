@@ -67,39 +67,52 @@
         <!-- Row 2: 4 Custom SVG Currency Pills + Bag Pill -->
         <div class="hud-row-2">
           <div class="currency-strip">
-            <div class="cur-pill cur-cash">
+            <div class="cur-pill cur-cash" data-res-info="cash" title="보유 캐시 (골드)">
               <svg viewBox="0 0 24 24" class="svg-cur"><circle cx="12" cy="12" r="10" fill="#fbbf24"/><circle cx="12" cy="12" r="7" fill="#f59e0b"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6-1 1.6-2.5 2-2.5.9-2.5 2 1 1.8 2.5 1.8 2.5-.7 2.5-1.7" stroke="#fff7d6" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
               <b class="num" id="ui-gems">50</b>
             </div>
-            <div class="cur-pill cur-dim1">
-              <svg viewBox="0 0 24 24" class="svg-cur"><polygon points="12,2 20,9 12,22 4,9" fill="#c084fc"/><polygon points="12,2 20,9 12,11" fill="#e9d5ff" opacity="0.65"/></svg>
+            <div class="cur-pill cur-dim1" data-res-info="dim1" title="1차 차원 에너지">
+              <svg viewBox="0 0 24 24" class="svg-cur"><ellipse cx="12" cy="13" rx="9" ry="3.5" transform="rotate(-22 12 13)" stroke="#e9d5ff" stroke-width="1.5" fill="none"/><polygon points="12,3 18,10 12,21 6,10" fill="#a855f7"/><polygon points="12,3 18,10 12,11" fill="#e9d5ff" opacity="0.72"/></svg>
               <b class="num" id="ui-dim1">0</b>
             </div>
-            <div class="cur-pill cur-dim2">
-              <svg viewBox="0 0 24 24" class="svg-cur"><polygon points="12,2 21,12 12,22 3,12" fill="#38bdf8"/><polygon points="12,2 21,12 12,12" fill="#bae6fd" opacity="0.7"/></svg>
+            <div class="cur-pill cur-dim2" data-res-info="dim2" title="2차 차원 에너지">
+              <svg viewBox="0 0 24 24" class="svg-cur"><ellipse cx="12" cy="12" rx="9" ry="3.2" transform="rotate(35 12 12)" stroke="#7dd3fc" stroke-width="1.4" fill="none"/><ellipse cx="12" cy="12" rx="9" ry="3.2" transform="rotate(-35 12 12)" stroke="#e0f2fe" stroke-width="1.4" fill="none"/><circle cx="12" cy="12" r="4.5" fill="#06b6d4"/><circle cx="11" cy="10.8" r="1.6" fill="#ecfeff"/></svg>
               <b class="num" id="ui-dim2">0</b>
             </div>
-            <div class="cur-pill cur-dim3">
-              <svg viewBox="0 0 24 24" class="svg-cur"><polygon points="12,2 15,9 22,10 17,15 18,22 12,18 6,22 7,15 2,10 9,9" fill="#facc15"/><circle cx="12" cy="12" r="3" fill="#fef9c3"/></svg>
+            <div class="cur-pill cur-dim3" data-res-info="dim3" title="3차 차원 에너지">
+              <svg viewBox="0 0 24 24" class="svg-cur"><circle cx="12" cy="12" r="9.5" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/><polygon points="12,1.5 14,7.5 20.5,4.5 16.5,10 22.5,12 16.5,14 20.5,19.5 14,16.5 12,22.5 10,16.5 3.5,19.5 7.5,14 1.5,12 7.5,10 3.5,4.5 10,7.5" fill="#facc15"/><circle cx="12" cy="12" r="4" fill="#fffbeb"/></svg>
               <b class="num" id="ui-dim3">0</b>
             </div>
           </div>
           <div class="bag-pill-hud" title="광석·금 가방 / 별가루·결정 가방">
             <span class="num" id="ui-bag">
-              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 20,8 17,20 7,20 4,8" fill="#3b82f6"/><polygon points="12,2 20,8 12,12 4,8" fill="#93c5fd"/><polygon points="12,12 20,8 17,20 12,20" fill="#1d4ed8"/></svg>
+              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/></svg>
               <b id="ui-bag-ore">0/15</b> ·
-              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 14.5,9.5 22,12 14.5,14.5 12,22 9.5,14.5 2,12 9.5,9.5" fill="#d8b4fe"/><circle cx="19" cy="5" r="1.6" fill="#fef08a"/><circle cx="5" cy="18" r="1.3" fill="#fef08a"/></svg>
+              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg>
               <b id="ui-bag-star">0/15</b>
             </span>
           </div>
         </div>
 
-        <!-- Row 3: Stored Resources Strip (Saved globally like Cash & Energy) -->
+        <!-- Row 3: Stored Resources Strip (Clickable Resource Info Pills) -->
         <div class="hud-row-3">
-          <div class="res-pill res-ore" title="보유 광석 (요정 채집)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 20,8 17,20 7,20 4,8" fill="#3b82f6"/><polygon points="12,2 20,8 12,12 4,8" fill="#93c5fd"/><polygon points="12,12 20,8 17,20 12,20" fill="#1d4ed8"/></svg> <b class="num" id="ui-res-ore">0</b></div>
-          <div class="res-pill res-star" title="보유 별가루 (요정 채집)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 14.5,9.5 22,12 14.5,14.5 12,22 9.5,14.5 2,12 9.5,9.5" fill="#d8b4fe"/><circle cx="19" cy="5" r="1.6" fill="#fef08a"/><circle cx="5" cy="18" r="1.3" fill="#fef08a"/></svg> <b class="num" id="ui-res-stardust">0</b></div>
-          <div class="res-pill res-gold" title="보유 금 (가마 생산·회수)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg> <b class="num" id="ui-res-gold">0</b></div>
-          <div class="res-pill res-crystal" title="보유 별빛 결정 (공방 생산·회수)"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 19,7 19,17 12,22 5,17 5,7" fill="#0284c7"/><polygon points="12,2 19,7 12,12 5,7" fill="#bae6fd"/><polygon points="12,12 19,7 19,17 12,22" fill="#38bdf8" opacity="0.85"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
+          <div class="res-pill res-ore" data-res-info="ore" title="보유 광석"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg> <b class="num" id="ui-res-ore">0</b></div>
+          <div class="res-pill res-star" data-res-info="stardust" title="보유 별가루"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg> <b class="num" id="ui-res-stardust">0</b></div>
+          <div class="res-pill res-gold" data-res-info="gold" title="보유 금"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg> <b class="num" id="ui-res-gold">0</b></div>
+          <div class="res-pill res-crystal" data-res-info="star_crystal" title="보유 별빛 결정"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 15,8 14.5,20 9.5,20 9,8" fill="#06b6d4"/><polygon points="6,8 9.5,11 8.5,20 5,20 4.5,12" fill="#22d3ee"/><polygon points="18,8 19.5,12 19,20 15.5,20 14.5,11" fill="#38bdf8"/><polygon points="12,2 15,8 12,11 9,8" fill="#cffafe"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
+          <div class="res-pill res-stone" data-res-info="philosopher_stone" title="보유 현자의 돌"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="#facc15" stroke-width="2.2" fill="none"/><polygon points="12,2.5 14,6 10,6" fill="#fde047"/><circle cx="12" cy="13" r="5" fill="#f43f5e"/><circle cx="10.5" cy="11.5" r="1.7" fill="#ffe4e6" opacity="0.85"/></svg> <b class="num" id="ui-res-stone">0</b></div>
+        </div>
+
+        <!-- Resource Info Popover (Click any HUD resource pill) -->
+        <div id="res-info-popover" class="res-info-popover glass-panel" style="display:none">
+          <div class="rip-header">
+            <span class="rip-title" id="res-info-title">자원 정보</span>
+            <button type="button" class="rip-close" id="btn-close-res-info">✕</button>
+          </div>
+          <div class="rip-body">
+            <div><span class="rip-lbl">습득처</span> <span id="res-info-obtain">-</span></div>
+            <div><span class="rip-lbl">활용처</span> <span id="res-info-use">-</span></div>
+          </div>
         </div>
 
         <!-- Compact Objective Strip -->
@@ -249,6 +262,19 @@
           </div>
         </div>
       </div>
+
+      <!-- Fairy Summon Role Info Modal -->
+      <div id="fairy-info-modal" class="modal-backdrop">
+        <div class="modal-confirm glass-panel">
+          <div class="opening-badge" id="fairy-info-badge">FAIRY SUMMONED</div>
+          <h3 id="fairy-info-title">🧚 요정 일꾼 소환!</h3>
+          <p id="fairy-info-role" class="fairy-role-text">-</p>
+          <p id="fairy-info-bonus" class="fairy-bonus-text">-</p>
+          <div class="confirm-actions">
+            <button class="luxury-btn primary" id="btn-close-fairy-info" type="button">확인</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -256,14 +282,15 @@
   <script src="src/vendor/GLTFLoader.js"></script>
   <script src="src/vendor/SkeletonUtils.js"></script>
   <script src="src/vendor/RoomEnvironment.js"></script>
-  <script src="src/vendor/ArcaneBloomComposer.js?v=20261205r2"></script>
+  <script src="src/vendor/ArcaneBloomComposer.js?v=20261206"></script>
   <script src="src/vfx-bundle.js?v=20261205r2"></script>
+  <script src="src/coc-textures-bundle.js?v=20261206"></script>
   <script src="src/asset-loader.js"></script>
-  <script src="src/chibi-characters.js?v=20261205r2"></script>
-  <script src="src/engine.js?v=20261205r2"></script>
-  <script src="src/entities.js?v=20261205r2"></script>
-  <script src="src/skill-vfx.js?v=20261205r2"></script>
+  <script src="src/chibi-characters.js?v=20261206"></script>
+  <script src="src/engine.js?v=20261206"></script>
+  <script src="src/entities.js?v=20261206"></script>
+  <script src="src/skill-vfx.js?v=20261206"></script>
   <script src="src/bgm-classical.js?v=20261205r2"></script>
-  <script src="src/gameplay.js?v=20261205r4"></script>
+  <script src="src/gameplay.js?v=20261206"></script>
 </body>
 </html>

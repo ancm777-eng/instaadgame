@@ -69,6 +69,19 @@
       this.threshold = opts.threshold != null ? opts.threshold : 0.72;
       this.strength = opts.strength != null ? opts.strength : 0.62;
       this.radius = opts.radius != null ? opts.radius : 0.5;
+      this.isMobile =
+        opts.isMobile != null
+          ? Boolean(opts.isMobile)
+          : /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+              (typeof navigator !== "undefined" && navigator.userAgent) || ""
+            ) ||
+            (typeof navigator !== "undefined" &&
+              navigator.maxTouchPoints > 1 &&
+              typeof window !== "undefined" &&
+              window.innerWidth <= 1024);
+      this.bloomScale = this.isMobile ? 0.25 : 0.5;
+      this._slowFrames = 0;
+      this._lastFrameTs = 0;
       this.enabled = Boolean(renderer && scene && camera && typeof THREE !== "undefined");
 
       if (!this.enabled) return;
@@ -78,8 +91,8 @@
       const pr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
       const w = Math.max(1, Math.floor((size.x || 390) * pr));
       const h = Math.max(1, Math.floor((size.y || 844) * pr));
-      const hw = Math.max(1, Math.floor(w * 0.5));
-      const hh = Math.max(1, Math.floor(h * 0.5));
+      const hw = Math.max(1, Math.floor(w * this.bloomScale));
+      const hh = Math.max(1, Math.floor(h * this.bloomScale));
 
       this.rtScene = new THREE.WebGLRenderTarget(w, h, {
         minFilter: THREE.LinearFilter,
@@ -160,8 +173,8 @@
       const pr = Math.max(1, pixelRatio || 1);
       const w = Math.max(1, Math.floor((width || 390) * pr));
       const h = Math.max(1, Math.floor((height || 844) * pr));
-      const hw = Math.max(1, Math.floor(w * 0.5));
-      const hh = Math.max(1, Math.floor(h * 0.5));
+      const hw = Math.max(1, Math.floor(w * this.bloomScale));
+      const hh = Math.max(1, Math.floor(h * this.bloomScale));
       this._halfW = hw;
       this._halfH = hh;
       if (this.rtScene) this.rtScene.setSize(w, h);
@@ -176,6 +189,24 @@
         }
         return;
       }
+
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (this._lastFrameTs > 0) {
+        const frameDt = now - this._lastFrameTs;
+        if (frameDt > 42 && frameDt < 1000) {
+          this._slowFrames++;
+          if (this._slowFrames >= 10) {
+            this.enabled = false;
+            this.renderer.setRenderTarget(null);
+            this.dispose();
+            this.renderer.render(this.scene, this.camera);
+            return;
+          }
+        } else if (frameDt <= 42) {
+          this._slowFrames = 0;
+        }
+      }
+      this._lastFrameTs = now;
 
       const r = this.renderer;
       try {

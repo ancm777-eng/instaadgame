@@ -7,9 +7,13 @@
   "use strict";
 
   const CAM_FOV = 44;
-  const CAM_OFFSET = new THREE.Vector3(0, 17, 16);
+  const CAM_OFFSET = new THREE.Vector3(0, 20.5, 19.2);
   const CAM_LOOK_AHEAD = 1.2;
-  const SHADOW_FRUSTUM_HALF = 19;
+  const SHADOW_FRUSTUM_HALF = 23;
+  const IS_MOBILE =
+    typeof navigator !== "undefined" &&
+    (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "") ||
+      (navigator.maxTouchPoints > 1 && typeof window !== "undefined" && window.innerWidth <= 1024));
 
   // Compact 36m x 28m Luxury Atelier Compound
   const TOWN_BOUNDS = {
@@ -42,10 +46,74 @@
 
   let _shadowTex = null;
   let _glowTex = null;
+  const _cocTexCache = {};
+  let _cocAoGeo = null;
+  let _cocAoMat = null;
   let _sceneryPopulated = false;
   const camPan = { active: false, tx: 0, tz: 0, timer: 0, duration: 1.4 };
   const fireflies = [];
   let ambientTime = 0;
+
+  function getCocTexture(name, repeatX = 1, repeatY = 1) {
+    const cacheKey = name + ":" + repeatX + "x" + repeatY;
+    if (_cocTexCache[cacheKey]) return _cocTexCache[cacheKey];
+    const bundle = typeof window !== "undefined" ? window.COC_TEXTURES_BUNDLE : null;
+    if (!bundle || !bundle[name] || typeof THREE === "undefined") return null;
+
+    let base = _cocTexCache[name];
+    if (!base) {
+      if (typeof Image === "function") {
+        const img = new Image();
+        base = new THREE.Texture(img);
+        img.onload = () => { base.needsUpdate = true; };
+        img.src = bundle[name];
+      } else {
+        base = new THREE.TextureLoader().load(bundle[name]);
+      }
+      const isLinear = name === "coc_contact_ao";
+      if (!isLinear && THREE.SRGBColorSpace) base.colorSpace = THREE.SRGBColorSpace;
+      if (isLinear) {
+        base.wrapS = THREE.ClampToEdgeWrapping;
+        base.wrapT = THREE.ClampToEdgeWrapping;
+      } else {
+        base.wrapS = THREE.RepeatWrapping;
+        base.wrapT = THREE.RepeatWrapping;
+      }
+      _cocTexCache[name] = base;
+    }
+
+    if (repeatX === 1 && repeatY === 1) return base;
+    const cloned = base.clone();
+    cloned.wrapS = base.wrapS;
+    cloned.wrapT = base.wrapT;
+    cloned.repeat.set(repeatX, repeatY);
+    if (base.colorSpace) cloned.colorSpace = base.colorSpace;
+    cloned.needsUpdate = true;
+    _cocTexCache[cacheKey] = cloned;
+    return cloned;
+  }
+
+  function addContactAO(parentGroup, radius = 1.8, yOffset = 0.025) {
+    if (!parentGroup || typeof THREE === "undefined") return null;
+    if (!_cocAoGeo) {
+      _cocAoGeo = new THREE.PlaneGeometry(1, 1);
+    }
+    if (!_cocAoMat) {
+      const aoTex = getCocTexture("coc_contact_ao") || getShadowTexture();
+      _cocAoMat = new THREE.MeshBasicMaterial({
+        map: aoTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      });
+    }
+    const mesh = new THREE.Mesh(_cocAoGeo, _cocAoMat);
+    mesh.rotation.x = -Math.PI * 0.5;
+    mesh.position.set(0, yOffset, 0);
+    mesh.scale.set(radius * 2, radius * 2, 1);
+    parentGroup.add(mesh);
+    return mesh;
+  }
 
   function makeRadialCanvasTexture(innerRgba, midRgba, outerRgba, size = 128) {
     if (typeof document === "undefined") return null;
@@ -81,23 +149,24 @@
   }
 
   function makeMeadowTexture() {
+    const bakedGrass = getCocTexture("coc_grass", 18, 18);
+    if (bakedGrass) return bakedGrass;
     if (typeof document === "undefined") return null;
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    ctx.fillStyle = "#142636";
+    ctx.fillStyle = "#5ea834";
     ctx.fillRect(0, 0, 512, 512);
-    const patches = ["#1a3245", "#112030", "#1f3a4d", "#182d40"];
+    const patches = ["#6cb842", "#52962c", "#74c248", "#5aa233"];
     for (let i = 0; i < 160; i++) {
       ctx.fillStyle = patches[i % patches.length];
       ctx.beginPath();
       ctx.arc((i * 73) % 512, (i * 139) % 512, 14 + (i % 24), 0, Math.PI * 2);
       ctx.fill();
     }
-    // Tiny glowing twilight wildflowers & starlight moss dots
-    const flowers = ["rgba(192,132,252,0.55)", "rgba(125,211,252,0.5)", "rgba(253,224,71,0.5)"];
+    const flowers = ["rgba(255,255,255,0.75)", "rgba(253,224,71,0.75)", "rgba(244,114,182,0.65)"];
     for (let i = 0; i < 80; i++) {
       ctx.fillStyle = flowers[i % flowers.length];
       ctx.beginPath();
@@ -123,13 +192,13 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Hand-painted style Moonlit Twilight Cobblestone Floor
-    ctx.fillStyle = "#161b30";
+    // Stylized CoC Sun-Baked Warm Cream Cobblestone Courtyard
+    ctx.fillStyle = "#b5a37b";
     ctx.fillRect(0, 0, W, H);
 
     const tileW = 48;
     const tileH = 36;
-    const stoneTones = ["#1e2542", "#232b4a", "#1b213b", "#263052", "#1f2744"];
+    const stoneTones = ["#d9c9a3", "#cfbe96", "#e0d2ae", "#c7b48a", "#d4c39b"];
     for (let row = 0; row * tileH < H; row++) {
       const offset = (row % 2) * (tileW * 0.5);
       for (let col = -1; col * tileW < W + tileW; col++) {
@@ -141,12 +210,12 @@
         if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, tileW - 4, tileH - 4, 6);
         else ctx.rect(x + 2, y + 2, tileW - 4, tileH - 4);
         ctx.fill();
-        // Subtle moonlight top bevel highlight & bottom crevice shadow + stone speckle
-        ctx.fillStyle = "rgba(226, 232, 240, 0.09)";
+        // Crisp warm sun bevel highlight & warm earth mortar shadow
+        ctx.fillStyle = "rgba(255, 252, 240, 0.35)";
         ctx.fillRect(x + 5, y + 4, tileW - 10, 3);
-        ctx.fillStyle = "rgba(8, 10, 22, 0.45)";
+        ctx.fillStyle = "rgba(118, 92, 58, 0.32)";
         ctx.fillRect(x + 4, y + tileH - 6, tileW - 8, 3);
-        ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+        ctx.fillStyle = "rgba(148, 120, 82, 0.14)";
         ctx.fillRect(x + 8 + ((row * 13 + col * 7) % 18), y + 12 + ((row * 5 + col * 11) % 12), 4, 3);
         ctx.fillRect(x + 14 + ((row * 19 + col * 3) % 16), y + 18 + ((row * 7 + col * 13) % 10), 3, 3);
       }
@@ -174,31 +243,31 @@
       ctx.restore();
     }
 
-    // Main Cross Boulevards (Warm Lantern-lit Stone)
-    fillZone(-16.5, -1.5, 18.0, 2.5, "rgba(48, 56, 92, 0.72)", "rgba(247, 220, 161, 0.45)", 12);
-    fillZone(-2.5, -15.0, 2.5, 12.0, "rgba(48, 56, 92, 0.72)", "rgba(247, 220, 161, 0.45)", 12);
+    // Main Cross Boulevards (Warm Sandstone Royal Walkways)
+    fillZone(-17.2, -1.6, 18.0, 2.6, "rgba(243, 229, 195, 0.56)", "rgba(217, 146, 48, 0.65)", 12);
+    fillZone(-2.6, -15.6, 2.6, 12.0, "rgba(243, 229, 195, 0.56)", "rgba(217, 146, 48, 0.65)", 12);
 
-    // North Tech & R&D District (Bag Upgrade, Monggle Lab, Fairy Shrine)
-    fillZone(-10.5, -15.4, 10.5, -7.2, "rgba(44, 28, 86, 0.80)", "rgba(192, 132, 252, 0.68)", 20);
+    // North & NE Alchemy / Tech District (Lab, Fairy, Gold Star Mixer)
+    fillZone(-11.2, -15.6, 14.8, -5.2, "rgba(196, 181, 253, 0.28)", "rgba(139, 92, 246, 0.65)", 20);
     ctx.save();
-    ctx.translate(wx(0), wz(-11.3));
-    ctx.strokeStyle = "rgba(216, 180, 254, 0.42)";
+    ctx.translate(wx(0), wz(-10.8));
+    ctx.strokeStyle = "rgba(139, 92, 246, 0.45)";
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // West Resource Sales & Crafting Cluster (Expanded for outer perimeter storages)
-    fillZone(-16.8, -7.2, -2.8, 9.8, "rgba(32, 40, 72, 0.78)", "rgba(247, 220, 161, 0.56)", 20);
+    // West Trading & Refining Cluster (Ore & Stardust Depots + Pedestals + Workshop)
+    fillZone(-17.2, -6.2, -3.5, 10.6, "rgba(253, 230, 138, 0.24)", "rgba(217, 119, 6, 0.62)", 20);
 
     // Ornate Central Arcane Medallion around Spawn (0, 2.5)
     ctx.save();
     ctx.translate(wx(0), wz(2.5));
     ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(247, 220, 161, 0.10)"; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(247, 220, 161, 0.62)"; ctx.stroke();
+    ctx.fillStyle = "rgba(251, 191, 36, 0.16)"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(217, 119, 6, 0.72)"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(192, 132, 252, 0.5)"; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(124, 58, 237, 0.55)"; ctx.stroke();
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -234,23 +303,24 @@
       envGroup.add(soil);
     }
 
-    // South Resource Valley (Moved closer for efficient travel): SW Ore Mine & SE Stardust Grove
-    addFarmPlot(-7.2, 14.2, 11.2, 7.6, 0x253554, 0x60a5fa);
-    addFarmPlot(6.7, 14.2, 11.2, 7.6, 0x2d214a, 0xc084fc);
+    // South Resource Valley: SW Ore Mine & SE Stardust Grove (CoC Warm Earth + Stone Trim)
+    addFarmPlot(-7.2, 14.2, 11.2, 7.6, 0x8a7254, 0x60a5fa);
+    addFarmPlot(6.7, 14.2, 11.2, 7.6, 0x6b508c, 0xc084fc);
 
     // South Path
+    const cobbleTex = getCocTexture("coc_cobble", 2, 4);
     const southPath = new THREE.Mesh(
       new THREE.BoxGeometry(3.8, 0.04, 10.0),
-      new THREE.MeshLambertMaterial({ color: 0x333c5c })
+      new THREE.MeshLambertMaterial({ color: cobbleTex ? 0xffffff : 0xcbb78e, map: cobbleTex || null })
     );
     southPath.position.set(0, 0.015, 14.0);
     southPath.receiveShadow = true;
     envGroup.add(southPath);
 
-    // East Monster Siege Lane (x = 18..40)
+    // East Monster Siege Lane (x = 18..40) - CoC Warm Ochre Siege Dirt & Cobble Trim
     const eastLane = new THREE.Mesh(
       new THREE.BoxGeometry(22.0, 0.04, 9.2),
-      new THREE.MeshLambertMaterial({ color: 0x1b1e2e })
+      new THREE.MeshLambertMaterial({ color: 0x9b7b52 })
     );
     eastLane.position.set(29.0, 0.005, 0);
     eastLane.receiveShadow = true;
@@ -258,7 +328,7 @@
 
     const roadTrim = new THREE.Mesh(
       new THREE.BoxGeometry(21.0, 0.045, 3.6),
-      new THREE.MeshLambertMaterial({ color: 0x2c324a })
+      new THREE.MeshLambertMaterial({ color: 0xc9b48a })
     );
     roadTrim.position.set(29.0, 0.018, 0);
     roadTrim.receiveShadow = true;
@@ -270,16 +340,16 @@
       color: 0xffffff,
       map: compTex,
       bumpMap: compTex,
-      bumpScale: 0.028,
-      roughness: 0.68,
-      metalness: 0.14,
+      bumpScale: 0.022,
+      roughness: 0.78,
+      metalness: 0.06,
     });
     const w = TOWN_BOUNDS.maxX - TOWN_BOUNDS.minX;
     const d = TOWN_BOUNDS.maxZ - TOWN_BOUNDS.minZ;
 
     const curb = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.8, 0.24, d + 0.8),
-      new THREE.MeshLambertMaterial({ color: 0xb88a44 })
+      new THREE.MeshLambertMaterial({ color: 0xd99b43 })
     );
     curb.position.set(0, -0.15, (TOWN_BOUNDS.minZ + TOWN_BOUNDS.maxZ) * 0.5);
     curb.receiveShadow = true;
@@ -291,55 +361,81 @@
     topMesh.receiveShadow = true;
     envGroup.add(topMesh);
 
-    // Warm Golden Arcane Street Lanterns (Warm-vs-Cool Contrast!)
+    // Warm Golden Arcane Street Lanterns (Zero-PointLight Light-Pool Decals for Mobile Perf!)
     const lanternSpots = [
       [-14.5, 2.2], [-4.2, 2.2], [4.2, 2.2], [14.5, 2.2],
       [-7.5, -8.6], [7.5, -8.6],
     ];
-    const postMat = new THREE.MeshLambertMaterial({ color: 0x2a2d44 });
-    const glassMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+    const postMat = new THREE.MeshLambertMaterial({ color: 0x5c4738 });
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0xffe49c });
     const glowTex = getGlowTexture();
+    const sharedLanternSpriteMat = glowTex
+      ? new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffb84d,
+          transparent: true,
+          opacity: 0.62,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      : null;
+    const sharedPoolMat = glowTex
+      ? new THREE.MeshBasicMaterial({
+          map: glowTex,
+          color: 0xffd27d,
+          transparent: true,
+          opacity: 0.26,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      : null;
+    const sharedPoolGeo = new THREE.PlaneGeometry(4.2, 4.2);
+    const sharedPostGeo = new THREE.CylinderGeometry(0.08, 0.12, 2.6, 8);
+    const sharedLampGeo = new THREE.OctahedronGeometry(0.24, 0);
+
     for (const [lx, lz] of lanternSpots) {
       const g = new THREE.Group();
       g.position.set(lx, 0, lz);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.6, 8), postMat);
+      const post = new THREE.Mesh(sharedPostGeo, postMat);
       post.position.y = 1.3;
       g.add(post);
-      const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), glassMat);
+      const lamp = new THREE.Mesh(sharedLampGeo, glassMat);
       lamp.position.y = 2.7;
       g.add(lamp);
-      if (glowTex) {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xffb84d, transparent: true, opacity: 0.72,
-          blending: THREE.AdditiveBlending, depthWrite: false,
-        }));
+      if (sharedLanternSpriteMat) {
+        const sp = new THREE.Sprite(sharedLanternSpriteMat);
         sp.position.y = 2.7;
-        sp.scale.set(2.4, 2.4, 1);
+        sp.scale.set(2.2, 2.2, 1);
         g.add(sp);
       }
-      const pl = new THREE.PointLight(0xffb85c, 1.15, 13, 1.6);
-      pl.position.set(0, 2.8, 0);
-      g.add(pl);
+      if (sharedPoolMat) {
+        const pool = new THREE.Mesh(sharedPoolGeo, sharedPoolMat);
+        pool.rotation.x = -Math.PI * 0.5;
+        pool.position.y = 0.05;
+        g.add(pool);
+      }
       envGroup.add(g);
     }
 
-    // Floating Starlight Fireflies (Atmospheric Magic Depth)
+    // Floating Starlight Fireflies (Pooled Shared Materials, Mobile Cap 14)
     if (glowTex) {
       const ffColors = [0xfef08a, 0xd8b4fe, 0x7dd3fc];
-      for (let i = 0; i < 40; i++) {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex,
-          color: ffColors[i % ffColors.length],
-          transparent: true,
-          opacity: 0.75,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }));
+      const ffMats = ffColors.map((col) => new THREE.SpriteMaterial({
+        map: glowTex,
+        color: col,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      const ffCount = IS_MOBILE ? 14 : 28;
+      for (let i = 0; i < ffCount; i++) {
+        const sp = new THREE.Sprite(ffMats[i % ffMats.length]);
         const bx = (Math.random() - 0.5) * 34;
         const bz = -14 + Math.random() * 34;
         const by = 0.8 + Math.random() * 2.6;
         sp.position.set(bx, by, bz);
-        sp.scale.setScalar(0.32 + Math.random() * 0.28);
+        sp.scale.setScalar(0.32 + Math.random() * 0.25);
         envGroup.add(sp);
         fireflies.push({ sp, bx, by, bz, phase: Math.random() * 6.28, spd: 0.8 + Math.random() * 1.1 });
       }
@@ -535,9 +631,9 @@
     const height = container ? container.clientHeight || 844 : 844;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1020);
+    scene.background = new THREE.Color(0x5aa9e6);
     if (typeof THREE.FogExp2 === "function") {
-      scene.fog = new THREE.FogExp2(0x0c1020, 0.0085);
+      scene.fog = new THREE.FogExp2(0x7ec8e3, 0.0045);
     }
 
     const initAspect = width / Math.max(1, height);
@@ -548,14 +644,15 @@
 
     if (typeof THREE.WebGLRenderer === "function" && container) {
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: "high-performance" });
       } catch (err) {
         console.warn("WebGLRenderer init failed:", err);
         renderer = null;
       }
     }
     if (renderer && container) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const prCap = IS_MOBILE ? 1.35 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prCap));
       renderer.setSize(width, height);
       if (renderer.shadowMap) {
         renderer.shadowMap.enabled = true;
@@ -564,14 +661,14 @@
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
       }
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.08;
       if (THREE.SRGBColorSpace !== undefined && renderer.outputColorSpace !== undefined) {
         renderer.outputColorSpace = THREE.SRGBColorSpace;
       }
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
 
-      if (THREE.RoomEnvironment && THREE.PMREMGenerator) {
+      if (!IS_MOBILE && THREE.RoomEnvironment && THREE.PMREMGenerator) {
         try {
           const pmrem = new THREE.PMREMGenerator(renderer);
           scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
@@ -580,27 +677,28 @@
       }
     }
 
-    // Luxury Arcane Atelier Lighting: Cool Lavender/Indigo Fill + Warm Champagne Key
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e1b4b, 0.65);
+    // Clash of Clans Stylized Bright Sunlit Fantasy Lighting
+    const hemi = new THREE.HemisphereLight(0xeef8ff, 0x6b8e3d, 0.92);
     scene.add(hemi);
 
-    dirLight = new THREE.DirectionalLight(0xffe7ba, 1.05);
+    dirLight = new THREE.DirectionalLight(0xfff4d6, 1.25);
     dirLight.position.set(-14, 34, 18);
     dirLight.castShadow = true;
     if (dirLight.shadow) {
-      dirLight.shadow.mapSize.set(2048, 2048);
+      const shadowRes = IS_MOBILE ? 1024 : 2048;
+      dirLight.shadow.mapSize.set(shadowRes, shadowRes);
       dirLight.shadow.camera.left = -SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.right = SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.top = SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.bottom = -SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.near = 4;
-      dirLight.shadow.camera.far = 100;
-      dirLight.shadow.bias = -0.0003;
+      dirLight.shadow.camera.far = 105;
+      dirLight.shadow.bias = -0.0004;
     }
     scene.add(dirLight);
     if (dirLight.target) scene.add(dirLight.target);
 
-    const rimLight = new THREE.DirectionalLight(0x818cf8, 0.48);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
     rimLight.position.set(16, 22, -20);
     rimLight.castShadow = false;
     scene.add(rimLight);
@@ -626,9 +724,10 @@
     if (renderer && typeof window.ArcaneBloomComposer === "function") {
       try {
         bloomComposer = new window.ArcaneBloomComposer(renderer, scene, camera, {
-          threshold: 0.74,
-          strength: 0.58,
-          radius: 0.55,
+          threshold: 0.84,
+          strength: 0.44,
+          radius: 0.45,
+          isMobile: IS_MOBILE,
         });
       } catch (e) {
         bloomComposer = null;
@@ -707,7 +806,7 @@
       if (dirLight.target) dirLight.target.position.set(camTarget.x, 0, camTarget.z);
     }
 
-    // Animate ambient starlight fireflies
+    // Animate ambient starlight fireflies (shared materials per color, only position animated on mobile)
     ambientTime += step;
     for (const f of fireflies) {
       const t = ambientTime * f.spd + f.phase;
@@ -716,7 +815,8 @@
         f.by + Math.sin(t * 1.3) * 0.45,
         f.bz + Math.cos(t * 0.6) * 0.9
       );
-      f.sp.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(t * 1.6));
+      const pulse = 0.25 + 0.16 * Math.sin(t * 1.6);
+      f.sp.scale.setScalar(pulse);
     }
   }
 
@@ -755,6 +855,9 @@
     populateGlbScenery,
     getShadowTexture,
     getGlowTexture,
+    getCocTexture,
+    addContactAO,
+    IS_MOBILE,
     TOWN_BOUNDS,
     get scene() { return scene; },
     get camera() { return camera; },
