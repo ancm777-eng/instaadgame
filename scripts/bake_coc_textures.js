@@ -363,14 +363,14 @@ function bakeCocGrassChecker() {
       const patch = fbmPeriodic(u, v, 4, 3, 7);
       const seam = smoothstep(0.035, 0.0, Math.min(lx, 1 - lx, ly, 1 - ly));
 
-      // Low-glare eye-friendly CoC sage-olive checker tones
-      let r = isAlt ? lerp(76, 88, patch) : lerp(84, 96, patch);
-      let g = isAlt ? lerp(103, 118, patch) : lerp(112, 128, patch);
-      let b = isAlt ? lerp(68, 78, patch) : lerp(74, 86, patch);
+      // Rich Lush Emerald-Meadow CoC Checker Grass ("초록초록" Alchemist Village, zero white glare)
+      let r = isAlt ? lerp(44, 60, patch) : lerp(56, 74, patch);
+      let g = isAlt ? lerp(108, 134, patch) : lerp(124, 152, patch);
+      let b = isAlt ? lerp(34, 48, patch) : lerp(40, 56, patch);
 
-      r += (diag - 0.5) * 16 - seam * 8;
-      g += (diag - 0.5) * 18 - seam * 10;
-      b += (diag - 0.5) * 10 - seam * 6;
+      r += (diag - 0.5) * 14 - seam * 10;
+      g += (diag - 0.5) * 20 - seam * 14;
+      b += (diag - 0.5) * 8 - seam * 7;
 
       for (const [fx, fy, fc] of wildflowers) {
         let dx = Math.abs(u - fx);
@@ -422,15 +422,16 @@ function bakeCocStoneAlbedo() {
       const crack = smoothstep(0.76, 0.86, fbmPeriodic(u * 1.5, v * 1.5, 12, 2, 137));
       const h = hashPeriodic(st.cellX, st.row, 16, 83);
 
-      // Warm gray-sandstone low-glare tones (#7c776e ~ #8e887d)
-      const baseR = lerp(120, 142, h) + (grain - 0.5) * 16 - crack * 14;
-      const baseG = lerp(115, 136, h) + (grain - 0.5) * 15 - crack * 13;
-      const baseB = lerp(106, 125, h) + (grain - 0.5) * 14 - crack * 11;
+      // Warm mossy alchemist-village stone tones (non-glaring, blends with lush green)
+      const baseR = lerp(102, 122, h) + (grain - 0.5) * 15 - crack * 14;
+      const baseG = lerp(100, 118, h) + (grain - 0.5) * 14 - crack * 12;
+      const baseB = lerp(90, 106, h) + (grain - 0.5) * 13 - crack * 11;
 
-      const bevel = clamp((-st.lx * 0.35 - st.ly * 0.65) * 26, -22, 22) * st.mask;
-      const r = lerp(66, baseR + bevel, st.mask);
-      const g = lerp(62, baseG + bevel, st.mask);
-      const b = lerp(56, baseB + bevel * 0.85, st.mask);
+      const moss = smoothstep(0.55, 0.82, fbmPeriodic(u, v, 6, 3, 193));
+      const bevel = clamp((-st.lx * 0.35 - st.ly * 0.65) * 24, -20, 20) * st.mask;
+      const r = lerp(lerp(52, 46, moss), baseR + bevel, st.mask);
+      const g = lerp(lerp(54, 84, moss), baseG + bevel, st.mask);
+      const b = lerp(lerp(48, 42, moss), baseB + bevel * 0.85, st.mask);
       setPixel(rgba, idx, r, g, b, 255);
     }
   }

@@ -634,34 +634,64 @@
     const visualRoot = new THREE.Group();
     root.add(visualRoot);
 
-    // Wide sturdy 3x3 Cash Collection Platform Base (에메랄드 골드 수금대)
-    const baseMat = chibi().makeToonMat(0x1f5e3b);
-    const rimMat = chibi().makeToonMat(0x2ecc71, { emissive: 0x16a34a, emissiveIntensity: 0.35 });
-    const goldMat = chibi().makeToonMat(0xf7cb4d, { emissive: 0xd97706, emissiveIntensity: 0.2 });
-    chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(2.55, 0.24, 2.25), baseMat, {
-      pos: [0, 0.12, 0],
+    // Stepped Sturdy 3x3 Cash Collection Platform Base (CoC 보물 수금대)
+    const stoneAlb = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_stone_albedo", 1, 1) : null;
+    const goldTex = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_brushed_gold", 1, 1) : null;
+    const baseMat = new THREE.MeshStandardMaterial({
+      color: stoneAlb ? 0x8ea894 : 0x264d36,
+      map: stoneAlb || null,
+      roughness: 0.78,
+      metalness: 0.08,
+    });
+    const rimMat = chibi().makeToonMat(0x2ecc71, { emissive: 0x16a34a, emissiveIntensity: 0.30 });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: goldTex ? 0xffffff : 0xf7cb4d,
+      map: goldTex || null,
+      roughness: 0.28,
+      metalness: 0.84,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.16,
+    });
+    const gemCapMat = chibi().makeToonMat(0x4ade80, { emissive: 0x22c55e, emissiveIntensity: 0.55 });
+
+    // Lower stepped stone foundation + upper deck
+    chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(2.72, 0.14, 2.42), baseMat, {
+      pos: [0, 0.07, 0],
       castShadow: true,
       receiveShadow: true,
-      outlineScale: 1.03,
+      outlineScale: 1.02,
     });
-    const innerPad = new THREE.Mesh(
-      new THREE.BoxGeometry(2.24, 0.05, 1.94),
-      rimMat
-    );
-    innerPad.position.set(0, 0.245, 0);
+    chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(2.48, 0.16, 2.18), baseMat, {
+      pos: [0, 0.20, 0],
+      castShadow: true,
+      receiveShadow: true,
+      outlineScale: 1.02,
+    });
+    const innerPad = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.05, 1.88), rimMat);
+    innerPad.position.set(0, 0.285, 0);
     visualRoot.add(innerPad);
-    chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(2.38, 0.06, 0.16), goldMat, {
-      pos: [0, 0.26, 1.04],
-      castShadow: false,
-      outline: false,
-    });
+    // Brushed-gold perimeter trim bars
+    for (const [bx, bz, bw, bd] of [
+      [0, 1.02, 2.38, 0.12],
+      [0, -1.02, 2.38, 0.12],
+      [-1.16, 0, 0.12, 2.12],
+      [1.16, 0, 0.12, 2.12],
+    ]) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.07, bd), goldMat);
+      trim.position.set(bx, 0.295, bz);
+      visualRoot.add(trim);
+    }
 
-    // 4 Corner Golden Coin Pillars to distinguish Cash Collection Tiles at a glance
-    const pillarGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.40, 10);
-    const capCoinGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.06, 12);
+    // 4 Corner Ornate Golden Coin Pillars with Emerald Finial Gems
+    const pillarGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.44, 10);
+    const capCoinGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.07, 12);
+    const gemFinialGeo = new THREE.OctahedronGeometry(0.09, 0);
     for (const [px, pz] of [[-1.08, -0.92], [1.08, -0.92], [-1.08, 0.92], [1.08, 0.92]]) {
-      chibi().addOutlinedMesh(visualRoot, pillarGeo, baseMat, { pos: [px, 0.36, pz], outlineScale: 1.06 });
-      chibi().addOutlinedMesh(visualRoot, capCoinGeo, goldMat, { pos: [px, 0.59, pz], outlineScale: 1.08 });
+      chibi().addOutlinedMesh(visualRoot, pillarGeo, baseMat, { pos: [px, 0.39, pz], outlineScale: 1.05 });
+      chibi().addOutlinedMesh(visualRoot, capCoinGeo, goldMat, { pos: [px, 0.63, pz], outlineScale: 1.06 });
+      const gf = new THREE.Mesh(gemFinialGeo, gemCapMat);
+      gf.position.set(px, 0.74, pz);
+      visualRoot.add(gf);
     }
 
     // Pulsing Emerald Floor Ring around Cash Pedestal
@@ -760,20 +790,86 @@
 
     const V10_NODES = {
       ore: { ring: 0x3b82f6, build: () => {
-        const rockMat = chibi().makeToonMat(0x475569);
-        const veinMat = chibi().makeToonMat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.48 });
-        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.68, 0), rockMat, { pos: [0, 0.44, 0], scale: [1.18, 0.85, 1.12] });
-        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.42, 0), rockMat, { pos: [-0.34, 0.34, 0.24], rot: [0.4, 0.8, 0.2] });
-        chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(0.28, 0.34, 0.22), veinMat, { pos: [0.16, 0.72, 0.14], rot: [0.2, 0.5, -0.3] });
-        chibi().addOutlinedMesh(visualRoot, new THREE.BoxGeometry(0.20, 0.28, 0.18), veinMat, { pos: [-0.24, 0.58, -0.18], rot: [-0.3, 0.2, 0.4] });
+        const rockDark = chibi().makeToonMat(0x3a4458);
+        const rockMid = chibi().makeToonMat(0x526078);
+        const mossMat = chibi().makeToonMat(0x3a823c);
+        const veinMain = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.46,
+          roughness: 0.18,
+          metalness: 0.65,
+        });
+        const veinBright = new THREE.MeshStandardMaterial({
+          color: 0x93c5fd,
+          emissive: 0x3b82f6,
+          emissiveIntensity: 0.58,
+          roughness: 0.14,
+          metalness: 0.72,
+        });
+        // Rugged layered basalt boulder cluster
+        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.72, 0), rockDark, { pos: [0, 0.36, 0], scale: [1.22, 0.72, 1.15] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.46, 0), rockMid, { pos: [-0.40, 0.28, 0.28], rot: [0.4, 0.8, 0.2], scale: [1.08, 0.78, 1.0] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.36, 0), rockMid, { pos: [0.42, 0.24, -0.22], rot: [-0.3, 0.5, 0.4], scale: [1.0, 0.7, 1.1] });
+        // Mossy base tuft
+        const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), mossMat);
+        moss.position.set(0.36, 0.14, 0.38);
+        moss.scale.set(1.2, 0.55, 1.1);
+        visualRoot.add(moss);
+        // 5 angled faceted cobalt/cyan metallic crystal shards
+        const shards = [
+          [0.02, 0.88, 0.02, 0.26, 0.78, 0.08, 0.2, -0.06, veinBright],
+          [-0.26, 0.68, 0.18, 0.18, 0.56, 0.28, 0.5, 0.32, veinMain],
+          [0.28, 0.66, 0.16, 0.19, 0.58, 0.22, -0.4, -0.34, veinMain],
+          [-0.14, 0.62, -0.26, 0.16, 0.50, -0.32, 0.3, 0.18, veinMain],
+          [0.22, 0.54, -0.24, 0.15, 0.44, -0.26, -0.2, -0.38, veinBright],
+        ];
+        shards.forEach(([sx, sy, sz, rad, ht, rx, ry, rz, m]) => {
+          chibi().addOutlinedMesh(visualRoot, new THREE.ConeGeometry(rad, ht, 6), m, {
+            pos: [sx, sy, sz],
+            rot: [rx, ry, rz],
+            outlineScale: 1.05,
+          });
+        });
       }},
       stardust: { ring: 0xd8b4fe, build: () => {
-        chibi().addOutlinedMesh(visualRoot, new THREE.CylinderGeometry(0.64, 0.72, 0.14, 10), chibi().makeToonMat(0x2e1f47), { pos: [0, 0.1, 0] });
-        const starMat1 = chibi().makeToonMat(0xd8b4fe, { emissive: 0xa855f7, emissiveIntensity: 0.55 });
-        const starMat2 = chibi().makeToonMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 0.48 });
-        chibi().addOutlinedMesh(visualRoot, new THREE.OctahedronGeometry(0.42, 0), starMat1, { pos: [0, 0.72, 0], scale: [0.85, 1.45, 0.85] });
-        chibi().addOutlinedMesh(visualRoot, new THREE.OctahedronGeometry(0.24, 0), starMat2, { pos: [-0.32, 0.48, 0.2], rot: [0.2, 0.4, 0.3] });
-        chibi().addOutlinedMesh(visualRoot, new THREE.OctahedronGeometry(0.22, 0), starMat2, { pos: [0.3, 0.45, -0.18], rot: [-0.2, 0.1, -0.3] });
+        const plinthMat = chibi().makeToonMat(0x3a2d54);
+        const mossRingMat = chibi().makeToonMat(0x3b8644);
+        const goldRimMat = new THREE.MeshStandardMaterial({ color: 0xf4c85b, roughness: 0.28, metalness: 0.82 });
+        const starMat1 = new THREE.MeshStandardMaterial({
+          color: 0xd8b4fe,
+          emissive: 0x9333ea,
+          emissiveIntensity: 0.52,
+          roughness: 0.16,
+          metalness: 0.45,
+        });
+        const starMat2 = new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xfacc15,
+          emissiveIntensity: 0.50,
+          roughness: 0.18,
+          metalness: 0.55,
+        });
+        // Carved runic stone base + golden collar + moss rim
+        chibi().addOutlinedMesh(visualRoot, new THREE.CylinderGeometry(0.68, 0.78, 0.18, 8), plinthMat, { pos: [0, 0.09, 0] });
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.045, 6, 16), goldRimMat);
+        rim.rotation.x = Math.PI * 0.5;
+        rim.position.y = 0.19;
+        visualRoot.add(rim);
+        const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mossRingMat);
+        moss.position.set(-0.48, 0.14, 0.34);
+        moss.scale.set(1.2, 0.55, 1.0);
+        visualRoot.add(moss);
+        // Central faceted amethyst spire + 4 satellite golden/violet crystal prisms
+        chibi().addOutlinedMesh(visualRoot, new THREE.OctahedronGeometry(0.42, 0), starMat1, { pos: [0, 0.84, 0], scale: [0.82, 1.65, 0.82] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.ConeGeometry(0.18, 0.56, 6), starMat2, { pos: [-0.34, 0.50, 0.22], rot: [0.22, 0.4, 0.36] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.ConeGeometry(0.17, 0.52, 6), starMat2, { pos: [0.34, 0.48, -0.18], rot: [-0.22, 0.1, -0.34] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.ConeGeometry(0.15, 0.46, 6), starMat1, { pos: [0.24, 0.44, 0.30], rot: [0.32, -0.2, -0.28] });
+        chibi().addOutlinedMesh(visualRoot, new THREE.ConeGeometry(0.15, 0.44, 6), starMat1, { pos: [-0.24, 0.44, -0.28], rot: [-0.30, 0.2, 0.28] });
+        // Floating top starlight shard
+        const floatGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), starMat2);
+        floatGem.position.set(0, 1.56, 0);
+        visualRoot.add(floatGem);
       }},
       fire_mana_stone: { ring: 0xff6b35, build: () => {
         chibi().addOutlinedMesh(visualRoot, new THREE.DodecahedronGeometry(0.62, 0), chibi().makeToonMat(0x3f2e3e), { pos: [0, 0.42, 0], scale: [1.15, 0.78, 1.1] });
@@ -1007,20 +1103,38 @@
     matMesh.position.y = 0.026;
     root.add(matMesh);
 
-    // 3D Slatted Wooden Pallet resting inside the bordered zone
+    // 3D Slatted Wooden Pallet with PBR Oak Planks, Iron Brackets & Corner Bollards
     const palletGroup = new THREE.Group();
-    const pw = w * 0.72;
-    const pd = d * 0.68;
-    const matRunner = chibi().makeToonMat(0x7c4f2b);
-    const matSlat = chibi().makeToonMat(0xc48b52);
+    const pw = w * 0.74;
+    const pd = d * 0.70;
+    const woodPlk = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_wood_plank", 1, 1) : null;
+    const woodBmp = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_wood_bump", 1, 1) : null;
+    const matRunner = new THREE.MeshStandardMaterial({
+      color: woodPlk ? 0xa37b58 : 0x7c4f2b,
+      map: woodPlk || null,
+      bumpMap: woodBmp || null,
+      bumpScale: 0.025,
+      roughness: 0.78,
+      metalness: 0.04,
+    });
+    const matSlat = new THREE.MeshStandardMaterial({
+      color: woodPlk ? 0xe3c49d : 0xc48b52,
+      map: woodPlk || null,
+      bumpMap: woodBmp || null,
+      bumpScale: 0.025,
+      roughness: 0.72,
+      metalness: 0.04,
+    });
+    const matBracket = new THREE.MeshStandardMaterial({ color: 0x353c4a, roughness: 0.42, metalness: 0.76 });
+    const matRopeCollar = new THREE.MeshLambertMaterial({ color: 0xc9a36a });
 
     // 3 bottom support runners along Z
     [-pw * 0.38, 0, pw * 0.38].forEach((rx) => {
-      chibi().addOutlinedMesh(palletGroup, new THREE.BoxGeometry(0.18, 0.09, pd), matRunner, {
+      chibi().addOutlinedMesh(palletGroup, new THREE.BoxGeometry(0.18, 0.10, pd), matRunner, {
         pos: [rx, 0.065, 0],
         castShadow: true,
         receiveShadow: true,
-        outlineScale: 1.04,
+        outlineScale: 1.03,
       });
     });
 
@@ -1029,12 +1143,30 @@
     const slatD = (pd * 0.78) / slatCount;
     for (let i = 0; i < slatCount; i++) {
       const sz = -pd * 0.42 + (i / (slatCount - 1)) * (pd * 0.84);
-      chibi().addOutlinedMesh(palletGroup, new THREE.BoxGeometry(pw, 0.055, slatD), matSlat, {
-        pos: [0, 0.135, sz],
+      chibi().addOutlinedMesh(palletGroup, new THREE.BoxGeometry(pw, 0.06, slatD), matSlat, {
+        pos: [0, 0.14, sz],
         castShadow: true,
         receiveShadow: true,
-        outlineScale: 1.03,
+        outlineScale: 1.02,
       });
+    }
+
+    // 4 Corner miniature bollards with iron caps & rope collars
+    const bollardGeo = new THREE.CylinderGeometry(0.07, 0.085, 0.34, 7);
+    const ropeGeo = new THREE.TorusGeometry(0.082, 0.022, 5, 10);
+    const capGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.04, 7);
+    for (const [bx, bz] of [[-pw * 0.46, -pd * 0.46], [pw * 0.46, -pd * 0.46], [-pw * 0.46, pd * 0.46], [pw * 0.46, pd * 0.46]]) {
+      const post = new THREE.Mesh(bollardGeo, matRunner);
+      post.position.set(bx, 0.18, bz);
+      post.castShadow = true;
+      palletGroup.add(post);
+      const rp = new THREE.Mesh(ropeGeo, matRopeCollar);
+      rp.rotation.x = Math.PI * 0.5;
+      rp.position.set(bx, 0.24, bz);
+      palletGroup.add(rp);
+      const cp = new THREE.Mesh(capGeo, matBracket);
+      cp.position.set(bx, 0.36, bz);
+      palletGroup.add(cp);
     }
     root.add(palletGroup);
 
@@ -1482,18 +1614,59 @@
       window.Engine.addContactAO(root, 1.45, 0.024);
     }
 
-    const tile = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 0.14, 2.1),
-      new THREE.MeshLambertMaterial({ color: 0x3b3556 })
-    );
-    tile.position.y = 0.07;
+    // Octagonal Carved Runic Stone Altar + Brushed Gold Rim + 4 Mini Crystal Pylons
+    const stoneAlb = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_stone_albedo", 1, 1) : null;
+    const goldTex = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_brushed_gold", 1, 1) : null;
+    const altarMat = new THREE.MeshStandardMaterial({
+      color: stoneAlb ? 0x9992ab : 0x3b3556,
+      map: stoneAlb || null,
+      roughness: 0.78,
+      metalness: 0.10,
+    });
+    const brassRimMat = new THREE.MeshStandardMaterial({
+      color: goldTex ? 0xffffff : 0xdba33a,
+      map: goldTex || null,
+      roughness: 0.28,
+      metalness: 0.84,
+    });
+    const pylonCrystalMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(accentHex),
+      emissive: new THREE.Color(accentHex),
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      metalness: 0.4,
+    });
+    const tile = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.28, 0.16, 8), altarMat);
+    tile.position.y = 0.08;
     tile.receiveShadow = true;
+    tile.castShadow = true;
     root.add(tile);
 
-    const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex), side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.94, 24), ringMat);
+    const goldRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.048, 6, 8), brassRimMat);
+    goldRing.rotation.x = Math.PI * 0.5;
+    goldRing.rotation.z = Math.PI / 8;
+    goldRing.position.y = 0.165;
+    root.add(goldRing);
+
+    const pylonPostGeo = new THREE.CylinderGeometry(0.07, 0.10, 0.34, 6);
+    const pylonTipGeo = new THREE.OctahedronGeometry(0.11, 0);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      const px = Math.cos(ang) * 0.98;
+      const pz = Math.sin(ang) * 0.98;
+      const pp = new THREE.Mesh(pylonPostGeo, altarMat);
+      pp.position.set(px, 0.28, pz);
+      pp.castShadow = true;
+      root.add(pp);
+      const pt = new THREE.Mesh(pylonTipGeo, pylonCrystalMat);
+      pt.position.set(px, 0.52, pz);
+      root.add(pt);
+    }
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex), side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 24), ringMat);
     ring.rotation.x = -Math.PI * 0.5;
-    ring.position.y = 0.15;
+    ring.position.y = 0.168;
     root.add(ring);
 
     const orb = new THREE.Group();
@@ -1583,37 +1756,59 @@
     root.position.set(x, 0, z);
 
     const accentColor = new THREE.Color(accentHex);
-    const stoneMat = chibi().makeToonMat(0x28324d);
-    const woodMat = chibi().makeToonMat(0x8c5832);
-    const darkWoodMat = chibi().makeToonMat(0x5c361c);
+    const woodPlk = typeof window !== "undefined" && window.Engine && window.Engine.getCocTexture ? window.Engine.getCocTexture("coc_wood_plank", 1, 1) : null;
+    const stoneMat = chibi().makeToonMat(0x4b5263);
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: woodPlk ? 0xd9b388 : 0x8c5832,
+      map: woodPlk || null,
+      roughness: 0.74,
+      metalness: 0.05,
+    });
+    const darkWoodMat = chibi().makeToonMat(0x52301a);
+    const roofMat = chibi().makeToonMat(0x3a6b48);
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2f3645, roughness: 0.40, metalness: 0.76 });
     const accentMat = chibi().makeToonMat(accentColor, { emissive: accentColor, emissiveIntensity: 0.45 });
 
-    // Stone plinth base
-    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(0.92, 0.18, 0.92), stoneMat, {
-      pos: [0, 0.09, 0],
+    // Stepped stone plinth base
+    chibi().addOutlinedMesh(root, new THREE.CylinderGeometry(0.46, 0.56, 0.22, 8), stoneMat, {
+      pos: [0, 0.11, 0],
       castShadow: true,
       receiveShadow: true,
-      outlineScale: 1.04,
+      outlineScale: 1.03,
     });
-    // Vertical timber post
-    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(0.22, 1.85, 0.22), woodMat, {
-      pos: [0, 1.02, 0],
+    // Vertical timber post + iron collar
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(0.22, 1.95, 0.22), woodMat, {
+      pos: [0, 1.12, 0],
       castShadow: true,
-      outlineScale: 1.04,
+      outlineScale: 1.03,
     });
-    // Horizontal wooden signboard panel + glowing accent frame
-    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.42, 0.58, 0.14), darkWoodMat, {
-      pos: [0, 1.48, 0.06],
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.28), ironMat);
+    collar.position.set(0, 0.34, 0);
+    root.add(collar);
+    // Horizontal carved wooden signboard panel + glowing accent frame
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.52, 0.62, 0.16), darkWoodMat, {
+      pos: [0, 1.48, 0.08],
       castShadow: true,
-      outlineScale: 1.04,
+      outlineScale: 1.03,
     });
-    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.26, 0.44, 0.17), accentMat, {
-      pos: [0, 1.48, 0.07],
+    chibi().addOutlinedMesh(root, new THREE.BoxGeometry(1.32, 0.44, 0.19), accentMat, {
+      pos: [0, 1.48, 0.09],
       outline: false,
     });
+    // Gabled mini shingled alchemist roof over the signboard
+    const roofL = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.09, 0.46), roofMat);
+    roofL.position.set(0, 1.95, -0.10);
+    roofL.rotation.x = -0.45;
+    roofL.castShadow = true;
+    root.add(roofL);
+    const roofR = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.09, 0.46), roofMat);
+    roofR.position.set(0, 1.95, 0.22);
+    roofR.rotation.x = 0.45;
+    roofR.castShadow = true;
+    root.add(roofR);
     // Glowing top emblem
     chibi().addOutlinedMesh(root, new THREE.OctahedronGeometry(0.18, 0), accentMat, {
-      pos: [0, 2.08, 0],
+      pos: [0, 2.26, 0.06],
       outlineScale: 1.06,
     });
 

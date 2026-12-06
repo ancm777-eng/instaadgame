@@ -6,10 +6,10 @@
 (function () {
   "use strict";
 
-  const CAM_FOV = 30;
-  const CAM_OFFSET = new THREE.Vector3(-4.5, 29.5, 26.5);
+  const CAM_FOV = 44;
+  const CAM_OFFSET = new THREE.Vector3(0, 20.5, 19.2);
   const CAM_LOOK_AHEAD = 1.2;
-  const SHADOW_FRUSTUM_HALF = 20;
+  const SHADOW_FRUSTUM_HALF = 23;
   const IS_MOBILE =
     typeof navigator !== "undefined" &&
     (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "") ||
@@ -235,90 +235,86 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Eye-Friendly Warm Gray-Slate Alchemy Stone Courtyard (Running Bond Tiles)
-    ctx.fillStyle = "#5a564f";
-    ctx.fillRect(0, 0, W, H);
-
-    const tileW = 48;
-    const tileH = 36;
-    const stoneTones = ["#7a766d", "#847f75", "#716d65", "#7e7a71", "#757168"];
-    for (let row = 0; row * tileH < H; row++) {
-      const offset = (row % 2) * (tileW * 0.5);
-      for (let col = -1; col * tileW < W + tileW; col++) {
-        const x = col * tileW + offset;
-        const y = row * tileH;
-        const hash = Math.abs((row * 31 + col * 17) % stoneTones.length);
-        ctx.fillStyle = stoneTones[hash];
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, tileW - 4, tileH - 4, 6);
-        else ctx.rect(x + 2, y + 2, tileW - 4, tileH - 4);
-        ctx.fill();
-        // Gentle bevel highlight & soft mortar shadow (zero glare)
-        ctx.fillStyle = "rgba(255, 250, 240, 0.14)";
-        ctx.fillRect(x + 5, y + 4, tileW - 10, 3);
-        ctx.fillStyle = "rgba(45, 42, 36, 0.28)";
-        ctx.fillRect(x + 4, y + tileH - 6, tileW - 8, 3);
-        ctx.fillStyle = "rgba(60, 56, 48, 0.14)";
-        ctx.fillRect(x + 8 + ((row * 13 + col * 7) % 18), y + 12 + ((row * 5 + col * 11) % 12), 4, 3);
-        ctx.fillRect(x + 14 + ((row * 19 + col * 3) % 16), y + 18 + ((row * 7 + col * 13) % 10), 3, 3);
-      }
-    }
+    // Transparent Lush Alchemist Village Path & Plaza Overlay (lets lush green checker grass shine through 75%+ of the village!)
+    ctx.clearRect(0, 0, W, H);
 
     const wx = (x) => ((x - TOWN_BOUNDS.minX) / (TOWN_BOUNDS.maxX - TOWN_BOUNDS.minX)) * W;
     const wz = (z) => ((z - TOWN_BOUNDS.minZ) / (TOWN_BOUNDS.maxZ - TOWN_BOUNDS.minZ)) * H;
 
-    function fillZone(x0, z0, x1, z1, fill, border, radius = 16) {
+    function drawCobbleStrip(x0, z0, x1, z1) {
       const px = wx(x0);
       const py = wz(z0);
       const pw = wx(x1) - px;
       const ph = wz(z1) - py;
       ctx.save();
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, radius);
+      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 22);
       else ctx.rect(px, py, pw, ph);
-      ctx.fillStyle = fill;
+      ctx.fillStyle = "rgba(92, 78, 58, 0.72)";
       ctx.fill();
-      if (border) {
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = border;
-        ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(56, 86, 46, 0.65)";
+      ctx.stroke();
+      ctx.clip();
+
+      const stoneW = 28;
+      const stoneH = 22;
+      const tones = ["#8b795e", "#7d6d55", "#948266", "#74654f", "#84745b"];
+      const startRow = Math.floor(py / stoneH) - 1;
+      const endRow = Math.ceil((py + ph) / stoneH) + 1;
+      const startCol = Math.floor(px / stoneW) - 1;
+      const endCol = Math.ceil((px + pw) / stoneW) + 1;
+      for (let r = startRow; r <= endRow; r++) {
+        const shift = (r % 2) * (stoneW * 0.5);
+        for (let c = startCol; c <= endCol; c++) {
+          const sx = c * stoneW + shift;
+          const sy = r * stoneH;
+          const hash = Math.abs((r * 29 + c * 17) % tones.length);
+          ctx.fillStyle = tones[hash];
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(sx + 2, sy + 2, stoneW - 4, stoneH - 4, 6);
+          else ctx.rect(sx + 2, sy + 2, stoneW - 4, stoneH - 4);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 242, 210, 0.14)";
+          ctx.fillRect(sx + 5, sy + 4, stoneW - 10, 2);
+          ctx.fillStyle = "rgba(38, 32, 24, 0.25)";
+          ctx.fillRect(sx + 5, sy + stoneH - 5, stoneW - 10, 2);
+        }
       }
       ctx.restore();
     }
 
-    // Main Cross Boulevards (Subdued Warm Sandstone Walkways)
-    fillZone(-17.2, -1.6, 18.0, 2.6, "rgba(168, 149, 120, 0.52)", "rgba(180, 142, 86, 0.55)", 12);
-    fillZone(-2.6, -15.6, 2.6, 12.0, "rgba(168, 149, 120, 0.52)", "rgba(180, 142, 86, 0.55)", 12);
+    // Cozy Mossy Cobblestone Cross-Walkways (keeps surrounding village lush green!)
+    drawCobbleStrip(-16.8, -1.1, 17.6, 2.2);
+    drawCobbleStrip(-2.1, -14.8, 2.1, 11.8);
 
-    // North & NE Alchemy / Tech District (Soft Lavender Mist)
-    fillZone(-11.2, -15.6, 14.8, -5.2, "rgba(145, 132, 178, 0.24)", "rgba(145, 132, 178, 0.52)", 20);
+    // Subtle North Alchemy Magic Circle Trim on Grass (no opaque slab!)
     ctx.save();
     ctx.translate(wx(0), wz(-10.8));
-    ctx.strokeStyle = "rgba(176, 162, 212, 0.36)";
+    ctx.fillStyle = "rgba(62, 52, 92, 0.22)";
+    ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(186, 162, 232, 0.45)";
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // West Trading & Refining Cluster (Warm Amber Mist)
-    fillZone(-17.2, -6.2, -3.5, 10.6, "rgba(176, 148, 104, 0.22)", "rgba(180, 142, 86, 0.50)", 20);
-
-    // Central Alchemy Medallion around Spawn (0, 2.5)
+    // Central Mossy Alchemy Medallion Plaza around Spawn (0, 2.5)
     ctx.save();
     ctx.translate(wx(0), wz(2.5));
-    ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(180, 142, 86, 0.14)"; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(180, 142, 86, 0.58)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2);
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(145, 132, 178, 0.45)"; ctx.stroke();
-    // Subtle 8-point alchemy compass star
-    ctx.strokeStyle = "rgba(210, 185, 140, 0.30)";
-    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(116, 102, 82, 0.86)"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(186, 150, 86, 0.72)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(86, 78, 66, 0.78)"; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(168, 146, 212, 0.58)"; ctx.stroke();
+    ctx.strokeStyle = "rgba(222, 194, 134, 0.42)";
+    ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 4;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * -32, Math.sin(a) * -32);
-      ctx.lineTo(Math.cos(a) * 32, Math.sin(a) * 32);
+      ctx.moveTo(Math.cos(a) * -36, Math.sin(a) * -36);
+      ctx.lineTo(Math.cos(a) * 36, Math.sin(a) * 36);
       ctx.stroke();
     }
     ctx.restore();
@@ -387,40 +383,33 @@
     roadTrim.receiveShadow = true;
     envGroup.add(roadTrim);
 
-    // Compound Deck (curb strictly below topMesh to prevent Z-fighting)
+    // Transparent Mossy Cobblestone Path Overlay over the Lush Green Grass (NO giant gray slab!)
     const compTex = makeCompoundFloorTexture();
-    const stoneBump = getCocTexture("coc_stone_bump", 7, 5);
-    const deckMat = new THREE.MeshStandardMaterial({
+    const deckMat = new THREE.MeshLambertMaterial({
       color: 0xffffff,
       map: compTex,
-      bumpMap: stoneBump || compTex,
-      bumpScale: 0.032,
-      roughness: 0.82,
-      metalness: 0.05,
+      transparent: true,
+      depthWrite: false,
     });
     const w = TOWN_BOUNDS.maxX - TOWN_BOUNDS.minX;
     const d = TOWN_BOUNDS.maxZ - TOWN_BOUNDS.minZ;
 
-    const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.8, 0.24, d + 0.8),
-      new THREE.MeshLambertMaterial({ color: 0x8c7758 })
-    );
-    curb.position.set(0, -0.15, (TOWN_BOUNDS.minZ + TOWN_BOUNDS.maxZ) * 0.5);
-    curb.receiveShadow = true;
-    envGroup.add(curb);
-
     const topMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), deckMat);
     topMesh.rotation.x = -Math.PI * 0.5;
-    topMesh.position.set(0, 0.04, (TOWN_BOUNDS.minZ + TOWN_BOUNDS.maxZ) * 0.5);
+    topMesh.position.set(0, 0.015, (TOWN_BOUNDS.minZ + TOWN_BOUNDS.maxZ) * 0.5);
     topMesh.receiveShadow = true;
     envGroup.add(topMesh);
 
-    // Warm Golden Arcane Street Lanterns (Zero-PointLight Light-Pool Decals for Mobile Perf!)
+    // Ornate Wrought-Iron Alchemist Street Lanterns (Zero-PointLight Light-Pool Decals for Mobile Perf!)
     const lanternSpots = [
       [-14.5, 2.2], [-4.2, 2.2], [4.2, 2.2], [14.5, 2.2],
       [-7.5, -8.6], [7.5, -8.6],
     ];
-    const postMat = new THREE.MeshLambertMaterial({ color: 0x5c4738 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x2d3340, roughness: 0.46, metalness: 0.72 });
+    const lanternStoneMat = new THREE.MeshLambertMaterial({ color: 0x64625a });
+    const lanternBrassMat = new THREE.MeshStandardMaterial({ color: 0xdba33a, roughness: 0.30, metalness: 0.82 });
+    const lanternLeafMat = new THREE.MeshLambertMaterial({ color: 0x3b8c3b });
+    const lanternFlowerMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
     const glassMat = new THREE.MeshBasicMaterial({ color: 0xffe49c });
     const glowTex = getGlowTexture();
     const sharedLanternSpriteMat = glowTex
@@ -428,7 +417,7 @@
           map: glowTex,
           color: 0xffb84d,
           transparent: true,
-          opacity: 0.62,
+          opacity: 0.55,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
@@ -438,34 +427,62 @@
           map: glowTex,
           color: 0xffd27d,
           transparent: true,
-          opacity: 0.26,
+          opacity: 0.22,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         })
       : null;
-    const sharedPoolGeo = new THREE.PlaneGeometry(4.2, 4.2);
-    const sharedPostGeo = new THREE.CylinderGeometry(0.08, 0.12, 2.6, 8);
-    const sharedLampGeo = new THREE.OctahedronGeometry(0.24, 0);
+    const sharedPoolGeo = new THREE.PlaneGeometry(3.8, 3.8);
+    const sharedBaseGeo = new THREE.CylinderGeometry(0.24, 0.32, 0.36, 8);
+    const sharedPostGeo = new THREE.CylinderGeometry(0.065, 0.10, 2.55, 8);
+    const sharedArmGeo = new THREE.BoxGeometry(0.56, 0.08, 0.08);
+    const sharedCageCapGeo = new THREE.ConeGeometry(0.24, 0.22, 6);
+    const sharedLampGeo = new THREE.CylinderGeometry(0.14, 0.11, 0.30, 6);
+    const sharedLeafGeo = new THREE.DodecahedronGeometry(0.18, 0);
+    const sharedPetalGeo = new THREE.SphereGeometry(0.07, 6, 6);
 
     for (const [lx, lz] of lanternSpots) {
       const g = new THREE.Group();
       g.position.set(lx, 0, lz);
+      addContactAO(g, 0.75, 0.022);
+      const base = new THREE.Mesh(sharedBaseGeo, lanternStoneMat);
+      base.position.y = 0.18;
+      base.castShadow = true;
+      g.add(base);
       const post = new THREE.Mesh(sharedPostGeo, postMat);
-      post.position.y = 1.3;
+      post.position.y = 1.52;
+      post.castShadow = true;
       g.add(post);
+      // Curved bracket arm extending toward road
+      const armDir = lz > 0 ? -1 : 1;
+      const arm = new THREE.Mesh(sharedArmGeo, postMat);
+      arm.position.set(0, 2.74, armDir * 0.22);
+      arm.rotation.y = Math.PI * 0.5;
+      g.add(arm);
+      const cap = new THREE.Mesh(sharedCageCapGeo, lanternBrassMat);
+      cap.position.set(0, 2.66, armDir * 0.44);
+      g.add(cap);
       const lamp = new THREE.Mesh(sharedLampGeo, glassMat);
-      lamp.position.y = 2.7;
+      lamp.position.set(0, 2.42, armDir * 0.44);
       g.add(lamp);
+      // Miniature mossy flower tuft at lantern base
+      const tuft = new THREE.Mesh(sharedLeafGeo, lanternLeafMat);
+      tuft.position.set(0.24, 0.14, 0.18);
+      tuft.scale.set(1.1, 0.7, 1.1);
+      g.add(tuft);
+      const petal = new THREE.Mesh(sharedPetalGeo, lanternFlowerMat);
+      petal.position.set(0.26, 0.24, 0.20);
+      g.add(petal);
       if (sharedLanternSpriteMat) {
         const sp = new THREE.Sprite(sharedLanternSpriteMat);
-        sp.position.y = 2.7;
-        sp.scale.set(2.2, 2.2, 1);
+        sp.position.set(0, 2.42, armDir * 0.44);
+        sp.scale.set(2.0, 2.0, 1);
         g.add(sp);
       }
       if (sharedPoolMat) {
         const pool = new THREE.Mesh(sharedPoolGeo, sharedPoolMat);
         pool.rotation.x = -Math.PI * 0.5;
-        pool.position.y = 0.05;
+        pool.position.y = 0.04;
         g.add(pool);
       }
       envGroup.add(g);
@@ -635,32 +652,66 @@
     const treePositions = [
       [-21, -15], [-21, -5], [-21, 5], [-16, 25], [16, 25],
       [0, -20], [-12, -20], [12, -20], [21, -12], [21, 12],
-      [-21, 14], [21, -20],
+      [-21, 14], [21, -20], [-16.2, -14.2], [16.2, -14.2], [-16.0, 10.2], [16.0, 10.2],
     ];
-    const sharedTrunkGeo = new THREE.CylinderGeometry(0.24, 0.34, 1.5, 8);
-    const sharedCrownGeo = new THREE.DodecahedronGeometry(1.1, 0);
+    const sharedTrunkGeo = new THREE.CylinderGeometry(0.20, 0.36, 1.55, 8);
+    const sharedRootGeo = new THREE.ConeGeometry(0.50, 0.45, 7);
+    const sharedCrownBaseGeo = new THREE.DodecahedronGeometry(1.18, 1);
+    const sharedCrownSideGeo = new THREE.DodecahedronGeometry(0.86, 1);
+    const sharedCrownTopGeo = new THREE.DodecahedronGeometry(0.76, 1);
     const sharedTrunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3c24 });
-    const sharedCrownMat = new THREE.MeshLambertMaterial({ color: 0x4d6b52 });
+    const sharedCrownDarkMat = new THREE.MeshLambertMaterial({ color: 0x2a6b30 });
+    const sharedCrownMidMat = new THREE.MeshLambertMaterial({ color: 0x3b8c3b });
+    const sharedCrownSunMat = new THREE.MeshLambertMaterial({ color: 0x62b846 });
+    const sharedBloomMat = new THREE.MeshLambertMaterial({ color: 0xfde047 });
+    const sharedBloomGeo = new THREE.SphereGeometry(0.09, 6, 6);
 
-    for (const [tx, tz] of treePositions) {
-      if (hasTree) {
-        const inst = Loader.createInstance("tree", { targetHeight: 3.6, tint: 0x556f56, tintStrength: 0.35, castShadow: true });
-        if (inst && inst.root) {
-          inst.root.position.set(tx, 0, tz);
-          envGroup.add(inst.root);
-          continue;
-        }
-      }
+    for (let ti = 0; ti < treePositions.length; ti++) {
+      const [tx, tz] = treePositions[ti];
+      const isCornerTree = Math.abs(tx) < 17 && Math.abs(tz) < 15;
+      const sc = isCornerTree ? 0.82 : (0.95 + (ti % 3) * 0.14);
       const g = new THREE.Group();
       g.position.set(tx, 0, tz);
+      g.rotation.y = (ti * 1.7) % 6.28;
+      g.scale.setScalar(sc);
+      addContactAO(g, 1.55, 0.022);
+
+      const rootFlare = new THREE.Mesh(sharedRootGeo, sharedTrunkMat);
+      rootFlare.position.y = 0.22;
+      g.add(rootFlare);
       const trunk = new THREE.Mesh(sharedTrunkGeo, sharedTrunkMat);
-      trunk.position.y = 0.75;
+      trunk.position.y = 0.85;
       trunk.castShadow = true;
       g.add(trunk);
-      const crown = new THREE.Mesh(sharedCrownGeo, sharedCrownMat);
-      crown.position.y = 2.1;
-      crown.castShadow = true;
-      g.add(crown);
+
+      // Multi-layered lush CoC oak canopy (dark underside -> emerald body -> sunlit crown)
+      const c1 = new THREE.Mesh(sharedCrownBaseGeo, sharedCrownDarkMat);
+      c1.position.set(0, 1.85, 0);
+      c1.scale.set(1.15, 0.78, 1.12);
+      c1.castShadow = true;
+      g.add(c1);
+
+      const c2 = new THREE.Mesh(sharedCrownSideGeo, sharedCrownMidMat);
+      c2.position.set(-0.62, 2.15, 0.35);
+      c2.castShadow = true;
+      g.add(c2);
+
+      const c3 = new THREE.Mesh(sharedCrownSideGeo, sharedCrownMidMat);
+      c3.position.set(0.58, 2.12, -0.32);
+      c3.castShadow = true;
+      g.add(c3);
+
+      const c4 = new THREE.Mesh(sharedCrownTopGeo, sharedCrownSunMat);
+      c4.position.set(0.06, 2.68, 0.08);
+      c4.scale.set(1.08, 0.86, 1.08);
+      c4.castShadow = true;
+      g.add(c4);
+
+      // Subtle wildflower accent near base
+      const fl = new THREE.Mesh(sharedBloomGeo, sharedBloomMat);
+      fl.position.set(0.52, 0.12, 0.42);
+      g.add(fl);
+
       envGroup.add(g);
     }
 
@@ -930,19 +981,19 @@
       if (!ctx) return null;
 
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0.0, "#b8d0e0");
-      grad.addColorStop(0.38, "#93a5b6");
-      grad.addColorStop(0.50, "#7b8999");
-      grad.addColorStop(0.62, "#576853");
-      grad.addColorStop(1.0, "#3f4f3c");
+      grad.addColorStop(0.0, "#6ba888");
+      grad.addColorStop(0.38, "#5d8e72");
+      grad.addColorStop(0.50, "#4d7858");
+      grad.addColorStop(0.62, "#355c3a");
+      grad.addColorStop(1.0, "#244229");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 64);
 
-      // Warm top-left studio key hotspot for crisp metallic speculars
-      const keyGrad = ctx.createRadialGradient(34, 14, 1, 34, 14, 24);
-      keyGrad.addColorStop(0.0, "rgba(255, 246, 220, 0.98)");
-      keyGrad.addColorStop(0.45, "rgba(255, 232, 178, 0.48)");
-      keyGrad.addColorStop(1.0, "rgba(255, 232, 178, 0.0)");
+      // Warm soft key hotspot for metallic highlights without washing out terrain
+      const keyGrad = ctx.createRadialGradient(34, 14, 1, 34, 14, 22);
+      keyGrad.addColorStop(0.0, "rgba(255, 236, 192, 0.85)");
+      keyGrad.addColorStop(0.45, "rgba(245, 214, 154, 0.36)");
+      keyGrad.addColorStop(1.0, "rgba(245, 214, 154, 0.0)");
       ctx.fillStyle = keyGrad;
       ctx.fillRect(0, 0, 128, 64);
 
@@ -970,13 +1021,13 @@
     const height = container ? container.clientHeight || 844 : 844;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8fa3b0);
+    scene.background = new THREE.Color(0x2f6840);
     if (typeof THREE.FogExp2 === "function") {
-      scene.fog = new THREE.FogExp2(0x9bb0bd, 0.0045);
+      scene.fog = new THREE.FogExp2(0x3b7a4c, 0.0028);
     }
 
     const initAspect = width / Math.max(1, height);
-    const initFov = initAspect < 1 ? Math.min(44, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, initAspect)))) : CAM_FOV;
+    const initFov = initAspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, initAspect)))) : CAM_FOV;
     camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.8, 180);
     camera.position.copy(CAM_OFFSET);
     camera.lookAt(0, 0.8, 0);
@@ -1000,7 +1051,7 @@
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
       }
-      renderer.toneMappingExposure = 1.02;
+      renderer.toneMappingExposure = 0.88;
       if (THREE.SRGBColorSpace !== undefined && renderer.outputColorSpace !== undefined) {
         renderer.outputColorSpace = THREE.SRGBColorSpace;
       }
@@ -1019,12 +1070,12 @@
       }
     }
 
-    // CoC Diorama Stylized Warm Studio Lighting
-    const hemi = new THREE.HemisphereLight(0xeaf0f5, 0x4b5e47, 0.78);
+    // Lush Green Alchemist Village Sunlit Lighting (Rich Emerald Ground Bounce, Zero Whiteout)
+    const hemi = new THREE.HemisphereLight(0xd9f2dd, 0x26522d, 0.62);
     scene.add(hemi);
 
-    dirLight = new THREE.DirectionalLight(0xfff1d6, 1.28);
-    dirLight.position.set(-15, 30, 14);
+    dirLight = new THREE.DirectionalLight(0xffe9c2, 1.08);
+    dirLight.position.set(-14, 34, 18);
     dirLight.castShadow = true;
     if (dirLight.shadow) {
       const shadowRes = IS_MOBILE ? 1024 : 2048;
@@ -1034,14 +1085,14 @@
       dirLight.shadow.camera.top = SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.bottom = -SHADOW_FRUSTUM_HALF;
       dirLight.shadow.camera.near = 4;
-      dirLight.shadow.camera.far = 95;
-      dirLight.shadow.bias = -0.0005;
+      dirLight.shadow.camera.far = 105;
+      dirLight.shadow.bias = -0.0004;
       if ("normalBias" in dirLight.shadow) dirLight.shadow.normalBias = 0.03;
     }
     scene.add(dirLight);
     if (dirLight.target) scene.add(dirLight.target);
 
-    const rimLight = new THREE.DirectionalLight(0x93b7d8, 0.36);
+    const rimLight = new THREE.DirectionalLight(0x74c69d, 0.28);
     rimLight.position.set(16, 22, -20);
     rimLight.castShadow = false;
     scene.add(rimLight);
@@ -1067,9 +1118,9 @@
     if (renderer && typeof window.ArcaneBloomComposer === "function") {
       try {
         bloomComposer = new window.ArcaneBloomComposer(renderer, scene, camera, {
-          threshold: 0.84,
-          strength: 0.38,
-          radius: 0.45,
+          threshold: 0.88,
+          strength: 0.28,
+          radius: 0.38,
           isMobile: IS_MOBILE,
         });
       } catch (e) {
@@ -1084,7 +1135,7 @@
     const h = containerEl.clientHeight || 844;
     const aspect = w / Math.max(1, h);
     camera.aspect = aspect;
-    camera.fov = aspect < 1 ? Math.min(44, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, aspect)))) : CAM_FOV;
+    camera.fov = aspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, aspect)))) : CAM_FOV;
     camera.updateProjectionMatrix();
     if (renderer) {
       renderer.setSize(w, h);
@@ -1149,7 +1200,7 @@
       const texel = (SHADOW_FRUSTUM_HALF * 2) / shadowRes;
       const sx = Math.round(camTarget.x / texel) * texel;
       const sz = Math.round(camTarget.z / texel) * texel;
-      dirLight.position.set(sx - 15, 30, sz + 14);
+      dirLight.position.set(sx - 14, 34, sz + 18);
       if (dirLight.target) {
         dirLight.target.position.set(sx, 0, sz);
         dirLight.target.updateMatrixWorld();
