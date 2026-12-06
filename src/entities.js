@@ -178,10 +178,10 @@
     let textCenterX = w * 0.5;
     if (shieldBadge) {
       // Draw CoC Citadel Shield Crest on the left side
-      const sx = pad + 56;
+      const sx = pad + 68;
       const sy = pad + boxH * 0.5;
-      const sw = 38;
-      const sh = 42;
+      const sw = 46;
+      const sh = 52;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sx - sw, sy - sh * 0.8);
@@ -192,17 +192,17 @@
       ctx.closePath();
       ctx.fillStyle = shieldBadge === "미건설" ? "#3b2f4a" : "#1f2937";
       ctx.fill();
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5;
       ctx.strokeStyle = "#fde68a";
       ctx.stroke();
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `900 ${shieldBadge.length > 3 ? 21 : 26}px "Pretendard", sans-serif`;
+      ctx.font = `900 ${shieldBadge.length > 3 ? 29 : 36}px "Pretendard", sans-serif`;
       ctx.fillStyle = shieldBadge === "미건설" ? "#fda4af" : "#fef08a";
       ctx.fillText(shieldBadge, sx, sy + 2);
       ctx.restore();
-      textCenterX = w * 0.5 + 34;
+      textCenterX = w * 0.5 + 42;
     } else {
       // Top star crest & side diamond ornaments
       const topX = w * 0.5;
@@ -235,31 +235,32 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const hasSub = Boolean(opts.subtitle);
-    const fontSize = hasSub ? 38 : (rawText.length > 12 ? 38 : 43);
+    const maxTextW = boxW - (shieldBadge ? 176 : 64);
+    const fontSize = hasSub ? 56 : (rawText.length > 14 ? 52 : 62);
     ctx.font = `900 ${fontSize}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
     ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-    ctx.shadowBlur = 6;
-    ctx.lineWidth = 5;
+    ctx.shadowBlur = 7;
+    ctx.lineWidth = 7;
     ctx.strokeStyle = "rgba(10, 8, 22, 0.95)";
-    const titleY = hasSub ? pad + boxH * 0.37 : pad + boxH * 0.52;
-    ctx.strokeText(rawText, textCenterX, titleY);
+    const titleY = hasSub ? pad + boxH * 0.36 : pad + boxH * 0.52;
+    ctx.strokeText(rawText, textCenterX, titleY, maxTextW);
     ctx.fillStyle = accentColor;
-    ctx.fillText(rawText, textCenterX, titleY);
+    ctx.fillText(rawText, textCenterX, titleY, maxTextW);
 
     if (hasSub) {
-      ctx.font = '700 26px "Pretendard", "Malgun Gothic", sans-serif';
-      ctx.lineWidth = 4;
-      ctx.strokeText(opts.subtitle, textCenterX, pad + boxH * 0.74);
+      ctx.font = '800 38px "Pretendard", "Malgun Gothic", sans-serif';
+      ctx.lineWidth = 5;
+      ctx.strokeText(opts.subtitle, textCenterX, pad + boxH * 0.74, maxTextW);
       ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(opts.subtitle, textCenterX, pad + boxH * 0.74);
+      ctx.fillText(opts.subtitle, textCenterX, pad + boxH * 0.74, maxTextW);
     }
     ctx.restore();
   }
 
   function createOverheadBannerSprite(opts = {}) {
     const canvas = document.createElement("canvas");
-    canvas.width = opts.canvasW || 640;
-    canvas.height = opts.canvasH || 156;
+    canvas.width = opts.canvasW || 768;
+    canvas.height = opts.canvasH || 204;
     const ctx = canvas.getContext("2d");
     const normOpts = {
       text: opts.text || "",
@@ -280,7 +281,7 @@
     });
     const sprite = new THREE.Sprite(mat);
     sprite.position.set(opts.x || 0, opts.y != null ? opts.y : 4.1, opts.z || 0);
-    sprite.scale.set(opts.w || 4.8, opts.h || 1.15, 1);
+    sprite.scale.set((opts.w || 4.8) * 1.28, (opts.h || 1.15) * 1.34, 1);
     sprite.renderOrder = opts.renderOrder != null ? opts.renderOrder : 999;
     sprite.userData = { canvas, ctx, tex, opts: normOpts, _lastKey: `${normOpts.text}|${normOpts.subtitle}|${normOpts.accentColor}|${normOpts.borderColor}` };
     return sprite;
