@@ -1342,34 +1342,34 @@
 
     // Optional Directional Selection Badge (◀ 서쪽 / ▶ 동쪽 / ▲ 북쪽 / ▼ 남쪽) at top-left
     if (opts.dirLabel) {
-      const dirW = 132;
-      const dirH = 40;
-      const dirX = x0 + 20;
-      const dirY = y0 + 24;
+      const dirW = 156;
+      const dirH = 48;
+      const dirX = x0 + 18;
+      const dirY = y0 + 20;
       roundRectPath(ctx, dirX, dirY, dirW, dirH, 16);
       ctx.fillStyle = "rgba(18, 28, 56, 0.92)";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = accentHex;
       ctx.stroke();
-      ctx.font = "900 22px Pretendard, system-ui, sans-serif";
+      ctx.font = "900 28px Pretendard, system-ui, sans-serif";
       ctx.fillStyle = "#ffe57f";
       ctx.fillText(opts.dirLabel, dirX + dirW * 0.5, dirY + dirH * 0.5 + 1);
     }
 
     // Level pill chip at top-right inside frame
     if (levelText) {
-      const chipW = 122;
-      const chipH = 42;
-      const chipX = x1 - chipW - 22;
-      const chipY = y0 + 22;
+      const chipW = 150;
+      const chipH = 50;
+      const chipX = x1 - chipW - 18;
+      const chipY = y0 + 18;
       roundRectPath(ctx, chipX, chipY, chipW, chipH, 16);
       ctx.fillStyle = isMax ? "#f59e0b" : "rgba(15, 23, 42, 0.88)";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(255,255,255,0.65)";
       ctx.stroke();
-      ctx.font = "900 24px Pretendard, system-ui, sans-serif";
+      ctx.font = "900 32px Pretendard, system-ui, sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.fillText(levelText, chipX + chipW * 0.5, chipY + chipH * 0.5 + 1);
     }
@@ -1377,30 +1377,30 @@
     // Optional Lock Reason Badge (e.g. "🔒 스킬 2단계 MAX")
     const lockText = opts.lockText || "";
     if (lockText) {
-      const lockW = Math.min(cw - 40, 320);
-      const lockH = 42;
-      const lockX = x0 + 20;
-      const lockY = y0 + 22;
+      const lockW = Math.min(cw - 24, 340);
+      const lockH = 48;
+      const lockX = x0 + 18;
+      const lockY = y0 + 18;
       roundRectPath(ctx, lockX, lockY, lockW, lockH, 16);
       ctx.fillStyle = "rgba(127, 29, 29, 0.92)";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#fda4af";
       ctx.stroke();
-      ctx.font = "900 22px Pretendard, system-ui, sans-serif";
+      ctx.font = "900 28px Pretendard, system-ui, sans-serif";
       ctx.fillStyle = "#ffe4e6";
       ctx.fillText(lockText, lockX + lockW * 0.5, lockY + lockH * 0.5 + 1);
     }
 
-    // Giant Required Resource Pill Only (Building name is displayed overhead on building signpost!)
+    // Giant Required Resource Pill Only (1.5x larger typography for crisp mobile readability)
     const lines = Array.isArray(opts.resourceLines) && opts.resourceLines.length > 0
       ? opts.resourceLines
       : (price ? [String(price)] : [icon]);
 
-    const pillW = cw - 36;
-    const pillH = lines.length >= 2 ? 196 : 168;
+    const pillW = cw - 16;
+    const pillH = lines.length >= 2 ? 236 : 204;
     const pillX = (W - pillW) * 0.5;
-    const pillY = lockText ? H * 0.34 : H * 0.32;
+    const pillY = lockText ? H * 0.31 : H * 0.28;
     roundRectPath(ctx, pillX, pillY, pillW, pillH, 30);
     if (isMax) {
       ctx.fillStyle = "rgba(180, 110, 12, 0.94)";
@@ -1421,22 +1421,22 @@
     const strokeCol = canAfford && !isMax ? "rgba(6, 46, 22, 0.85)" : "rgba(8, 12, 22, 0.95)";
     if (lines.length === 1) {
       const line = String(lines[0]);
-      const fontSize = line.length <= 8 ? 68 : line.length <= 13 ? 52 : 40;
+      const fontSize = line.length <= 7 ? 102 : line.length <= 10 ? 84 : line.length <= 14 ? 66 : 54;
       ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 11;
       ctx.strokeStyle = strokeCol;
       const cy = pillY + pillH * 0.52;
       ctx.strokeText(line, W * 0.5, cy);
       ctx.fillStyle = textColor;
       ctx.fillText(line, W * 0.5, cy);
     } else {
-      const topY = pillY + pillH * 0.32;
+      const topY = pillY + pillH * 0.31;
       const botY = pillY + pillH * 0.72;
       lines.slice(0, 2).forEach((ln, idx) => {
         const s = String(ln);
-        const fontSize = s.length <= 10 ? 48 : 38;
+        const fontSize = s.length <= 8 ? 72 : s.length <= 12 ? 60 : 50;
         ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 9;
         ctx.strokeStyle = strokeCol;
         const yy = idx === 0 ? topY : botY;
         ctx.strokeText(s, W * 0.5, yy);
@@ -1471,7 +1471,8 @@
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
     mesh.rotation.x = -Math.PI * 0.5;
-    mesh.position.y = 0.06;
+    mesh.position.y = 0.08;
+    mesh.renderOrder = 2;
     root.add(mesh);
 
     const pad = {

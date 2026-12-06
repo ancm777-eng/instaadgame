@@ -398,6 +398,7 @@
     topMesh.rotation.x = -Math.PI * 0.5;
     topMesh.position.set(0, 0.015, (TOWN_BOUNDS.minZ + TOWN_BOUNDS.maxZ) * 0.5);
     topMesh.receiveShadow = true;
+    topMesh.renderOrder = -1;
     envGroup.add(topMesh);
 
     // Ornate Wrought-Iron Alchemist Street Lanterns (Zero-PointLight Light-Pool Decals for Mobile Perf!)
@@ -769,23 +770,23 @@
       for (let x = -17.5; x <= 17.51; x += 1.4) {
         addWallSeg(x, -16.2, 0, Math.abs(x) > 17.0);
       }
-      // West wall (x = -18.2, z = -14.8 .. +11.2)
-      for (let z = -14.8; z <= 11.3; z += 1.4) {
-        addWallSeg(-18.2, z, Math.PI * 0.5, z > 10.6);
+      // West wall (x = -18.2, z = -14.8 .. +9.4)
+      for (let z = -14.8; z <= 9.5; z += 1.4) {
+        addWallSeg(-18.2, z, Math.PI * 0.5, z > 8.6);
       }
       // East wall (x = +18.2, leaving |z| < 5.2 wide open for East Siege Gate!)
       for (let z = -14.8; z <= -5.2; z += 1.4) {
         addWallSeg(18.2, z, Math.PI * 0.5, z > -6.0);
       }
-      for (let z = 5.4; z <= 11.3; z += 1.4) {
-        addWallSeg(18.2, z, Math.PI * 0.5, z < 6.2 || z > 10.6);
+      for (let z = 5.4; z <= 9.5; z += 1.4) {
+        addWallSeg(18.2, z, Math.PI * 0.5, z < 6.2 || z > 8.6);
       }
-      // South wall (z = +12.2, leaving |x| < 3.2 wide open for South Resource Valley!)
-      for (let x = -17.5; x <= -3.3; x += 1.4) {
-        addWallSeg(x, 12.2, 0, x < -16.8 || x > -4.2);
+      // South wall (z = +9.4, safely north of South Resource Valley farm plots z=10.4..18.0, leaving |x| < 3.4 open!)
+      for (let x = -17.5; x <= -3.5; x += 1.4) {
+        addWallSeg(x, 9.4, 0, x < -16.8 || x > -4.4);
       }
-      for (let x = 3.5; x <= 17.51; x += 1.4) {
-        addWallSeg(x, 12.2, 0, x < 4.4 || x > 16.8);
+      for (let x = 3.7; x <= 17.51; x += 1.4) {
+        addWallSeg(x, 9.4, 0, x < 4.6 || x > 16.8);
       }
 
       const trimGeo = new THREE.BoxGeometry(1.36, 0.28, 0.84);
@@ -880,7 +881,7 @@
     const lanternCapGeo = new THREE.ConeGeometry(0.24, 0.18, 6);
     const lanternCoords = [
       [-3.2, -2.2], [3.2, -2.2], [-3.2, 3.2], [3.2, 3.2],
-      [-2.6, 10.6], [2.6, 10.6], [16.2, -3.6], [16.2, 3.6],
+      [-2.8, 9.4], [2.8, 9.4], [16.2, -3.6], [16.2, 3.6],
     ];
     for (const [lx, lz] of lanternCoords) {
       const post = new THREE.Group();
