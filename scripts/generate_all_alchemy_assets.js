@@ -301,6 +301,51 @@ const SPRITE_PROMPTS = {
   crystal_icon:
     "Single 2D game HUD icon, centered on a solid pure white (#FFFFFF) background. Cluster of three crisp faceted glowing sky-cyan starlight crystals with warm golden sparkle accents. No text. " +
     STYLE_ANCHOR,
+  gold_kiln:
+    "Single game building asset, isometric 3/4 view, isolated centered on a solid pure white (#FFFFFF) background. Cozy fantasy alchemy gold smelting kiln made of warm sandstone bricks, terracotta red chimney cap, brass steampunk bellows and gears, glowing molten gold furnace mouth and golden ingot crucible on side. No ground plane, no floor shadow. " +
+    STYLE_ANCHOR,
+  star_gold_mixer:
+    "Single game building asset, isometric 3/4 view, isolated centered on a solid pure white (#FFFFFF) background. Whimsical grand alchemy star-gold fusion mixer machine with twin glass domes swirling with golden and cyan liquid, brass clockwork gears, copper pipes, and a radiant red-and-gold Philosopher's Stone core at the top. No ground plane, no floor shadow. " +
+    STYLE_ANCHOR,
+  energy_lab:
+    "Single game building asset, isometric 3/4 view, isolated centered on a solid pure white (#FFFFFF) background. Grand fantasy alchemist research laboratory cottage with warm terracotta-red shingle conical roof, glowing cyan starlight telescope & arcane crystal dome, oak timber framing, brass gear clock on front gable, and glowing potion windows. No ground plane, no floor shadow. " +
+    STYLE_ANCHOR,
+  fairy_shrine:
+    "Single game building asset, isometric 3/4 view, isolated centered on a solid pure white (#FFFFFF) background. Enchanted woodland fairy summoning shrine gazebo made of carved cream stone pillars, moss-draped oak arch, hanging glowing cyan-and-gold star lanterns, and a floating luminous pink-cyan fairy crystal fountain in the center. No ground plane, no floor shadow. " +
+    STYLE_ANCHOR,
+  stardust_node:
+    "Single game resource node asset, isometric 3/4 view, isolated centered on a solid pure white (#FFFFFF) background. Carved runic stone pedestal ringed with mossy grass, brass alchemy collar, and floating glowing violet-lavender stardust crystals and golden starlight sparks hovering above it. No ground plane, no floor shadow. " +
+    STYLE_ANCHOR,
+  monster_forest:
+    "Single cute-fierce chibi forest beast monster in isometric 3/4 view facing left (NOT a sheet). Mischievous wild grey-brown woodland wolf-cub warrior with spiky fur, mossy shoulder pad, and a tiny wooden club. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  boss_forest:
+    "Single imposing chibi boss monster in isometric 3/4 view facing left (NOT a sheet). Ancient Forest Bear King wearing carved mossy oak armor, brass shoulder pauldrons, and a leafy golden antler crown, clutching a massive rune-carved log hammer. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  monster_orc:
+    "Single cute-fierce chibi orc warrior monster in isometric 3/4 view facing left (NOT a sheet). Olive-green orc fighter wearing riveted iron-and-leather shoulder armor and a horned brass helmet, carrying a chunky notched battle axe. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  boss_orc:
+    "Single imposing chibi boss monster in isometric 3/4 view facing left (NOT a sheet). Giant Orc Warlord chieftain in spiked forged-iron & crimson cape armor with glowing amber warpaint, wielding a huge brass-geared iron warhammer. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  monster_zombie:
+    "Single cute-spooky chibi graveyard zombie knight in isometric 3/4 view facing left (NOT a sheet). Mint-slate undead soldier in dented tarnished iron breastplate, tattered scarf, and glowing toxic-lime eyes, holding a notched short sword. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  boss_zombie:
+    "Single imposing chibi boss monster in isometric 3/4 view facing left (NOT a sheet). Towering Necro Titan undead colossus clad in weathered bone-and-iron citadel armor with glowing violet-emerald rune fissures and a spectral crown. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  monster_vampire:
+    "Single cute-cool chibi vampire noble monster in isometric 3/4 view facing left (NOT a sheet). Pale aristocratic bat-eared knight in crimson-and-midnight-navy high-collar cape with golden brass brooch and glowing ruby eyes. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  boss_vampire:
+    "Single imposing chibi boss monster in isometric 3/4 view facing left (NOT a sheet). Blood Lord progenitor vampire archduke with sweeping crimson-lined dark wings, ornate golden gothic crown, and floating glowing ruby blood-magic orbs. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  monster_demon:
+    "Single cute-fierce chibi abyssal demon warrior in isometric 3/4 view facing left (NOT a sheet). Crimson-skinned horned imp-knight wearing dark obsidian-and-brass armor with glowing ember cracks and a flaming pitchfork trident. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
+  boss_demon:
+    "Single imposing chibi final boss monster in isometric 3/4 view facing left (NOT a sheet). Abyssal Demon Overlord with colossal curved obsidian horns, blazing magma-and-gold chest runes, dark bat wings, and a glowing arcane-crimson greatsword. Isolated centered on a solid pure white (#FFFFFF) background, no floor shadow, no text. " +
+    STYLE_ANCHOR,
 };
 
 function clamp(v, lo, hi) {

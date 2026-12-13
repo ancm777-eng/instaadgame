@@ -8,21 +8,22 @@
 (function () {
   "use strict";
 
-  const SAVE_KEY = "fairy_alchemy_atelier_v2_1";
+  const GR = (typeof window !== "undefined" && window.GameRules) || null;
+  const SAVE_KEY = GR ? GR.SAVE_KEY : "fairy_alchemy_atelier_v2_1";
 
   // Timing Constants (Guide 03 & Guide 08)
-  const TOTAL_STAGES = 25;
-  const FIRST_STAGE_DELAY = 140; // 2 minutes 20 seconds
-  const STAGE_BREAK_INTERVAL = 60; // 1 minute rest
-  const STAGE_BATTLE_DURATION = 36; // 36 seconds
-  const SPAWN_TICK_INTERVAL = 1.0; // every 1 second
-  const NORMAL_SPAWN_COUNT = 2; // 2 monsters per second
-  const LAB_CYCLE_SEC = 10.0;
+  const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 25;
+  const FIRST_STAGE_DELAY = GR ? GR.FIRST_STAGE_DELAY : 140;
+  const STAGE_BREAK_INTERVAL = GR ? GR.STAGE_BREAK_INTERVAL : 60;
+  const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 36;
+  const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 1.0;
+  const NORMAL_SPAWN_COUNT = GR ? GR.NORMAL_SPAWN_COUNT : 2;
+  const LAB_CYCLE_SEC = GR ? GR.LAB_CYCLE_SEC : 10.0;
 
-  const HERO_SPAWN = { x: 0.0, z: 2.5 };
-  const GATE_POS = { x: 18.0, z: 0.0 };
-  const HERO_COMBAT_X_MIN = 5.0;
-  const HERO_ATTACK_RANGE = 3.5; // PPT 3x3 grid radius
+  const HERO_SPAWN = GR ? GR.HERO_SPAWN : { x: 0.0, z: 2.5 };
+  const GATE_POS = GR ? GR.GATE_POS : { x: 18.0, z: 0.0 };
+  const HERO_COMBAT_X_MIN = GR ? GR.HERO_COMBAT_X_MIN : 5.0;
+  const HERO_ATTACK_RANGE = GR ? GR.HERO_ATTACK_RANGE : 3.5;
 
   const ARCANE_SVGS = {
     ore: `<svg viewBox="0 0 24 24"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg>`,
@@ -47,179 +48,23 @@
     return svg.replace("<svg ", `<svg class="${extraClass}" `);
   }
 
-  // Guide 01: Physical Items (5 types)
-  const ITEM_META = {
-    ore: { id: "ore", label: "광석", icon: "⛏️", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
-    stardust: { id: "stardust", label: "별가루", icon: "✨", sellValue: 0, canDirectSell: false, color: 0xd8b4fe },
-    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 300, canDirectSell: true, color: 0xf5b942 },
-    star_crystal: { id: "star_crystal", label: "별빛 결정", icon: "💠", sellValue: 0, canDirectSell: false, color: 0x38bdf8 },
-    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 8000, canDirectSell: true, color: 0xf43f5e },
-  };
-
-  const ENERGY_META = {
-    1: { key: "dim1", icon: "🔮", name: "1차 차원 에너지", accent: "#c084fc", hex: 0xc084fc },
-    2: { key: "dim2", icon: "🔴", name: "2차 차원 에너지", accent: "#ef4444", hex: 0xef4444 },
-    3: { key: "dim3", icon: "🌟", name: "3차 차원 에너지", accent: "#facc15", hex: 0xfacc15 },
-  };
-
-  // PPTX Layout Coordinates (Guide 08 Step 1): West Ore/Kiln + East Workshop/Mixer + North R&D
-  const BUILDING_POS = {
-    ore_market: { x: -14.0, z: 5.6 },
-    gold_kiln: { x: -14.6, z: -2.7 },
-    star_crystal_workshop: { x: 12.0, z: 5.8 },
-    star_gold_mixer: { x: 14.6, z: -7.9 },
-    // North Tech & R&D District
-    fairy_shrine: { x: -12.2, z: -12.6 },
-    energy_lab: { x: 0.0, z: -12.6 },
-    energy_lab_in: { x: -4.5, z: -12.6 },
-    energy_lab_tile: { x: 3.8, z: -12.6 },
-  };
-
-  const LAB_LEVELS = [
-    null,
-    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 20 }, desc: "별가루 5 → 🔮 1차 20 (10초)" },
-    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 35 }, desc: "별가루 5 → 🔮 1차 35 (10초)" },
-    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 30 }, desc: "별빛 결정 2 → 🔴 2차 30 (10초) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
-    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 50 }, desc: "별빛 결정 2 → 🔴 2차 50 (10초)" },
-    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 50 }, desc: "현자의 돌 1 → 🌟 3차 50 (10초) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
-  ];
-
-  const FAIRY_DEFS = [
-    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 요정 (광석)", desc: "캐릭터 가방만큼 채굴 후 교역소에 투입·수금까지 자동 수행" },
-    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 요정 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ & 공방 건설 시 별가루 공방 우선 투입" },
-    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 고급 요정 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
-    { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 고급 요정 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 Lv.3+ & 공방 시 공방 우선 투입" },
-  ];
-
-  const WALL_SPECS = [
-    null,
-    { lv: 1, hp: 1000, cost: 0, reqGold: 0, reqCrystal: 0 },
-    { lv: 2, hp: 2000, cost: 2000, reqGold: 0, reqCrystal: 0 },
-    { lv: 3, hp: 3000, cost: 4000, reqGold: 4, reqCrystal: 0 },
-    { lv: 4, hp: 4000, cost: 10000, reqGold: 8, reqCrystal: 4 },
-    { lv: 5, hp: 5000, cost: 20000, reqGold: 12, reqCrystal: 10 },
-  ];
-  const BAG_CAPS = [15, 30, 50];
-  const BAG_UPGRADE_COSTS = [500, 1000];
-
-  // Guide 04 & Guide 08: Single-Target 6-Stage Skill Evolution Tree (Cooldown drops per level!)
-  const SKILL_EVOLUTIONS = [
-    null,
-    {
-      stage: 1, name: "기초 원소 조합", element: "4원소 (불·물·바람·땅)", icon: "🔥",
-      vfxDesc: "발밑 작은 마법진 + 4색 원소 방울이 모여 단일 적에게 원소탄 명중",
-      maxLv: 3, cooldowns: [0, 0.70, 0.54, 0.40], radius: HERO_ATTACK_RANGE, damages: [0, 48, 72, 108],
-      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }, { tier: 1, amt: 60 }],
-    },
-    {
-      stage: 2, name: "천둥 번개 연성", element: "번개 + 별빛 방전", icon: "⚡",
-      vfxDesc: "하늘에서 거대한 지그재그 번개 낙뢰가 단일 적 정수리에 직격!",
-      maxLv: 3, cooldowns: [0, 0.65, 0.49, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 260, 380, 540],
-      costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 90 }, { tier: 1, amt: 140 }],
-    },
-    {
-      stage: 3, name: "황금 연성술", element: "원소 융합 + 황금", icon: "⚙️",
-      vfxDesc: "황금 연성진과 톱니바퀴 잔상으로 단일 적에게 고밀도 황금 충격",
-      maxLv: 3, cooldowns: [0, 0.60, 0.45, 0.33], radius: HERO_ATTACK_RANGE, damages: [0, 1300, 1900, 2700],
-      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 60 }, { tier: 2, amt: 100 }],
-    },
-    {
-      stage: 4, name: "현자의 연성술", element: "현자의 돌 개방", icon: "💎",
-      vfxDesc: "머리 위 붉은 현자의 돌 환영 + 3갈래 집중 프리즘 레이저 폭격",
-      maxLv: 3, cooldowns: [0, 0.55, 0.42, 0.30], radius: HERO_ATTACK_RANGE, damages: [0, 6200, 9000, 13000],
-      costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 110 }, { tier: 2, amt: 160 }],
-    },
-    {
-      stage: 5, name: "차원 초월 연성", element: "모든 원소 + 차원 에너지", icon: "🌌",
-      vfxDesc: "하늘 차원의 문 개방 + 단일 대상 관통 거대 차원 빛기둥",
-      maxLv: 3, cooldowns: [0, 0.50, 0.38, 0.27], radius: HERO_ATTACK_RANGE, damages: [0, 28000, 41000, 60000],
-      costs: [null, { tier: 3, amt: 50 }, { tier: 3, amt: 60 }, { tier: 3, amt: 100 }],
-    },
-    {
-      stage: 6, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠",
-      vfxDesc: "은하수 빛 전장 + 3축 입체 마법진 + 작은 우주 탄생 초신성 폭발",
-      maxLv: 1, cooldowns: [0, 0.24], radius: HERO_ATTACK_RANGE, damages: [0, 125000],
-      costs: [null, { tier: 3, amt: 160 }],
-    },
-  ];
-
-  // Guide 03 & Guide 08: 5-Phase Monster Roster (1.5x HP, 20 normal + 5 bosses)
-  const PHASE_THEMES = {
-    1: { name: "숲속 동물", species: "forest", monsters: [
-      { name: "숲 다람쥐", hp: 60, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
-      { name: "가시 고슴도치", hp: 115, spd: 3.6, atk: 4, cash: 11, scale: 0.95 },
-      { name: "뿔 사슴 전사", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
-      { name: "회색 늑대 우두머리", hp: 210, spd: 4.5, atk: 6, cash: 18, scale: 1.15 },
-    ], boss: { name: "고대 숲의 곰왕", hp: 4800, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
-    2: { name: "오크", species: "orc", monsters: [
-      { name: "오크 정찰병", hp: 480, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
-      { name: "오크 도끼병", hp: 750, spd: 3.5, atk: 10, cash: 26, scale: 1.02 },
-      { name: "오크 주술사", hp: 1080, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
-      { name: "강철 오크 광전사", hp: 1650, spd: 3.8, atk: 14, cash: 42, scale: 1.18 },
-    ], boss: { name: "대족장 오크 워로드", hp: 27000, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
-    3: { name: "좀비", species: "zombie", monsters: [
-      { name: "묘지 좀비", hp: 2475, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
-      { name: "독안개 구울", hp: 3750, spd: 4.2, atk: 19, cash: 70, scale: 1.0 },
-      { name: "해골 저주술사", hp: 5400, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
-      { name: "중갑 좀비 기사", hp: 8100, spd: 3.1, atk: 26, cash: 110, scale: 1.16 },
-    ], boss: { name: "네크로 타이탄", hp: 187500, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
-    4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 박쥐 사역마", hp: 11700, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
-      { name: "뱀파이어 시종", hp: 18000, spd: 4.2, atk: 32, cash: 105, scale: 1.0 },
-      { name: "혈마법사 귀족", hp: 26250, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
-      { name: "진홍의 백작 기사", hp: 39000, spd: 4.3, atk: 42, cash: 160, scale: 1.15 },
-    ], boss: { name: "진조 블러드 로드", hp: 690000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
-    5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 임프", hp: 57000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
-      { name: "지옥 화염견", hp: 87000, spd: 5.0, atk: 52, cash: 185, scale: 1.05 },
-      { name: "타락 대악마 마도사", hp: 123000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
-      { name: "지옥 군단장", hp: 187500, spd: 4.1, atk: 70, cash: 260, scale: 1.2 },
-    ], boss: { name: "심연의 대마왕", hp: 3600000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
-  };
-
-  let state = createDefaultState();
+  // Pure Game Rules Aliases (sourced from window.GameRules when loaded)
+  const ITEM_META = GR.ITEM_META;
+  const ENERGY_META = GR.ENERGY_META;
+  const BUILDING_POS = GR.BUILDING_POS;
+  const LAB_LEVELS = GR.LAB_LEVELS;
+  const FAIRY_DEFS = GR.FAIRY_DEFS;
+  const WALL_SPECS = GR.WALL_SPECS;
+  const BAG_CAPS = GR.BAG_CAPS;
+  const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
+  const SKILL_EVOLUTIONS = GR.SKILL_EVOLUTIONS;
+  const PHASE_THEMES = GR.PHASE_THEMES;
 
   function createDefaultState() {
-    return {
-      gems: 50,
-      dim1: 0,
-      dim2: 0,
-      dim3: 0,
-      bagLv: 0,
-      goldKilnBuilt: false,
-      starWorkshopBuilt: false,
-      mixerBuilt: false,
-      labLv: 0,
-      fairyCount: 0,
-      wallLv: 1,
-      gateHp: 1000,
-      skillStage: 1,
-      skillLv: 1,
-      stage: 1,
-      allCleared: false,
-      muted: false,
-      tutStep: 1,
-      tutSoldOre: false,
-      resources: {
-        ore: 0,
-        stardust: 0,
-        gold: 0,
-        star_crystal: 0,
-        philosopher_stone: 0,
-      },
-      obtained: {
-        ore: false,
-        stardust: false,
-        gold: false,
-        star_crystal: false,
-        philosopher_stone: false,
-        dim1: false,
-        dim2: false,
-        dim3: false,
-      },
-      labStored: { 1: 0, 2: 0, 3: 0 },
-    };
+    return GR.createDefaultState();
   }
+
+  let state = createDefaultState();
 
   const player = {
     x: HERO_SPAWN.x,
@@ -291,6 +136,7 @@
   const sceneObjs = { hero: null, gate: null };
   let _initialized = false;
   let _domBound = false;
+  let _domAbortController = null;
   let _rafId = null;
   let _lastRafTs = 0;
 
@@ -394,12 +240,11 @@
   }
 
   function getWallMaxHp() {
-    const spec = WALL_SPECS[Math.max(1, Math.min(5, state.wallLv))];
-    return spec ? spec.hp : 1000;
+    return GR ? GR.getWallMaxHp(state.wallLv) : 1000;
   }
 
   function getHeroBagCap() {
-    return BAG_CAPS[Math.max(0, Math.min(2, state.bagLv))] || 15;
+    return GR ? GR.getHeroBagCap(state.bagLv) : 15;
   }
 
   function getBagKeyForItem(type) {
@@ -1009,6 +854,9 @@
 
   function spawnBurstVfx(x, y, z, color, count = 6) {
     const Engine = window.Engine;
+    if (window.RenderPools && window.RenderPools.spawnBurst(x, y, z, color, count, Boolean(Engine && Engine.IS_MOBILE))) {
+      return;
+    }
     if (!Engine || !Engine.vfxGroup) return;
     const cap = Engine.IS_MOBILE ? Math.min(3, count) : Math.min(6, count);
     const geo = getBurstGeo();
@@ -1028,6 +876,9 @@
   }
 
   function spawnFlyingItem(itemType, sx, sy, sz, tx, ty, tz, onArrive) {
+    if (window.RenderPools && window.RenderPools.spawnFlyingItem(itemType, sx, sy, sz, tx, ty, tz, onArrive)) {
+      return;
+    }
     const Engine = window.Engine;
     const Entities = window.Entities;
     if (!Engine || !Engine.vfxGroup || !Entities) {
@@ -1146,6 +997,9 @@
   }
 
   function spawnShockwaveRing(x, y, z, color, maxScale, dur = 0.4) {
+    if (window.RenderPools && window.RenderPools.spawnRing(x, y, z, color, maxScale, dur)) {
+      return;
+    }
     const Engine = window.Engine;
     if (!Engine || !Engine.vfxGroup) return;
     if (!_ringGeo) _ringGeo = new THREE.RingGeometry(0.55, 0.8, 24);
@@ -1216,7 +1070,10 @@
     // Single-target skill hit (1 monster only, prioritizing normal mobs over bosses)
     damageMonster(target, dmg);
 
-    // Dedicated 1~6 Stage 3D VFX + GLSL Shaders (Guide 06 & Guide 08)
+    // Dedicated 1~6 Stage 3D VFX + GLSL Shaders (Guide 06 & Guide 08) + HD-2D Slash Arc
+    if (window.RenderPools && window.RenderPools.spawnSlashArc) {
+      window.RenderPools.spawnSlashArc(tx, 1.05, tz, tx - player.x, 2.2);
+    }
     if (window.SkillVFX) {
       window.SkillVFX.castStageSkill(st, { x: player.x, z: player.z }, { x: tx, z: tz }, def.radius, [{ x: tx, z: tz }]);
     }
@@ -1251,7 +1108,9 @@
     const Entities = window.Entities;
     if (!Engine || !Entities) return;
 
-    const ent = Entities.createCuteMonster(theme.species, phase);
+    const ent = (window.RenderPools && window.RenderPools.acquireMonster)
+      ? window.RenderPools.acquireMonster(theme.species, phase, isBoss)
+      : Entities.createCuteMonster(theme.species, phase, isBoss);
     const sx = 34.0 + Math.random() * 2.5;
     const sz = (Math.random() - 0.5) * 5.6;
     ent.root.position.set(sx, 0, sz);
@@ -2296,7 +2155,11 @@
     for (let i = runtime.monsters.length - 1; i >= 0; i--) {
       const m = runtime.monsters[i];
       if (m.hp <= 0) {
-        if (Engine && Engine.unitGroup && m.entity && m.entity.root) Engine.unitGroup.remove(m.entity.root);
+        if (window.RenderPools && window.RenderPools.releaseMonster) {
+          window.RenderPools.releaseMonster(m.entity);
+        } else if (Engine && Engine.unitGroup && m.entity && m.entity.root) {
+          Engine.unitGroup.remove(m.entity.root);
+        }
         state.gems += m.cash;
         spawnBurstVfx(m.x, 0.8, m.z, 0x4ade80, 5);
         spawnFloatingText(m.x, 1.8, m.z, `+💵 ${m.cash}`, "#4ade80");
@@ -2325,8 +2188,14 @@
         m.hitFlashTimer = Math.max(0, m.hitFlashTimer - dt);
         const bounce = 1 + Math.sin((m.hitFlashTimer / 0.14) * Math.PI) * 0.18;
         m.entity.root.scale.setScalar((m.baseScale || 1.0) * bounce);
+        if (m.entity.sprite && m.entity.sprite.material) {
+          m.entity.sprite.material.color.setHex(m.hitFlashTimer > 0.03 ? 0xff9eb5 : 0xffffff);
+        }
       } else {
         m.entity.root.scale.setScalar(m.baseScale || 1.0);
+        if (m.entity.sprite && m.entity.sprite.material) {
+          m.entity.sprite.material.color.setHex(0xffffff);
+        }
       }
       window.Entities.animateCuteMonster(m.entity, dt, false);
     }
@@ -2334,6 +2203,9 @@
 
   function updateVfx(dt) {
     const Engine = window.Engine;
+    if (window.RenderPools) {
+      window.RenderPools.update(dt);
+    }
     for (let i = runtime.fxMeshes.length - 1; i >= 0; i--) {
       const fx = runtime.fxMeshes[i];
       fx.life += dt;
@@ -2384,12 +2256,16 @@
       }
     }
 
-    // Animate elastic building pop-in bounce
+    // Animate elastic building pop-in bounce (Elastic-Out overshoot)
     for (let i = runtime.popAnims.length - 1; i >= 0; i--) {
       const pa = runtime.popAnims[i];
       pa.t += dt;
       const p = Math.min(1, pa.t / pa.dur);
-      const ease = p < 0.65 ? (p / 0.65) * 1.15 : 1.15 - ((p - 0.65) / 0.35) * 0.15;
+      let ease = 1;
+      if (p < 1) {
+        const c4 = (2 * Math.PI) / 3;
+        ease = p <= 0 ? 0.05 : 1 + Math.pow(2, -10 * p) * Math.sin((p * 10 - 0.75) * c4);
+      }
       pa.obj.scale.setScalar(Math.max(0.05, ease));
       if (p >= 1) {
         pa.obj.scale.setScalar(1);
@@ -2875,9 +2751,12 @@
   function bindDOM() {
     if (_domBound) return;
     _domBound = true;
+    if (_domAbortController) _domAbortController.abort();
+    _domAbortController = typeof AbortController === "function" ? new AbortController() : null;
+    const sigOpt = _domAbortController ? { signal: _domAbortController.signal } : undefined;
 
-    window.addEventListener("keydown", (e) => input.keys.add(e.code));
-    window.addEventListener("keyup", (e) => input.keys.delete(e.code));
+    window.addEventListener("keydown", (e) => input.keys.add(e.code), sigOpt);
+    window.addEventListener("keyup", (e) => input.keys.delete(e.code), sigOpt);
 
     const joyZone = document.getElementById("joystick-zone");
     const joyBase = document.getElementById("joystick-base");
@@ -2914,7 +2793,7 @@
         input.joyX = sx / maxR;
         input.joyY = sy / maxR;
         if (joyStick) joyStick.style.transform = `translate(${sx}px, ${sy}px)`;
-      });
+      }, sigOpt);
       const endJoy = (e) => {
         if (e.pointerId !== input.joyId) return;
         input.joyActive = false; input.joyX = 0; input.joyY = 0;
@@ -2925,8 +2804,8 @@
         }
         if (joyStick) joyStick.style.transform = "translate(0px, 0px)";
       };
-      window.addEventListener("pointerup", endJoy);
-      window.addEventListener("pointercancel", endJoy);
+      window.addEventListener("pointerup", endJoy, sigOpt);
+      window.addEventListener("pointercancel", endJoy, sigOpt);
     }
 
     document.getElementById("btn-start-mission")?.addEventListener("click", () => {
@@ -3057,9 +2936,16 @@
     document.getElementById("btn-retry-wave")?.addEventListener("click", () => {
       document.getElementById("gameover-modal")?.classList.remove("open");
       runtime.gameOver = false;
-      runtime.monsters.forEach((m) => window.Engine?.unitGroup?.remove(m.entity.root));
+      runtime.monsters.forEach((m) => {
+        if (window.RenderPools && window.RenderPools.releaseMonster) {
+          window.RenderPools.releaseMonster(m.entity);
+        } else {
+          window.Engine?.unitGroup?.remove(m.entity.root);
+        }
+      });
       runtime.monsters = [];
       runtime.projectiles = [];
+      if (window.RenderPools && window.RenderPools.clearActive) window.RenderPools.clearActive();
       if (window.SkillVFX) window.SkillVFX.clearAll();
       runtime.stageActive = false;
       runtime.battleElapsed = 0;
@@ -3733,17 +3619,57 @@
     _rafId = requestAnimationFrame(loop);
   }
 
-  function init() {
+  function updateLoadingUI(loaded, total, pct) {
+    if (typeof document === "undefined") return;
+    const fill = document.getElementById("loading-bar-fill");
+    const pctEl = document.getElementById("loading-pct");
+    const statusEl = document.getElementById("loading-status");
+    if (fill) fill.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (statusEl) {
+      statusEl.textContent = total > 0 ? `에셋 디코딩 중 (${loaded}/${total})` : "준비 완료";
+    }
+  }
+
+  async function init() {
     if (_initialized) return;
     _initialized = true;
     loadGame();
+
+    if (typeof window !== "undefined" && window.AssetPreloader && typeof window.AssetPreloader.preloadAll === "function") {
+      try {
+        await window.AssetPreloader.preloadAll(updateLoadingUI);
+      } catch (e) {
+        console.warn("Asset preloading fallback:", e);
+      }
+    }
+
     const container = document.getElementById("webgl-container");
     if (window.Engine) window.Engine.init(container);
     if (window.SkillVFX) window.SkillVFX.init();
-    window.addEventListener("resize", () => window.Engine && window.Engine.resize());
+    if (window.RenderPools && window.Engine) {
+      window.RenderPools.init(window.Engine.vfxGroup, window.Engine.unitGroup);
+    }
+
     buildWorld();
     bindDOM();
+
+    const sigOpt = _domAbortController ? { signal: _domAbortController.signal } : undefined;
+    window.addEventListener("resize", () => window.Engine && window.Engine.resize(), sigOpt);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") _lastRafTs = 0;
+    }, sigOpt);
+    window.addEventListener("pagehide", () => {
+      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+      if (_domAbortController) _domAbortController.abort();
+      if (window.RenderPools) window.RenderPools.disposeAll();
+      if (window.AssetPreloader) window.AssetPreloader.disposeAll();
+      if (window.Engine && window.Engine.dispose) window.Engine.dispose();
+    }, sigOpt);
+
     syncHUD(true);
+    const loadingOverlay = document.getElementById("asset-loading-overlay");
+    if (loadingOverlay) loadingOverlay.classList.add("hidden");
     _rafId = requestAnimationFrame(loop);
   }
 

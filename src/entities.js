@@ -33,26 +33,143 @@
     }
   }
 
+  function sr() {
+    return typeof window !== "undefined" ? window.SpriteRenderer : null;
+  }
+
+  function preloader() {
+    return typeof window !== "undefined" ? window.AssetPreloader : null;
+  }
+
+  function addAo(parent, radius, yOffset = 0.025) {
+    if (typeof window !== "undefined" && window.Engine && typeof window.Engine.addContactAO === "function") {
+      return window.Engine.addContactAO(parent, radius, yOffset);
+    }
+    return null;
+  }
+
   // ---------------------------------------------------------------------------
-  // Character / Stack / Machine / Truck Delegates -> window.ChibiCharacters
+  // Character / Stack / Machine / Truck Delegates -> HD-2D SpriteRenderer + Fallbacks
   // ---------------------------------------------------------------------------
   function createPlayerHero() {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      addAo(root, 0.92, 0.025);
+
+      const sprite = SR.createBillboardSprite("wizard_idle", {
+        w: 2.15,
+        h: 2.15,
+        anchorY: 0.06,
+      });
+      root.add(sprite);
+
+      const backStackAnchor = new THREE.Group();
+      backStackAnchor.position.set(-0.55, 0.55, -0.18);
+      root.add(backStackAnchor);
+
+      const guideArrowGroup = new THREE.Group();
+      const arrowHolder = new THREE.Group();
+      arrowHolder.position.set(0, 0.06, 1.55);
+      arrowHolder.rotation.y = -Math.PI * 0.5;
+      const arrowTex = preloader() ? preloader().getSpriteTexture("guide_arrow", false) : null;
+      const arrowMat = new THREE.MeshBasicMaterial({
+        map: arrowTex || null,
+        color: arrowTex ? 0xffffff : 0x4ade80,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const arrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), arrowMat);
+      arrowMesh.rotation.x = -Math.PI * 0.5;
+      arrowHolder.add(arrowMesh);
+      guideArrowGroup.add(arrowHolder);
+      root.add(guideArrowGroup);
+
+      return {
+        root,
+        sprite,
+        backStackAnchor,
+        guideArrowGroup,
+        isHD2D: true,
+        _facingLeft: false,
+        _animTime: 0,
+        tierScale: 1.0,
+      };
+    }
     return chibi().createAlchemistHero();
   }
 
   function updateHeroTier(hero, tier) {
+    if (hero && hero.isHD2D && hero.sprite) {
+      hero.tierScale = 1 + Math.min(tier || 0, 5) * 0.035;
+      const sz = 2.15 * hero.tierScale;
+      hero.sprite.userData._baseW = sz;
+      hero.sprite.userData._baseH = sz;
+      return;
+    }
     return chibi().updateHeroTier(hero, tier);
   }
 
   function animatePlayerHero(hero, state, dt) {
+    if (hero && hero.isHD2D && sr()) {
+      return sr().animateHeroSprite(hero, state, dt);
+    }
     return chibi().animateHero(hero, state, dt);
   }
 
-  function createFairyWorker(idx) {
+  function createFairyWorker(idx = 0) {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      addAo(root, 0.68, 0.025);
+
+      const isOre = idx % 2 === 0;
+      const isTier2 = idx >= 2;
+      const roleRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.62, 20),
+        new THREE.MeshBasicMaterial({
+          color: isTier2 ? 0xfacc15 : (isOre ? 0x38bdf8 : 0xc084fc),
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: isTier2 ? 0.65 : 0.45,
+          depthWrite: false,
+        })
+      );
+      roleRing.rotation.x = -Math.PI * 0.5;
+      roleRing.position.y = 0.03;
+      root.add(roleRing);
+
+      const sprite = SR.createBillboardSprite("fairy_worker", {
+        w: isTier2 ? 1.62 : 1.45,
+        h: isTier2 ? 1.62 : 1.45,
+        anchorY: 0.06,
+        color: isOre ? 0xe0f2fe : 0xf5d0fe,
+        phase: (idx * 1.37) % (Math.PI * 2),
+      });
+      root.add(sprite);
+
+      const bagAnchor = new THREE.Group();
+      bagAnchor.position.set(0, 0.52, -0.25);
+      bagAnchor.scale.setScalar(0.68);
+      root.add(bagAnchor);
+
+      return {
+        root,
+        sprite,
+        bagAnchor,
+        isHD2D: true,
+        _facingLeft: false,
+        _animTime: (idx * 1.37) % (Math.PI * 2),
+      };
+    }
     return chibi().createFairyWorker(idx);
   }
 
   function animateFairy(fairy, dt) {
+    if (fairy && fairy.isHD2D && sr()) {
+      return sr().animateFairySprite(fairy, dt);
+    }
     return chibi().animateFairy(fairy, dt);
   }
 
@@ -64,7 +181,33 @@
     return chibi().animateCustomer(cust, walking, dt);
   }
 
+  const ITEM_SPRITE_BY_TYPE = {
+    ore: "brick_crystal",
+    blue_ore: "brick_crystal",
+    stardust: "crystal_icon",
+    gold: "hex_mana_gem",
+    star_crystal: "brick_crystal",
+    philosopher_stone: "brick_potion",
+    cash_bundle: "hex_mana_gem",
+    berry: "brick_berry",
+    jelly: "brick_jelly",
+  };
+
   function createItemBlock(itemType) {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const assetId = ITEM_SPRITE_BY_TYPE[itemType] || "brick_crystal";
+      const g = new THREE.Group();
+      const sp = SR.createBillboardSprite(assetId, {
+        w: 0.58,
+        h: 0.58,
+        anchorY: 0.25,
+        alphaTest: 0.05,
+      });
+      g.add(sp);
+      g.userData.itemType = itemType;
+      return g;
+    }
     return chibi().createResourceCrate(itemType);
   }
 
@@ -72,7 +215,28 @@
     return typeof window !== "undefined" ? window.CocBuildings : null;
   }
 
+  const MACHINE_SPRITE_BY_KIND = {
+    cutter: "gold_kiln",
+    cauldron: "cauldron_station",
+    distillery: "star_gold_mixer",
+  };
+
   function createProductionMachine(kind) {
+    const SR = sr();
+    const assetId = MACHINE_SPRITE_BY_KIND[kind];
+    if (SR && assetId && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      addAo(root, 1.85, 0.025);
+      const visualRoot = new THREE.Group();
+      const sprite = SR.createBillboardSprite(assetId, {
+        w: 3.45,
+        h: 3.45,
+        anchorY: 0.06,
+      });
+      visualRoot.add(sprite);
+      root.add(visualRoot);
+      return { root, visualRoot, sprite, isHD2D: true, _animTime: 0 };
+    }
     if (cocBld() && typeof cocBld().createProductionMachine === "function") {
       return cocBld().createProductionMachine(kind);
     }
@@ -80,6 +244,9 @@
   }
 
   function animateProductionMachine(machine, processing, dt) {
+    if (machine && machine.isHD2D && sr()) {
+      return sr().animateBuildingSprite(machine, processing, dt);
+    }
     if (cocBld() && typeof cocBld().animateProductionMachine === "function" && machine && (machine.cogs || machine.liquid || machine.turbineMesh || machine.activeGlow)) {
       return cocBld().animateProductionMachine(machine, processing, dt);
     }
@@ -102,11 +269,60 @@
     return chibi().animateRoyalTradeWagon(wagon, speed, dt);
   }
 
-  function createCuteMonster(species, waveTier) {
+  const MONSTER_SPECIES_SET = new Set(["forest", "orc", "zombie", "vampire", "demon"]);
+
+  function createCuteMonster(species, waveTier, isBoss = false) {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      addAo(root, isBoss ? 1.05 : 0.72, 0.024);
+      const validSpecies = MONSTER_SPECIES_SET.has(species);
+      const assetId = validSpecies
+        ? `${isBoss ? "boss_" : "monster_"}${species}`
+        : (isBoss ? "slime_king" : "slime_normal");
+
+      const sprite = SR.createBillboardSprite(assetId, {
+        w: 1.85,
+        h: 1.85,
+        anchorY: 0.06,
+      });
+      root.add(sprite);
+
+      const barRoot = new THREE.Group();
+      barRoot.position.set(0, 1.98, 0);
+      const bg = new THREE.Mesh(
+        new THREE.BoxGeometry(1.18, 0.14, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0x1e132e })
+      );
+      barRoot.add(bg);
+      const fillPivot = new THREE.Group();
+      fillPivot.position.set(-0.55, 0, 0.02);
+      const fill = new THREE.Mesh(
+        new THREE.BoxGeometry(1.10, 0.09, 0.07),
+        new THREE.MeshBasicMaterial({ color: 0xff5277 })
+      );
+      fill.position.set(0.55, 0, 0);
+      fillPivot.add(fill);
+      barRoot.add(fillPivot);
+      root.add(barRoot);
+
+      return {
+        root,
+        sprite,
+        hpFillPivot: fillPivot,
+        isHD2D: true,
+        species,
+        isBoss,
+        _animTime: Math.random() * 6.28,
+      };
+    }
     return chibi().createCuteMonster(species, waveTier);
   }
 
   function animateCuteMonster(monster, dt, slowed) {
+    if (monster && monster.isHD2D && sr()) {
+      return sr().animateMonsterSprite(monster, dt, slowed);
+    }
     return chibi().animateCuteMonster(monster, dt, slowed);
   }
 
@@ -400,6 +616,91 @@
   }
 
   function createVillageGate(x = 24.0, z = 0.0, badgeText = "🏰 동쪽 수호 성문") {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      addAo(root, { w: 3.2, d: 8.6, yOffset: 0.025 });
+
+      const archSprite = SR.createBillboardSprite("arch_gate", {
+        w: 4.5,
+        h: 4.5,
+        anchorY: 0.06,
+      });
+      root.add(archSprite);
+
+      [-3.6, 3.6].forEach((fz) => {
+        const fence = SR.createBillboardSprite("fence_segment", {
+          w: 2.55,
+          h: 2.55,
+          anchorY: 0.06,
+          flipped: fz < 0,
+        });
+        fence.position.set(0, 0, fz);
+        root.add(fence);
+      });
+
+      const barrierMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.18,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const barrierMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 3.0), barrierMat);
+      barrierMesh.position.set(0.45, 1.55, 0);
+      barrierMesh.scale.z = 8.4;
+      barrierMesh.rotation.y = Math.PI * 0.5;
+      root.add(barrierMesh);
+
+      const hpBarGroup = new THREE.Group();
+      hpBarGroup.position.set(0, 3.9, 0);
+      const barBg = new THREE.Mesh(
+        new THREE.BoxGeometry(5.36, 0.34, 0.36),
+        new THREE.MeshBasicMaterial({ color: 0x161224 })
+      );
+      hpBarGroup.add(barBg);
+      const hpFillPivot = new THREE.Group();
+      hpFillPivot.position.set(-2.6, 0.06, 0);
+      const barFg = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 0.24, 0.40),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+      );
+      barFg.position.set(2.6, 0, 0);
+      hpFillPivot.add(barFg);
+      hpBarGroup.add(hpFillPivot);
+      root.add(hpBarGroup);
+
+      let bannerSprite = null;
+      if (badgeText) {
+        bannerSprite = createOverheadBannerSprite({
+          text: badgeText,
+          x: 0,
+          y: 4.75,
+          z: 0,
+          w: 5.0,
+          h: 1.15,
+          accentColor: "#ffe4e6",
+          borderColor: "#38bdf8",
+          renderOrder: 999,
+        });
+        root.add(bannerSprite);
+      }
+
+      return {
+        root,
+        archSprite,
+        barrierMesh,
+        barrierMat,
+        hpFillPivot,
+        hpFgMesh: barFg,
+        bannerSprite,
+        isHD2D: true,
+        tier: 0,
+        _phase: 0,
+      };
+    }
+
     const gate = chibi().createVillageGate();
     gate.root.position.set(x, 0, z);
     if (badgeText) {
@@ -456,14 +757,74 @@
   }
 
   function updateVillageGateTier(gate, tier) {
+    if (gate && gate.isHD2D) {
+      const t = Math.max(0, Math.min(3, Math.floor(Number(tier) || 0)));
+      gate.tier = t;
+      const tierColors = [0x38bdf8, 0xc084fc, 0xfacc15, 0xf43f5e];
+      if (gate.barrierMat) {
+        gate.barrierMat.color.setHex(tierColors[t] || 0x38bdf8);
+        gate.barrierMat.opacity = 0.16 + t * 0.05;
+      }
+      if (gate.archSprite) {
+        const sc = 4.5 * (1 + t * 0.04);
+        gate.archSprite.scale.set(sc, sc, 1);
+      }
+      return;
+    }
     return chibi().updateVillageGateTier(gate, tier);
   }
 
   function animateVillageGate(gate, underAttack, dt) {
+    if (gate && gate.isHD2D) {
+      gate._phase = (gate._phase || 0) + (dt || 0.016);
+      if (gate.barrierMat) {
+        gate.barrierMat.opacity = (underAttack ? 0.34 : 0.18) + Math.sin(gate._phase * 4) * 0.05;
+      }
+      return;
+    }
     return chibi().animateVillageGate(gate, underAttack, dt);
   }
 
+  const CATEGORY_SPRITE_BY_KIND = {
+    alchemy_lab: "energy_lab",
+    automation_guild: "fairy_shrine",
+  };
+
   function createCategoryBuilding(kind, x = 0, z = 0, badgeText = "", accentHex = "#ffd56b") {
+    const SR = sr();
+    const assetId = CATEGORY_SPRITE_BY_KIND[kind];
+    if (SR && assetId && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      const isLab = kind === "alchemy_lab";
+      addAo(root, isLab ? 2.2 : 1.9, 0.025);
+      const visualRoot = new THREE.Group();
+      const sprite = SR.createBillboardSprite(assetId, {
+        w: isLab ? 4.25 : 3.65,
+        h: isLab ? 4.25 : 3.65,
+        anchorY: 0.06,
+      });
+      visualRoot.add(sprite);
+      root.add(visualRoot);
+
+      let bannerSprite = null;
+      if (badgeText) {
+        bannerSprite = createOverheadBannerSprite({
+          text: badgeText,
+          x: 0,
+          y: 4.3,
+          z: 0,
+          w: 3.9,
+          h: 0.92,
+          accentColor: accentHex,
+          borderColor: accentHex,
+          renderOrder: 999,
+        });
+        root.add(bannerSprite);
+      }
+      return { root, visualRoot, sprite, bannerSprite, isHD2D: true, kind, _animTime: 0 };
+    }
+
     const bld = (cocBld() && (kind === "alchemy_lab" || kind === "automation_guild"))
       ? cocBld().createCategoryBuilding(kind)
       : chibi().createCategoryBuilding(kind);
@@ -487,10 +848,20 @@
   }
 
   function updateAlchemyLabTier(lab, tier) {
+    if (lab && lab.isHD2D && lab.sprite) {
+      const t = Math.max(0, Math.min(3, Number(tier) || 0));
+      const sz = 4.25 * (1 + t * 0.03);
+      lab.sprite.userData._baseW = sz;
+      lab.sprite.userData._baseH = sz;
+      return;
+    }
     return chibi().updateAlchemyLabTier(lab, tier);
   }
 
   function animateCategoryBuilding(building, dt) {
+    if (building && building.isHD2D && sr()) {
+      return sr().animateBuildingSprite(building, true, dt);
+    }
     return chibi().animateCategoryBuilding(building, dt);
   }
 
@@ -544,6 +915,41 @@
   }
 
   function createSalesStall(x = -16.5, z = 0.5, badgeText = "🏛️ 원석 교역소") {
+    const SR = sr();
+    if (SR && typeof THREE !== "undefined") {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      addAo(root, 2.0, 0.025);
+      const visualRoot = new THREE.Group();
+      const sprite = SR.createBillboardSprite("sales_stall", {
+        w: 3.55,
+        h: 3.55,
+        anchorY: 0.06,
+      });
+      visualRoot.add(sprite);
+      root.add(visualRoot);
+
+      const stockAnchor = new THREE.Group();
+      stockAnchor.position.set(0.35, 1.08, 0);
+      root.add(stockAnchor);
+
+      let bannerSprite = null;
+      if (badgeText) {
+        bannerSprite = createOverheadBannerSprite({
+          text: badgeText,
+          x: 0,
+          y: 3.9,
+          z: 0,
+          w: 3.7,
+          h: 0.88,
+          accentColor: "#e0f2fe",
+          borderColor: "#38bdf8",
+          renderOrder: 999,
+        });
+        root.add(bannerSprite);
+      }
+      return { root, visualRoot, sprite, stockAnchor, bannerSprite, isHD2D: true, _animTime: 0 };
+    }
     if (cocBld() && typeof cocBld().createOreMarketBuilding === "function") {
       const bld = cocBld().createOreMarketBuilding();
       bld.root.position.set(x, 0, z);
@@ -708,6 +1114,16 @@
     const stackAnchor = new THREE.Group();
     stackAnchor.position.set(0, 0.27, 0);
     root.add(stackAnchor);
+
+    if (sr()) {
+      const pedSprite = sr().createBillboardSprite("gem_pedestal", {
+        w: 1.65,
+        h: 1.65,
+        anchorY: 0.06,
+      });
+      pedSprite.position.set(0, 0.26, -0.82);
+      visualRoot.add(pedSprite);
+    }
 
     // Fixed Overhead Mini Sign ("💰 돈 받는 곳" etc.) so empty/full cash pedestals are always clear
     const labelSprite = createOverheadBannerSprite({
@@ -916,10 +1332,22 @@
     const L = loader();
 
     let built = false;
-    if (customNode) {
+    if (sr() && (isOre || kind === "stardust")) {
+      const nodeSprite = sr().createBillboardSprite(isOre ? "crystal_node" : "stardust_node", {
+        w: 2.25,
+        h: 2.25,
+        anchorY: 0.06,
+        flipped: ((Math.abs(Math.round(x + z))) % 2) === 1,
+      });
+      if (nodeSprite) {
+        visualRoot.add(nodeSprite);
+        built = true;
+      }
+    }
+    if (!built && customNode) {
       customNode.build();
       built = true;
-    } else if (L && L.hasRole && L.hasRole(role)) {
+    } else if (!built && L && L.hasRole && L.hasRole(role)) {
       const inst = L.createInstance(role, {
         targetHeight: isOre ? 1.55 : 1.42,
         tint: isOre ? 0x3b9eff : 0x52eb7d,

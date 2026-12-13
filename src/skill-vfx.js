@@ -27,6 +27,13 @@
   function loadBundledTexture(key, repeat = false) {
     if (textures[key]) return textures[key];
     if (typeof THREE === "undefined") return null;
+    if (typeof window !== "undefined" && window.AssetPreloader && typeof window.AssetPreloader.getVfxTexture === "function") {
+      const pre = window.AssetPreloader.getVfxTexture(key, repeat);
+      if (pre) {
+        textures[key] = pre;
+        return pre;
+      }
+    }
     const bundle = typeof window !== "undefined" ? window.VFX_BUNDLE : null;
     const src = bundle && bundle[key];
     if (!src) return null;

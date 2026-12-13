@@ -52,9 +52,14 @@
   let _sceneryPopulated = false;
   const camPan = { active: false, tx: 0, tz: 0, timer: 0, duration: 1.4 };
   const fireflies = [];
+  const swayTrees = [];
   let ambientTime = 0;
 
   function getCocTexture(name, repeatX = 1, repeatY = 1) {
+    if (typeof window !== "undefined" && window.AssetPreloader && typeof window.AssetPreloader.getCocTexture === "function") {
+      const pre = window.AssetPreloader.getCocTexture(name, repeatX, repeatY);
+      if (pre) return pre;
+    }
     const cacheKey = name + ":" + repeatX + "x" + repeatY;
     if (_cocTexCache[cacheKey]) return _cocTexCache[cacheKey];
     const bundle = typeof window !== "undefined" ? window.COC_TEXTURES_BUNDLE : null;
@@ -601,12 +606,24 @@
 
     const starSpireMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.5, roughness: 0.15 });
     const starCapMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.25 });
-    for (const [sx, sz, sc] of [[12.1, 10.7, 0.9], [12.3, 17.5, 1.05], [1.4, 17.7, 0.8], [10.8, 18.0, 0.72]]) {
+    for (let mi = 0; mi < 4; mi++) {
+      const [sx, sz, sc] = [[12.1, 10.7, 0.9], [12.3, 17.5, 1.05], [1.4, 17.7, 0.8], [10.8, 18.0, 0.72]][mi];
       const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.38 * sc, 0), starSpireMat);
       sp.position.set(sx, 0.55 * sc, sz);
       sp.scale.set(0.75, 1.6, 0.75);
       sp.castShadow = false;
       envGroup.add(sp);
+      if (typeof window !== "undefined" && window.SpriteRenderer) {
+        const mSpr = window.SpriteRenderer.createBillboardSprite(
+          mi % 2 === 0 ? "glow_mushroom_1" : "glow_mushroom_2",
+          { w: 0.95 * sc, h: 0.95 * sc, anchorY: 0.06 }
+        );
+        if (mSpr) {
+          mSpr.position.set(sx - 0.36, 0.02, sz + 0.28);
+          envGroup.add(mSpr);
+          continue;
+        }
+      }
       const mush = new THREE.Mesh(new THREE.SphereGeometry(0.24 * sc, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), starCapMat);
       mush.position.set(sx - 0.32, 0.22 * sc, sz + 0.24);
       mush.castShadow = false;
@@ -655,16 +672,35 @@
     const sharedBloomMat = new THREE.MeshLambertMaterial({ color: 0xfde047 });
     const sharedBloomGeo = new THREE.SphereGeometry(0.09, 6, 6);
 
+    const SR = typeof window !== "undefined" ? window.SpriteRenderer : null;
+    const treeIds = ["fairy_tree_1", "fairy_tree_2", "fairy_tree_3"];
     for (let ti = 0; ti < treePositions.length; ti++) {
       const [tx, tz] = treePositions[ti];
       const isCornerTree = Math.abs(tx) < 17 && Math.abs(tz) < 15;
-      const sc = isCornerTree ? 0.82 : (0.95 + (ti % 3) * 0.14);
+      const sc = isCornerTree ? 0.84 : (0.95 + (ti % 3) * 0.14);
       const g = new THREE.Group();
       g.position.set(tx, 0, tz);
-      g.rotation.y = (ti * 1.7) % 6.28;
       g.scale.setScalar(sc);
       addContactAO(g, 1.55, 0.022);
 
+      if (SR) {
+        const treeId = treeIds[ti % treeIds.length];
+        const treeSp = SR.createBillboardSprite(treeId, {
+          w: 3.9,
+          h: 4.1,
+          anchorY: 0.06,
+          flipped: ti % 2 === 1,
+          phase: ti * 0.9,
+        });
+        if (treeSp) {
+          g.add(treeSp);
+          swayTrees.push({ sprite: treeSp, phase: ti * 0.9 });
+          envGroup.add(g);
+          continue;
+        }
+      }
+
+      g.rotation.y = (ti * 1.7) % 6.28;
       const rootFlare = new THREE.Mesh(sharedRootGeo, sharedTrunkMat);
       rootFlare.position.y = 0.22;
       g.add(rootFlare);
@@ -673,7 +709,6 @@
       trunk.castShadow = true;
       g.add(trunk);
 
-      // Multi-layered lush CoC oak canopy (dark underside -> emerald body -> sunlit crown)
       const c1 = new THREE.Mesh(sharedCrownBaseGeo, sharedCrownDarkMat);
       c1.position.set(0, 1.85, 0);
       c1.scale.set(1.15, 0.78, 1.12);
@@ -696,7 +731,6 @@
       c4.castShadow = true;
       g.add(c4);
 
-      // Subtle wildflower accent near base
       const fl = new THREE.Mesh(sharedBloomGeo, sharedBloomMat);
       fl.position.set(0.52, 0.12, 0.42);
       g.add(fl);
@@ -971,9 +1005,11 @@
       }
     }
     if (renderer && container) {
-      const prCap = IS_MOBILE ? 1.35 : 2;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prCap));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
+      if (typeof window !== "undefined" && window.AssetPreloader && typeof window.AssetPreloader.attachRenderer === "function") {
+        window.AssetPreloader.attachRenderer(renderer);
+      }
       if (renderer.shadowMap) {
         renderer.shadowMap.enabled = true;
         if (THREE.PCFSoftShadowMap !== undefined) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1068,8 +1104,10 @@
     camera.fov = aspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, aspect)))) : CAM_FOV;
     camera.updateProjectionMatrix();
     if (renderer) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (renderer.setPixelRatio) renderer.setPixelRatio(dpr);
       renderer.setSize(w, h);
-      if (bloomComposer) bloomComposer.setSize(w, h, renderer.getPixelRatio ? renderer.getPixelRatio() : 1);
+      if (bloomComposer) bloomComposer.setSize(w, h, dpr);
     }
   }
 
@@ -1137,7 +1175,7 @@
       }
     }
 
-    // Animate ambient starlight fireflies (shared materials per color, only position animated on mobile)
+    // Animate ambient starlight fireflies & HD-2D tree wind sway
     ambientTime += step;
     for (const f of fireflies) {
       const t = ambientTime * f.spd + f.phase;
@@ -1148,6 +1186,11 @@
       );
       const pulse = 0.25 + 0.16 * Math.sin(t * 1.6);
       f.sp.scale.setScalar(pulse);
+    }
+    if (typeof window !== "undefined" && window.SpriteRenderer && swayTrees.length > 0) {
+      for (let i = 0; i < swayTrees.length; i++) {
+        window.SpriteRenderer.animateTreeSway(swayTrees[i].sprite, ambientTime, swayTrees[i].phase);
+      }
     }
   }
 
@@ -1173,6 +1216,25 @@
     }
   }
 
+  function dispose() {
+    fireflies.length = 0;
+    swayTrees.length = 0;
+    _sceneryPopulated = false;
+    if (_shadowTex && _shadowTex.dispose) { _shadowTex.dispose(); _shadowTex = null; }
+    if (_glowTex && _glowTex.dispose) { _glowTex.dispose(); _glowTex = null; }
+    if (_cocAoGeo && _cocAoGeo.dispose) { _cocAoGeo.dispose(); _cocAoGeo = null; }
+    if (_cocAoMat && _cocAoMat.dispose) { _cocAoMat.dispose(); _cocAoMat = null; }
+    if (_cocAoRectMat && _cocAoRectMat.dispose) { _cocAoRectMat.dispose(); _cocAoRectMat = null; }
+    Object.keys(_cocTexCache).forEach((k) => {
+      if (_cocTexCache[k] && _cocTexCache[k].dispose) _cocTexCache[k].dispose();
+      delete _cocTexCache[k];
+    });
+    if (bloomComposer && bloomComposer.dispose) bloomComposer.dispose();
+    bloomComposer = null;
+    if (renderer && renderer.dispose) renderer.dispose();
+    renderer = null;
+  }
+
   window.Engine = {
     init,
     resize,
@@ -1180,6 +1242,7 @@
     addShake,
     worldToScreen,
     render,
+    dispose,
     setUnlockedEraVisuals,
     panCameraTo,
     getCameraPanState,

@@ -388,6 +388,171 @@
       "anchor": { "x": 0.5, "y": 0.5 },
       "worldSize": { "w": 1.0, "h": 1.0 },
       "tileable": false
+    },
+    {
+      "id": "gold_kiln",
+      "nameKo": "금 나와라 뚝딱 가마",
+      "category": "buildings",
+      "path": "assets/buildings/gold_kiln.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.4, "h": 3.4 },
+      "tileable": false
+    },
+    {
+      "id": "star_gold_mixer",
+      "nameKo": "우주최강 금별 믹서기",
+      "category": "buildings",
+      "path": "assets/buildings/star_gold_mixer.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.5, "h": 3.5 },
+      "tileable": false
+    },
+    {
+      "id": "energy_lab",
+      "nameKo": "몽글몽글 연구실",
+      "category": "buildings",
+      "path": "assets/buildings/energy_lab.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 4.2, "h": 4.2 },
+      "tileable": false
+    },
+    {
+      "id": "fairy_shrine",
+      "nameKo": "요정 소환 신전",
+      "category": "buildings",
+      "path": "assets/buildings/fairy_shrine.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.6, "h": 3.6 },
+      "tileable": false
+    },
+    {
+      "id": "stardust_node",
+      "nameKo": "별가루 채집 노드",
+      "category": "environment",
+      "path": "assets/environment/stardust_node.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.25, "h": 2.25 },
+      "tileable": false
+    },
+    {
+      "id": "monster_forest",
+      "nameKo": "숲속 동물 몬스터",
+      "category": "characters",
+      "path": "assets/characters/monster_forest.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 1.6, "h": 1.6 },
+      "tileable": false
+    },
+    {
+      "id": "boss_forest",
+      "nameKo": "고대 숲의 곰왕",
+      "category": "characters",
+      "path": "assets/characters/boss_forest.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.4, "h": 3.4 },
+      "tileable": false
+    },
+    {
+      "id": "monster_orc",
+      "nameKo": "오크 전사",
+      "category": "characters",
+      "path": "assets/characters/monster_orc.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 1.75, "h": 1.75 },
+      "tileable": false
+    },
+    {
+      "id": "boss_orc",
+      "nameKo": "대족장 오크 워로드",
+      "category": "characters",
+      "path": "assets/characters/boss_orc.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.6, "h": 3.6 },
+      "tileable": false
+    },
+    {
+      "id": "monster_zombie",
+      "nameKo": "묘지 좀비 기사",
+      "category": "characters",
+      "path": "assets/characters/monster_zombie.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 1.75, "h": 1.75 },
+      "tileable": false
+    },
+    {
+      "id": "boss_zombie",
+      "nameKo": "네크로 타이탄",
+      "category": "characters",
+      "path": "assets/characters/boss_zombie.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.8, "h": 3.8 },
+      "tileable": false
+    },
+    {
+      "id": "monster_vampire",
+      "nameKo": "뱀파이어 귀족",
+      "category": "characters",
+      "path": "assets/characters/monster_vampire.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 1.8, "h": 1.8 },
+      "tileable": false
+    },
+    {
+      "id": "boss_vampire",
+      "nameKo": "진조 블러드 로드",
+      "category": "characters",
+      "path": "assets/characters/boss_vampire.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 3.9, "h": 3.9 },
+      "tileable": false
+    },
+    {
+      "id": "monster_demon",
+      "nameKo": "심연 악마 전사",
+      "category": "characters",
+      "path": "assets/characters/monster_demon.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 1.85, "h": 1.85 },
+      "tileable": false
+    },
+    {
+      "id": "boss_demon",
+      "nameKo": "심연의 대마왕",
+      "category": "characters",
+      "path": "assets/characters/boss_demon.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 4.2, "h": 4.2 },
+      "tileable": false
     }
   ]
 }
