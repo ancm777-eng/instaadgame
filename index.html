@@ -3,295 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Arcane Starlight Atelier · 요정의 연금술 공방</title>
+  <title>요정의 연금술 마을 · Fairy Alchemy Arcade Idle</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
-  <link rel="stylesheet" href="style.css?v=20261205r2" />
+  <link rel="stylesheet" href="style.css?v=20261213" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-  <div id="app-shell">
-    <div id="mobile-frame">
-      <!-- Three.js WebGL 3D Viewport -->
-      <div id="webgl-container"></div>
+  <div id="game-root">
+    <!-- Three.js 2.5D/3D Viewport -->
+    <div id="webgl-container"></div>
 
-      <!-- 3D -> 2D Projected Floating Combat & Loot Text Layer -->
-      <div id="fx-overlay"></div>
+    <!-- 3D -> 2D Projected Floating Popups -->
+    <div id="fx-overlay" aria-hidden="true"></div>
 
-      <!-- Galaxy / Genesis Stage 6 Full-Screen Aura Overlay -->
-      <div id="genesis-overlay" aria-hidden="true"></div>
-
-      <!-- Minimal Hero Bag Pill (Only visible while carrying items) -->
-      <div id="hero-bag-float" class="hero-bag-float" style="display:none" aria-hidden="true">
-        <span class="hbf-cap num" id="hbf-cap">⛏️ 0/15 · ✨ 0/15</span>
-        <div class="hbf-bar-track"><div class="hbf-bar-fill" id="hbf-bar-fill"></div></div>
-        <div class="hbf-max-badge" id="hbf-max-badge" style="display:none">FULL</div>
+    <!-- Full-Viewport Floating Virtual Joystick Layer -->
+    <div id="joystick-layer">
+      <div id="joystick-base" aria-hidden="true">
+        <div id="joystick-knob"></div>
       </div>
+    </div>
 
-      <!-- Top Ultra-Slim Luxury Arcane HUD (Custom SVG Icons, Zero Raw Emojis) -->
-      <header id="hud-top">
-        <!-- Row 1: Stage/Timer, Immediate Start, Wall HP, Settings Cog -->
-        <div class="hud-row-1">
-          <div class="stage-cluster">
-            <span class="stage-badge" id="ui-stage-badge">STAGE 1/25 · P1</span>
-            <span class="stage-timer num" id="ui-wave-timer">02:20</span>
-            <button class="mini-gold-btn" id="btn-wave-now" title="다음 Stage 즉시 시작">
-              <svg viewBox="0 0 24 24" class="svg-xs"><path fill="currentColor" d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
-              시작
-            </button>
-          </div>
-
-          <div class="wall-cluster" id="btn-wall-quick" title="성벽 업그레이드 및 보수">
-            <div class="wall-meta">
-              <svg viewBox="0 0 24 24" class="svg-sm svg-shield"><path fill="currentColor" d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
-              <span class="wall-hp-text num" id="ui-hp">1,000/1,000</span>
-            </div>
-            <div class="wall-bar-track"><div class="wall-bar-fill" id="ui-hp-fill"></div></div>
-          </div>
-
-          <button class="settings-cog-btn" id="btn-settings-toggle" title="설정 메뉴">
-            <svg viewBox="0 0 24 24" class="svg-md"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.03 7.03 0 00-1.63-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.84a.5.5 0 00.12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"/></svg>
-          </button>
-        </div>
-
-        <!-- Settings Popover Drawer (Replaces 4 cluttered icon buttons) -->
-        <div id="settings-popover" class="settings-popover" aria-hidden="true">
-          <button class="sp-item" id="btn-home">🏡 광장 귀환</button>
-          <button class="sp-item" id="btn-mute">🔊 사운드 ON</button>
-          <button class="sp-item" id="btn-save">💾 저장하기</button>
-          <button class="sp-item danger" id="btn-reset">🗑️ 초기화</button>
-        </div>
-
-        <!-- Row 2: 4 Custom SVG Currency Pills + Bag Pill -->
-        <div class="hud-row-2">
-          <div class="currency-strip">
-            <div class="cur-pill cur-cash" data-res-info="cash" title="보유 캐시 (골드)">
-              <svg viewBox="0 0 24 24" class="svg-cur"><circle cx="12" cy="12" r="10" fill="#fbbf24"/><circle cx="12" cy="12" r="7" fill="#f59e0b"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6-1 1.6-2.5 2-2.5.9-2.5 2 1 1.8 2.5 1.8 2.5-.7 2.5-1.7" stroke="#fff7d6" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
-              <b class="num" id="ui-gems">50</b>
-            </div>
-            <div class="cur-pill cur-dim1" data-res-info="dim1" title="1차 차원 에너지">
-              <svg viewBox="0 0 24 24" class="svg-cur"><ellipse cx="12" cy="13" rx="9" ry="3.5" transform="rotate(-22 12 13)" stroke="#e9d5ff" stroke-width="1.5" fill="none"/><polygon points="12,3 18,10 12,21 6,10" fill="#a855f7"/><polygon points="12,3 18,10 12,11" fill="#e9d5ff" opacity="0.72"/></svg>
-              <b class="num" id="ui-dim1">0</b>
-            </div>
-            <div class="cur-pill cur-dim2" data-res-info="dim2" title="2차 차원 에너지">
-              <svg viewBox="0 0 24 24" class="svg-cur"><ellipse cx="12" cy="12" rx="9" ry="3.2" transform="rotate(35 12 12)" stroke="#7dd3fc" stroke-width="1.4" fill="none"/><ellipse cx="12" cy="12" rx="9" ry="3.2" transform="rotate(-35 12 12)" stroke="#e0f2fe" stroke-width="1.4" fill="none"/><circle cx="12" cy="12" r="4.5" fill="#06b6d4"/><circle cx="11" cy="10.8" r="1.6" fill="#ecfeff"/></svg>
-              <b class="num" id="ui-dim2">0</b>
-            </div>
-            <div class="cur-pill cur-dim3" data-res-info="dim3" title="3차 차원 에너지">
-              <svg viewBox="0 0 24 24" class="svg-cur"><circle cx="12" cy="12" r="9.5" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/><polygon points="12,1.5 14,7.5 20.5,4.5 16.5,10 22.5,12 16.5,14 20.5,19.5 14,16.5 12,22.5 10,16.5 3.5,19.5 7.5,14 1.5,12 7.5,10 3.5,4.5 10,7.5" fill="#facc15"/><circle cx="12" cy="12" r="4" fill="#fffbeb"/></svg>
-              <b class="num" id="ui-dim3">0</b>
-            </div>
-          </div>
-          <div class="bag-pill-hud" title="광석·금 가방 / 별가루·결정 가방">
-            <span class="num" id="ui-bag">
-              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/></svg>
-              <b id="ui-bag-ore">0/15</b> ·
-              <svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg>
-              <b id="ui-bag-star">0/15</b>
-            </span>
-          </div>
-        </div>
-
-        <!-- Row 3: Stored Resources Strip (Clickable Resource Info Pills) -->
-        <div class="hud-row-3">
-          <div class="res-pill res-ore" data-res-info="ore" title="보유 광석"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg> <b class="num" id="ui-res-ore">0</b></div>
-          <div class="res-pill res-star" data-res-info="stardust" title="보유 별가루"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg> <b class="num" id="ui-res-stardust">0</b></div>
-          <div class="res-pill res-gold" data-res-info="gold" title="보유 금"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg> <b class="num" id="ui-res-gold">0</b></div>
-          <div class="res-pill res-crystal" data-res-info="star_crystal" title="보유 별빛 결정"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 15,8 14.5,20 9.5,20 9,8" fill="#06b6d4"/><polygon points="6,8 9.5,11 8.5,20 5,20 4.5,12" fill="#22d3ee"/><polygon points="18,8 19.5,12 19,20 15.5,20 14.5,11" fill="#38bdf8"/><polygon points="12,2 15,8 12,11 9,8" fill="#cffafe"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
-          <div class="res-pill res-stone" data-res-info="philosopher_stone" title="보유 현자의 돌"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="#facc15" stroke-width="2.2" fill="none"/><polygon points="12,2.5 14,6 10,6" fill="#fde047"/><circle cx="12" cy="13" r="5" fill="#f43f5e"/><circle cx="10.5" cy="11.5" r="1.7" fill="#ffe4e6" opacity="0.85"/></svg> <b class="num" id="ui-res-stone">0</b></div>
-        </div>
-
-        <!-- Resource Info Popover (Click any HUD resource pill) -->
-        <div id="res-info-popover" class="res-info-popover glass-panel" style="display:none">
-          <div class="rip-header">
-            <span class="rip-title" id="res-info-title">자원 정보</span>
-            <button type="button" class="rip-close" id="btn-close-res-info">✕</button>
-          </div>
-          <div class="rip-body">
-            <div><span class="rip-lbl">습득처</span> <span id="res-info-obtain">-</span></div>
-            <div><span class="rip-lbl">활용처</span> <span id="res-info-use">-</span></div>
-          </div>
-        </div>
-
-        <!-- Compact Objective Strip -->
-        <div class="guide-strip" id="guide-banner">
-          <span class="guide-step" id="ui-guide-step">가이드</span>
-          <span class="guide-text" id="ui-guide-text">남서쪽 광산에서 광석을 채집해 원석 교역소에 판매하세요!</span>
-        </div>
-
-        <!-- Monster Invasion Alert -->
-        <div class="invasion-banner" id="invasion-banner" style="display:none">
-          ⚠️ 몬스터 침공 중! 동쪽 성문으로 이동해 방어하세요!
-        </div>
-      </header>
-
-      <!-- Toast Notification -->
-      <div id="toast-banner"></div>
-
-      <!-- Small Missing Resource Source Hint Popup -->
-      <div id="missing-resource-popup" class="missing-res-popup" aria-hidden="true">
-        <span class="mrp-ico" id="mrp-ico">⛏️</span>
-        <div class="mrp-body">
-          <div class="mrp-title" id="mrp-title">광석이 부족합니다!</div>
-          <div class="mrp-src" id="mrp-src">얻는 곳: 남서쪽 광석 광산 / 광석 창고</div>
-        </div>
+    <!-- Top-Left HUD: Bag Stack, Unlock Badges & Objective Hint -->
+    <div id="hud-top-left">
+      <div class="hud-pill stack-pill" id="ui-stack-pill">
+        <img id="img-stack-icon" class="hud-icon" alt="가방" />
+        <span class="hud-label">가방</span>
+        <b class="num" id="ui-stack-text">0 / 5</b>
+        <span class="max-chip" id="ui-stack-max" style="display:none">MAX</span>
       </div>
-
-      <!-- Large Step-Start Beginner Tutorial Popup -->
-      <div id="tutorial-popup" class="tutorial-popup" aria-hidden="true">
-        <div class="tp-step" id="tp-step">TUTORIAL 1 / 6</div>
-        <div class="tp-title" id="tp-title">광석 캐서 돈으로 받아보기</div>
-        <div class="tp-desc" id="tp-desc">노란 화살표를 따라 남서쪽 광산으로 이동하세요!</div>
+      <div class="unlock-chips" id="ui-unlock-chips">
+        <span class="u-chip" id="chip-worker">🧚 일꾼</span>
+        <span class="u-chip" id="chip-upgrade">🎒 강화</span>
+        <span class="u-chip" id="chip-cauldron2">⚗️ 가마솥×2</span>
       </div>
-
-      <!-- Crystal Ring Floating Virtual Joystick -->
-      <div id="joystick-zone">
-        <div id="joystick-base">
-          <div id="joystick-stick"></div>
-        </div>
-        <div id="joystick-hint">화면을 드래그하여 이동</div>
+      <div class="guide-pill" id="ui-guide-pill">
+        <span class="guide-dot"></span>
+        <span id="ui-guide-text">서쪽 숲에서 슬라임 사냥하기</span>
       </div>
+    </div>
 
-      <!-- Bottom-Left Active Skill Evolution Status Pill -->
-      <button id="active-skill-pill" class="active-skill-pill" type="button" title="스킬 진화 창 열기">
-        <div class="asp-ring">
-          <span class="asp-ico" id="ui-skill-ico">🔥</span>
-          <div class="asp-cd" id="ui-skill-cd"></div>
-        </div>
-        <div class="asp-info">
-          <span class="asp-stage" id="ui-skill-stage">1단계 · Lv.1</span>
-          <span class="asp-name" id="ui-skill-name">기초 원소 조합</span>
-        </div>
-      </button>
-
-      <!-- Bottom-Right Tactile 3D Beveled Game Action Buttons -->
-      <div id="quick-actions">
-        <button class="qa-btn qa-skill" id="btn-open-skills" type="button">
-          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-          <span class="qa-lbl">스킬 진화</span>
-          <span class="qa-dot" id="dot-skill-ready" style="display:none"></span>
-        </button>
-        <button class="qa-btn qa-workshop" id="btn-open-shop" type="button">
-          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
-          <span class="qa-lbl">성벽·보수</span>
-          <span class="qa-dot" id="dot-shop-ready" style="display:none"></span>
-        </button>
+    <!-- Top-Right HUD: Cash Counter, Sound Toggle & Reset -->
+    <div id="hud-top-right">
+      <div class="hud-pill cash-pill" title="보유 마나 보석 (재화)">
+        <img id="img-cash-icon" class="hud-icon" alt="재화" />
+        <b class="num" id="ui-cash">0</b>
       </div>
+      <button class="hud-btn" id="btn-mute" type="button" title="사운드 켜기/끄기">🔊</button>
+      <button class="hud-btn danger" id="btn-reset" type="button" title="진행 초기화">초기화</button>
+    </div>
 
-      <!-- Luxury Arcane Bottom-Sheet Management Modal -->
-      <div id="shop-modal" class="modal-backdrop">
-        <div class="bottom-sheet glass-panel">
-          <div class="sheet-handle-bar" id="sheet-close-bar"><span></span></div>
-          <div class="sheet-header">
-            <div>
-              <h2 id="ui-shop-title">성벽 수호 &amp; 스킬 진화</h2>
-              <p class="sheet-sub" id="ui-shop-stats">Stage 1/25 · Phase 1 (숲속 동물) · 요정 0/4</p>
-            </div>
-            <button class="modal-close-x" id="btn-close-shop" title="닫기">✕</button>
-          </div>
-          <div class="sheet-currencies">
-            <span class="sc-chip num" id="ui-shop-cash">💵 50</span>
-            <span class="sc-chip num" id="ui-shop-dim">🔮 0 · 💠 0 · 🌟 0</span>
-          </div>
-          <div class="shop-tabs">
-            <button class="shop-tab active" data-tab="wall">성벽·보수</button>
-            <button class="shop-tab" data-tab="skills">스킬 진화</button>
-          </div>
-          <div id="shop-body" class="shop-body"></div>
-        </div>
-      </div>
+    <!-- Bottom Controls Hint -->
+    <div id="drag-hint">화면을 드래그하거나 WASD / 방향키로 이동하세요</div>
 
-      <!-- Opening Briefing Overlay -->
-      <div id="opening-modal" class="modal-backdrop open">
-        <div class="glass-panel opening-card">
-          <div class="opening-badge">ARCANE STARLIGHT ATELIER</div>
-          <h1 class="opening-title">요정의 연금술 공방 &amp; 차원 디펜스</h1>
-          <p class="opening-lead">
-            별빛이 내려앉은 마법 공방에서 광석과 별가루를 연성하고,
-            <b>6단계 스킬 진화</b>로 25 Stage의 어둠 군단으로부터 성벽을 수호하세요.
-          </p>
-          <div class="opening-steps">
-            <div class="opening-step">
-              <div class="os-num">STEP 1 · 별빛 연금술 경영</div>
-              <div class="os-desc">광석 → 금 → 현자의 돌로 부를 쌓고, 몽글몽글 연구실에서 1~3차 차원 에너지를 연성하세요.</div>
-            </div>
-            <div class="opening-step">
-              <div class="os-num">STEP 2 · 스킬 진화 &amp; 보스 돌파</div>
-              <div class="os-desc">각 Phase 보스(Stage 5·10·15·20·25)는 <b>스킬 2~6단계</b> 이상부터 데미지가 들어갑니다!</div>
-            </div>
-          </div>
-          <button class="opening-start-btn" id="btn-start-mission" type="button">별빛 공방 입장하기</button>
-        </div>
-      </div>
-
-      <!-- Game Over / Victory Modal -->
-      <div id="gameover-modal" class="modal-backdrop">
-        <div class="modal-confirm glass-panel gameover-card">
-          <div class="gameover-badge" id="gameover-badge">DEFEAT</div>
-          <h3 id="gameover-title">성벽이 무너졌습니다!</h3>
-          <p id="gameover-desc">성벽을 보수·강화하고 스킬 진화를 올려 다시 도전하세요.</p>
-          <div class="confirm-actions">
-            <button class="luxury-btn primary" id="btn-retry-wave">이전 시점으로 돌아가기</button>
-            <button class="luxury-btn danger" id="btn-gameover-reset">처음부터 시작</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Save Reset Confirmation Modal -->
-      <div id="reset-modal" class="modal-backdrop">
-        <div class="modal-confirm glass-panel">
-          <h3>진행 기록 초기화</h3>
-          <p>모든 캐시, 차원 에너지, 건물·연구실·요정·성벽·스킬 진화 기록이 초기화됩니다.</p>
-          <div class="confirm-actions">
-            <button class="luxury-btn neutral" id="btn-cancel-reset">취소</button>
-            <button class="luxury-btn danger" id="btn-confirm-reset">초기화하기</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Prerequisite Building Required Modal -->
-      <div id="req-building-modal" class="modal-backdrop">
-        <div class="modal-confirm glass-panel">
-          <h3 id="req-building-title">🏗️ 생산 건물이 필요합니다</h3>
-          <p id="req-building-desc">해당 자원을 생산하는 건물을 먼저 건설해 주세요.</p>
-          <div class="confirm-actions">
-            <button class="luxury-btn neutral" id="btn-close-req-building">닫기</button>
-            <button class="luxury-btn primary" id="btn-go-req-building">위치 안내받기</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Fairy Summon Role Info Modal -->
-      <div id="fairy-info-modal" class="modal-backdrop">
-        <div class="modal-confirm glass-panel">
-          <div class="opening-badge" id="fairy-info-badge">FAIRY SUMMONED</div>
-          <h3 id="fairy-info-title">🧚 요정 일꾼 소환!</h3>
-          <p id="fairy-info-role" class="fairy-role-text">-</p>
-          <p id="fairy-info-bonus" class="fairy-bonus-text">-</p>
-          <div class="confirm-actions">
-            <button class="luxury-btn primary" id="btn-close-fairy-info" type="button">확인</button>
-          </div>
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="modal-backdrop" aria-hidden="true">
+      <div class="modal-card">
+        <h3>진행 기록 초기화</h3>
+        <p>보유 재화, 적재 아이템, 해금된 일꾼·가마솥·업그레이드 기록이 모두 초기화됩니다.</p>
+        <div class="modal-actions">
+          <button class="modal-btn neutral" id="btn-cancel-reset" type="button">취소</button>
+          <button class="modal-btn danger" id="btn-confirm-reset" type="button">초기화하기</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modules -->
-  <script src="src/vendor/GLTFLoader.js"></script>
-  <script src="src/vendor/SkeletonUtils.js"></script>
-  <script src="src/vendor/RoomEnvironment.js"></script>
-  <script src="src/vendor/ArcaneBloomComposer.js?v=20261206d"></script>
-  <script src="src/vfx-bundle.js?v=20261205r2"></script>
-  <script src="src/coc-textures-bundle.js?v=20261206d"></script>
-  <script src="src/asset-loader.js"></script>
-  <script src="src/chibi-characters.js?v=20261206"></script>
-  <script src="src/buildings-coc.js?v=20261206d"></script>
-  <script src="src/engine.js?v=20261206e"></script>
-  <script src="src/entities.js?v=20261206f"></script>
-  <script src="src/skill-vfx.js?v=20261206"></script>
-  <script src="src/bgm-classical.js?v=20261205r2"></script>
-  <script src="src/gameplay.js?v=20261206d"></script>
+  <!-- Zero-404 Bundled Assets -->
+  <script src="assets/asset_bundle.js"></script>
+  <script src="src/coc-textures-bundle.js"></script>
+  <script src="src/vfx-bundle.js"></script>
+  <script src="src/bgm-classical.js"></script>
+
+  <!-- Modular Arcade Idle Game Scripts -->
+  <script src="src/config.js"></script>
+  <script src="src/gameState.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/scene.js"></script>
+  <script src="src/main.js"></script>
 </body>
 </html>

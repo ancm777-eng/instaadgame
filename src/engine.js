@@ -557,24 +557,12 @@
       }
     }
 
-    // North wall, West wall, South wall (gap x in [-3.4, 3.4]), East wall (gap z in [-5.5, 5.5])
+    // North wall, West wall (extended south), South outer wall (z = 19.2), East wall (gap z in [-5.5, 5.5])
     addBalustradeRun(TOWN_BOUNDS.minX, TOWN_BOUNDS.minZ, TOWN_BOUNDS.maxX, TOWN_BOUNDS.minZ);
-    addBalustradeRun(TOWN_BOUNDS.minX, TOWN_BOUNDS.minZ, TOWN_BOUNDS.minX, TOWN_BOUNDS.maxZ);
-    addBalustradeRun(TOWN_BOUNDS.minX, TOWN_BOUNDS.maxZ, -3.4, TOWN_BOUNDS.maxZ);
-    addBalustradeRun(3.4, TOWN_BOUNDS.maxZ, TOWN_BOUNDS.maxX, TOWN_BOUNDS.maxZ);
+    addBalustradeRun(TOWN_BOUNDS.minX, TOWN_BOUNDS.minZ, TOWN_BOUNDS.minX, 19.2);
+    addBalustradeRun(TOWN_BOUNDS.minX, 19.2, TOWN_BOUNDS.maxX, 19.2);
     addBalustradeRun(TOWN_BOUNDS.maxX, TOWN_BOUNDS.minZ, TOWN_BOUNDS.maxX, -5.5);
-    addBalustradeRun(TOWN_BOUNDS.maxX, 5.5, TOWN_BOUNDS.maxX, TOWN_BOUNDS.maxZ);
-
-    // Two Arcane Gate Lantern Pillars flanking the South Gathering Corridor (no extra PointLight)
-    for (const gx of [-3.4, 3.4]) {
-      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.30, 1.75, 8), slateMat);
-      pil.position.set(gx, 0.88, TOWN_BOUNDS.maxZ);
-      pil.castShadow = false;
-      envGroup.add(pil);
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-      gem.position.set(gx, 1.98, TOWN_BOUNDS.maxZ);
-      envGroup.add(gem);
-    }
+    addBalustradeRun(TOWN_BOUNDS.maxX, 5.5, TOWN_BOUNDS.maxX, 19.2);
 
     // Four Corner Arcane Obelisks
     const obBaseGeo = new THREE.CylinderGeometry(0.45, 0.62, 0.45, 6);
@@ -584,8 +572,8 @@
     for (const [ox, oz] of [
       [TOWN_BOUNDS.minX, TOWN_BOUNDS.minZ],
       [TOWN_BOUNDS.maxX, TOWN_BOUNDS.minZ],
-      [TOWN_BOUNDS.minX, TOWN_BOUNDS.maxZ],
-      [TOWN_BOUNDS.maxX, TOWN_BOUNDS.maxZ],
+      [TOWN_BOUNDS.minX, 19.2],
+      [TOWN_BOUNDS.maxX, 19.2],
     ]) {
       const ob = new THREE.Group();
       ob.position.set(ox, 0, oz);
@@ -760,7 +748,7 @@
     const matCopper = new THREE.MeshStandardMaterial({ color: 0xb88446, roughness: 0.38, metalness: 0.75 });
     const matPotionBlue = new THREE.MeshLambertMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.30 });
 
-    // 0A) InstancedMesh CoC Stone Perimeter Walls (North, West, East w/ Gate Opening, South w/ Valley Opening)
+    // 0A) InstancedMesh CoC Stone Perimeter Walls (North, West, East w/ Gate Opening, Outer South enclosing Resource Valley)
     if (typeof THREE.InstancedMesh === "function") {
       const wallSegs = [];
       const addWallSeg = (x, z, rotY = 0, isCorner = false) => {
@@ -770,23 +758,20 @@
       for (let x = -17.5; x <= 17.51; x += 1.4) {
         addWallSeg(x, -16.2, 0, Math.abs(x) > 17.0);
       }
-      // West wall (x = -18.2, z = -14.8 .. +9.4)
-      for (let z = -14.8; z <= 9.5; z += 1.4) {
-        addWallSeg(-18.2, z, Math.PI * 0.5, z > 8.6);
+      // West wall (x = -18.2, z = -14.8 .. +19.2)
+      for (let z = -14.8; z <= 19.3; z += 1.4) {
+        addWallSeg(-18.2, z, Math.PI * 0.5, z > 18.4);
       }
       // East wall (x = +18.2, leaving |z| < 5.2 wide open for East Siege Gate!)
       for (let z = -14.8; z <= -5.2; z += 1.4) {
         addWallSeg(18.2, z, Math.PI * 0.5, z > -6.0);
       }
-      for (let z = 5.4; z <= 9.5; z += 1.4) {
-        addWallSeg(18.2, z, Math.PI * 0.5, z < 6.2 || z > 8.6);
+      for (let z = 5.4; z <= 19.3; z += 1.4) {
+        addWallSeg(18.2, z, Math.PI * 0.5, z < 6.2 || z > 18.4);
       }
-      // South wall (z = +9.4, safely north of South Resource Valley farm plots z=10.4..18.0, leaving |x| < 3.4 open!)
-      for (let x = -17.5; x <= -3.5; x += 1.4) {
-        addWallSeg(x, 9.4, 0, x < -16.8 || x > -4.4);
-      }
-      for (let x = 3.7; x <= 17.51; x += 1.4) {
-        addWallSeg(x, 9.4, 0, x < 4.6 || x > 16.8);
+      // Outer South wall (z = +19.2, continuous south of Ore & Stardust zones)
+      for (let x = -17.5; x <= 17.51; x += 1.4) {
+        addWallSeg(x, 19.2, 0, Math.abs(x) > 17.0);
       }
 
       const trimGeo = new THREE.BoxGeometry(1.36, 0.28, 0.84);
@@ -815,62 +800,6 @@
       trimInst.instanceMatrix.needsUpdate = true;
       blockInst.instanceMatrix.needsUpdate = true;
       envGroup.add(trimInst, blockInst);
-
-      // 0B) InstancedMesh Builder-Base Pointed Timber Fences around South Farm Plots (North/Path side open!)
-      const posts = [];
-      const rails = [];
-      // SW Ore plot outer West (x = -13.2) & South (z = 18.4)
-      for (let z = 10.6; z <= 18.4; z += 1.3) posts.push({ x: -13.2, z });
-      for (let x = -11.9; x <= -1.6; x += 1.3) posts.push({ x, z: 18.4 });
-      for (let z = 11.25; z <= 17.8; z += 1.3) rails.push({ x: -13.2, z, rotY: Math.PI * 0.5 });
-      for (let x = -12.55; x <= -2.2; x += 1.3) rails.push({ x, z: 18.4, rotY: 0 });
-      // SE Stardust plot outer East (x = +12.7) & South (z = 18.4)
-      for (let z = 10.6; z <= 18.4; z += 1.3) posts.push({ x: 12.7, z });
-      for (let x = 1.4; x <= 11.4; x += 1.3) posts.push({ x, z: 18.4 });
-      for (let z = 11.25; z <= 17.8; z += 1.3) rails.push({ x: 12.7, z, rotY: Math.PI * 0.5 });
-      for (let x = 2.05; x <= 12.1; x += 1.3) rails.push({ x, z: 18.4, rotY: 0 });
-
-      const fPostGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.88, 6);
-      const fTipGeo = new THREE.ConeGeometry(0.19, 0.26, 6);
-      const fRopeGeo = new THREE.TorusGeometry(0.20, 0.038, 5, 10);
-      const fRailGeo = new THREE.BoxGeometry(1.30, 0.14, 0.14);
-
-      const postInst = new THREE.InstancedMesh(fPostGeo, matWood, posts.length);
-      const tipInst = new THREE.InstancedMesh(fTipGeo, matWood, posts.length);
-      const ropeInst = new THREE.InstancedMesh(fRopeGeo, matRope, posts.length);
-      const railInst = new THREE.InstancedMesh(fRailGeo, matWood, rails.length);
-      postInst.castShadow = true;
-      tipInst.castShadow = true;
-      railInst.castShadow = true;
-
-      posts.forEach((p, idx) => {
-        dummy.position.set(p.x, 0.44, p.z);
-        dummy.rotation.set(0, (idx % 3) * 0.4, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        postInst.setMatrixAt(idx, dummy.matrix);
-
-        dummy.position.set(p.x, 1.01, p.z);
-        dummy.updateMatrix();
-        tipInst.setMatrixAt(idx, dummy.matrix);
-
-        dummy.position.set(p.x, 0.62, p.z);
-        dummy.rotation.set(Math.PI * 0.5, 0, 0);
-        dummy.updateMatrix();
-        ropeInst.setMatrixAt(idx, dummy.matrix);
-      });
-      rails.forEach((r, idx) => {
-        dummy.position.set(r.x, 0.58, r.z);
-        dummy.rotation.set(0, r.rotY, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        railInst.setMatrixAt(idx, dummy.matrix);
-      });
-      postInst.instanceMatrix.needsUpdate = true;
-      tipInst.instanceMatrix.needsUpdate = true;
-      ropeInst.instanceMatrix.needsUpdate = true;
-      railInst.instanceMatrix.needsUpdate = true;
-      envGroup.add(postInst, tipInst, ropeInst, railInst);
     }
 
     // 1) 8 Warm Alchemy Lantern Posts along main crossroads & gate entrances
@@ -934,8 +863,8 @@
     const jarGeo = new THREE.SphereGeometry(0.14, 8, 8);
     const wallSegGeo = new THREE.BoxGeometry(1.8, 0.38, 0.28);
     const cornerCoords = [
-      { x: -16.9, z: 10.8, rot: 0 },
-      { x: 16.7, z: 10.8, rot: 0 },
+      { x: -16.9, z: 17.8, rot: 0 },
+      { x: 16.7, z: 17.8, rot: 0 },
       { x: -16.9, z: -15.0, rot: 0 },
       { x: 16.7, z: -15.0, rot: 0 },
     ];

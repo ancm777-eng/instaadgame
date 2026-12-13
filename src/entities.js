@@ -1689,14 +1689,14 @@
     t1Group.add(t1Ring);
     orb.add(t1Group);
 
-    // Tier 2 silhouette (2nd Dim Energy: Cyan Sphere + X-Crossed Rings)
+    // Tier 2 silhouette (2nd Dim Energy: Red Sphere + X-Crossed Rings)
     const t2Group = new THREE.Group();
     t2Group.visible = false;
     t2Group.add(new THREE.Mesh(
       new THREE.SphereGeometry(0.24, 12, 10),
-      new THREE.MeshLambertMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.8 })
+      new THREE.MeshLambertMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.8 })
     ));
-    const t2RingMat = new THREE.MeshLambertMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45 });
+    const t2RingMat = new THREE.MeshLambertMaterial({ color: 0xfecaca, emissive: 0xf87171, emissiveIntensity: 0.45 });
     const t2R1 = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.036, 6, 18), t2RingMat);
     t2R1.rotation.set(0.75, 0.5, 0);
     const t2R2 = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.036, 6, 18), t2RingMat);
@@ -1724,6 +1724,16 @@
     t3Halo.rotation.x = Math.PI * 0.5;
     t3Group.add(t3Halo);
     orb.add(t3Group);
+
+    if (opts.orbType && opts.orbType !== "energy") {
+      t1Group.visible = false;
+      t2Group.visible = false;
+      t3Group.visible = false;
+      const itemOrb = createItemBlock(opts.orbType);
+      itemOrb.scale.setScalar(1.15);
+      itemOrb.position.set(0, -0.15, 0);
+      orb.add(itemOrb);
+    }
 
     const topSprite = createOverheadBannerSprite({
       text: "대기 중",

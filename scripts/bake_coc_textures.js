@@ -605,6 +605,7 @@ function bakeCocContactAORect() {
 }
 
 function main() {
+  const bundleOnly = process.argv.includes("--bundle-only");
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const specs = [
     { key: "coc_grass", w: 256, h: 256, gen: bakeCocGrass },
@@ -625,15 +626,21 @@ function main() {
 
   const bundle = {};
   for (const s of specs) {
-    const res = s.gen();
-    const w = res.w || s.w || 256;
-    const h = res.h || s.h || 256;
-    const rgba = res.rgba || res;
-    const png = encodePNG(w, h, rgba);
     const outPng = path.join(OUT_DIR, `${s.key}.png`);
-    fs.writeFileSync(outPng, png);
+    let png;
+    if (bundleOnly && fs.existsSync(outPng)) {
+      png = fs.readFileSync(outPng);
+      console.log(`[CoC Baker] Bundled existing ${s.key}.png (${(png.length / 1024).toFixed(1)} KB)`);
+    } else {
+      const res = s.gen();
+      const w = res.w || s.w || 256;
+      const h = res.h || s.h || 256;
+      const rgba = res.rgba || res;
+      png = encodePNG(w, h, rgba);
+      fs.writeFileSync(outPng, png);
+      console.log(`[CoC Baker] Baked ${s.key}.png (${w}x${h}, ${(png.length / 1024).toFixed(1)} KB)`);
+    }
     bundle[s.key] = `data:image/png;base64,${png.toString("base64")}`;
-    console.log(`[CoC Baker] Baked ${s.key}.png (${w}x${h}, ${(png.length / 1024).toFixed(1)} KB)`);
   }
 
   const js = [

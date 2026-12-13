@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Phase 2 Hero AI Sprite Generator (Node.js · Gemini gemini-nano-banana-2.1 · Interactions API)
+ * Phase 2 Hero AI Sprite Generator (Node.js · Gemini gemini-nano-banana-3 · Interactions API)
  * ------------------------------------------------------------------------------------------
  * Zero-dependency Node.js pipeline:
  *   1) Resolves Google GEMINI_API_KEY (--api-key=..., env, .env, or interactive TTY prompt)
- *   2) Generates 5 hero sprites via Gemini Interactions API (`gemini-nano-banana-2.1`)
+ *   2) Generates 5 hero sprites via Gemini Interactions API (`gemini-nano-banana-3`)
  *   3) Decodes PNG -> corner BFS background removal -> 512x512 premultiplied resize -> RGBA PNG
  *   4) Synchronizes all 35 assets into `assets/asset_bundle.js` via `--bundle-only`
  *
@@ -24,7 +24,7 @@ const { execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..");
 const MANIFEST_PATH = path.join(ROOT, "assets", "asset_manifest.json");
 const DOTENV_PATH = path.join(ROOT, ".env");
-const MODEL_NAME = "gemini-nano-banana-2.1";
+const MODEL_NAME = "gemini-nano-banana-3";
 const INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const TARGET_SIZE = 512;
 

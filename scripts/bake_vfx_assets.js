@@ -391,6 +391,7 @@ function bakeStarFlare() {
 }
 
 function main() {
+  const bundleOnly = process.argv.includes("--bundle-only");
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const specs = [
     { key: "elem_circle", size: 512, gen: bakeElemCircle },
@@ -402,12 +403,18 @@ function main() {
 
   const bundle = {};
   for (const s of specs) {
-    const rgba = s.gen();
-    const png = encodePNG(s.size, s.size, rgba);
     const outPath = path.join(OUT_DIR, `${s.key}.png`);
-    fs.writeFileSync(outPath, png);
+    let png;
+    if (bundleOnly && fs.existsSync(outPath)) {
+      png = fs.readFileSync(outPath);
+      console.log(`[bake_vfx_assets] Bundled existing ${s.key}.png -> ${png.length} bytes`);
+    } else {
+      const rgba = s.gen();
+      png = encodePNG(s.size, s.size, rgba);
+      fs.writeFileSync(outPath, png);
+      console.log(`[bake_vfx_assets] ${s.key}.png (${s.size}x${s.size}) -> ${png.length} bytes`);
+    }
     bundle[s.key] = `data:image/png;base64,${png.toString("base64")}`;
-    console.log(`[bake_vfx_assets] ${s.key}.png (${s.size}x${s.size}) -> ${png.length} bytes`);
   }
 
   const bundleSource =

@@ -1001,9 +1001,9 @@
           { pos: [0, 0.24, 0], rot: [Math.PI * 0.45, 0.3, 0], castShadow: false, outline: false }
         );
       } else if (type === "dim2") {
-        // Tier 2: Dual-Axis Cyan Star Core + X-Crossed Orbital Rings
-        const matCore = makePbrMat(0x22d3ee, { metalness: 0.28, roughness: 0.08, emissive: 0x06b6d4, emissiveIntensity: 0.72, transparent: true, opacity: 0.92 });
-        const matRing = makePbrMat(0xe0f2fe, { metalness: 0.85, roughness: 0.15, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+        // Tier 2: Dual-Axis Red Star Core + X-Crossed Orbital Rings
+        const matCore = makePbrMat(0xef4444, { metalness: 0.28, roughness: 0.08, emissive: 0xdc2626, emissiveIntensity: 0.72, transparent: true, opacity: 0.92 });
+        const matRing = makePbrMat(0xfecaca, { metalness: 0.85, roughness: 0.15, emissive: 0xf87171, emissiveIntensity: 0.35 });
         addOutlinedMesh(
           g,
           cachedGeo("dim_orb_dim2", () => new THREE.SphereGeometry(0.18, 10, 10)),
@@ -2666,7 +2666,8 @@
       );
       root.add(tier1Group);
 
-      // Lv.2 Group: Twin Cyan Aether Spires + Counter Ring (💠 2차 에너지)
+      // Lv.2 Group: Twin Red Aether Spires + Counter Ring (🔴 2차 에너지)
+      const matRedGem = makePbrMat(0xef4444, { metalness: 0.20, roughness: 0.12, emissive: 0xdc2626, emissiveIntensity: 0.45 });
       const tier2Group = new THREE.Group();
       tier2Group.visible = false;
       [-1.08, 1.08].forEach((sx) => {
@@ -2679,7 +2680,7 @@
         addOutlinedMesh(
           tier2Group,
           cachedGeo("alab_t2_gem", () => new THREE.OctahedronGeometry(0.24, 0)),
-          matCyan,
+          matRedGem,
           { pos: [sx, 1.72, -0.35], outlineScale: 1.06 }
         );
       });
