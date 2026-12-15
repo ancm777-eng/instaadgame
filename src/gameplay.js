@@ -1032,11 +1032,11 @@
   }
 
   const SKILL_DMG_COLORS = {
-    1: "#93c5fd",
-    2: "#e9d5ff",
-    3: "#fde047",
-    4: "#fda4af",
-    5: "#67e8f9",
+    1: "#fb923c",
+    2: "#34d399",
+    3: "#38bdf8",
+    4: "#fde047",
+    5: "#e879f9",
     6: "#fef08a",
   };
 
@@ -1087,20 +1087,27 @@
     }
 
     if (st === 1) {
-      playTone(520, 0.08, "triangle", 0.04);
+      // Crimson Ember Seed pop
+      playTone(460, 0.08, "triangle", 0.045);
     } else if (st === 2) {
-      // High-voltage Thunderbolt snap SFX
-      playTone(1180, 0.05, "sawtooth", 0.06);
-      playTone(210, 0.14, "square", 0.045);
+      // Gale Spiral whoosh
+      playTone(680, 0.09, "sine", 0.05);
+      playTone(920, 0.06, "triangle", 0.035);
     } else if (st === 3) {
-      if (window.Engine) window.Engine.addShake(0.10);
-      playTone(440, 0.12, "sawtooth", 0.04);
+      // Abyssal Water Dragon surge
+      if (window.Engine) window.Engine.addShake(0.11);
+      playTone(320, 0.14, "sine", 0.055);
+      playTone(480, 0.10, "triangle", 0.04);
     } else if (st === 4) {
-      if (window.Engine) window.Engine.addShake(0.14);
-      playTone(760, 0.14, "triangle", 0.05);
+      // Heavenly Thunder Cyclone snap
+      if (window.Engine) window.Engine.addShake(0.16);
+      playTone(1160, 0.06, "sawtooth", 0.055);
+      playTone(230, 0.14, "square", 0.045);
     } else if (st === 5) {
-      if (window.Engine) window.Engine.addShake(0.24);
-      playTone(320, 0.18, "sawtooth", 0.05);
+      // Nebula Collapse meteor impact
+      if (window.Engine) window.Engine.addShake(0.26);
+      playTone(170, 0.20, "sawtooth", 0.06);
+      playTone(360, 0.14, "triangle", 0.045);
     } else if (st === 6) {
       runtime.genesisTimer = 0.7;
       if (window.Engine) window.Engine.addShake(0.36);
