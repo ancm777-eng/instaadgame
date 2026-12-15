@@ -8,12 +8,13 @@
   const SAVE_KEY = "fairy_alchemy_atelier_v2_1";
 
   // Timing Constants (Guide 03 & Guide 08)
-  const TOTAL_STAGES = 25;
+  const STAGES_PER_PHASE = 3;
+  const TOTAL_STAGES = 15;
   const FIRST_STAGE_DELAY = 140; // 2 minutes 20 seconds
   const STAGE_BREAK_INTERVAL = 60; // 1 minute rest
   const STAGE_BATTLE_DURATION = 36; // 36 seconds
-  const SPAWN_TICK_INTERVAL = 1.0; // every 1 second
-  const NORMAL_SPAWN_COUNT = 2; // 2 monsters per second
+  const SPAWN_TICK_INTERVAL = 2 / 3; // 1.5 monsters per second
+  const NORMAL_SPAWN_COUNT = 1; // 1 monster every 2/3s = 1.5/s
   const LAB_CYCLE_SEC = 10.0;
 
   const HERO_SPAWN = { x: 0.0, z: 2.5 };
@@ -116,34 +117,24 @@
   const PHASE_THEMES = {
     1: { name: "숲속 동물", species: "forest", monsters: [
       { name: "숲 다람쥐", hp: 60, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
-      { name: "가시 고슴도치", hp: 115, spd: 3.6, atk: 4, cash: 11, scale: 0.95 },
       { name: "뿔 사슴 전사", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
-      { name: "회색 늑대 우두머리", hp: 210, spd: 4.5, atk: 6, cash: 18, scale: 1.15 },
     ], boss: { name: "고대 숲의 곰왕", hp: 4800, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
     2: { name: "오크", species: "orc", monsters: [
-      { name: "오크 정찰병", hp: 480, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
-      { name: "오크 도끼병", hp: 750, spd: 3.5, atk: 10, cash: 26, scale: 1.02 },
-      { name: "오크 주술사", hp: 1080, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
-      { name: "강철 오크 광전사", hp: 1650, spd: 3.8, atk: 14, cash: 42, scale: 1.18 },
-    ], boss: { name: "대족장 오크 워로드", hp: 27000, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
+      { name: "오크 정찰병", hp: 576, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
+      { name: "오크 주술사", hp: 1296, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
+    ], boss: { name: "대족장 오크 워로드", hp: 32400, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
     3: { name: "좀비", species: "zombie", monsters: [
-      { name: "묘지 좀비", hp: 2475, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
-      { name: "독안개 구울", hp: 3750, spd: 4.2, atk: 19, cash: 70, scale: 1.0 },
-      { name: "해골 저주술사", hp: 5400, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
-      { name: "중갑 좀비 기사", hp: 8100, spd: 3.1, atk: 26, cash: 110, scale: 1.16 },
-    ], boss: { name: "네크로 타이탄", hp: 187500, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
+      { name: "묘지 좀비", hp: 3713, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
+      { name: "해골 저주술사", hp: 8100, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
+    ], boss: { name: "네크로 타이탄", hp: 281250, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 박쥐 사역마", hp: 11700, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
-      { name: "뱀파이어 시종", hp: 18000, spd: 4.2, atk: 32, cash: 105, scale: 1.0 },
-      { name: "혈마법사 귀족", hp: 26250, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
-      { name: "진홍의 백작 기사", hp: 39000, spd: 4.3, atk: 42, cash: 160, scale: 1.15 },
-    ], boss: { name: "진조 블러드 로드", hp: 690000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
+      { name: "핏빛 박쥐 사역마", hp: 19890, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
+      { name: "혈마법사 귀족", hp: 44625, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
+    ], boss: { name: "진조 블러드 로드", hp: 1173000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
     5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 임프", hp: 57000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
-      { name: "지옥 화염견", hp: 87000, spd: 5.0, atk: 52, cash: 185, scale: 1.05 },
-      { name: "타락 대악마 마도사", hp: 123000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
-      { name: "지옥 군단장", hp: 187500, spd: 4.1, atk: 70, cash: 260, scale: 1.2 },
-    ], boss: { name: "심연의 대마왕", hp: 3600000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
+      { name: "심연 임프", hp: 114000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
+      { name: "타락 대악마 마도사", hp: 246000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
+    ], boss: { name: "심연의 대마왕", hp: 7200000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
   };
 
   function createDefaultState() {
@@ -215,6 +206,7 @@
 
   window.GameRules = {
     SAVE_KEY,
+    STAGES_PER_PHASE,
     TOTAL_STAGES,
     FIRST_STAGE_DELAY,
     STAGE_BREAK_INTERVAL,

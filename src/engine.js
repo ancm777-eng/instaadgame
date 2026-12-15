@@ -6,9 +6,9 @@
 (function () {
   "use strict";
 
-  const ORTHO_HALF_H_PORTRAIT = 9.0;
-  const ORTHO_HALF_H_LANDSCAPE = 9.2;
-  const CAM_OFFSET = new THREE.Vector3(0, 34, 15);
+  const ORTHO_HALF_H_PORTRAIT = 10.6;
+  const ORTHO_HALF_H_LANDSCAPE = 10.8;
+  const CAM_OFFSET = new THREE.Vector3(0, 31.0, 20.5);
   const CAM_LOOK_AHEAD = 0.0;
   const SHADOW_FRUSTUM_HALF = 23;
   const IS_MOBILE =
@@ -51,6 +51,7 @@
   let _cocAoGeo = null;
   let _cocAoMat = null;
   let _sceneryPopulated = false;
+  let meadowMesh = null;
   const camPan = { active: false, tx: 0, tz: 0, timer: 0, duration: 1.4 };
   const fireflies = [];
   const swayTrees = [];
@@ -188,40 +189,47 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Surreal Pastel Pink & Pastel Mint Checkerboard Meadow
-    ctx.fillStyle = "#f7f0f4";
+    // Lush Organic Elven Forest Mossy Ground (Rich Olive / Sage / Emerald, Zero Whiteout)
+    ctx.fillStyle = "#3f5c39";
     ctx.fillRect(0, 0, 512, 512);
 
     const tile = 64;
-    const pinkTones = ["#f9d5e5", "#f4c8dc"];
-    const mintTones = ["#c5f0dc", "#b8ebd3"];
+    const mossTones = ["#4d6e46", "#587c4f", "#44633e", "#5f8454"];
     for (let row = 0; row * tile < 512; row++) {
       for (let col = 0; col * tile < 512; col++) {
         const x = col * tile;
         const y = row * tile;
-        const isPink = (row + col) % 2 === 0;
-        const palette = isPink ? pinkTones : mintTones;
-        const hash = Math.abs((row * 17 + col * 31) % palette.length);
-        ctx.fillStyle = palette[hash];
+        const hash = Math.abs((row * 17 + col * 31) % mossTones.length);
+        ctx.fillStyle = mossTones[hash];
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 8);
+        if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 12);
         else ctx.rect(x + 2, y + 2, tile - 4, tile - 4);
         ctx.fill();
 
-        // Soft cream highlight & gentle pastel edge shadow
-        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-        ctx.fillRect(x + 6, y + 4, tile - 12, 3);
-        ctx.fillStyle = "rgba(210, 185, 200, 0.25)";
-        ctx.fillRect(x + 6, y + tile - 6, tile - 12, 3);
+        // Soft dappled sunlight highlight & mossy crevice edge
+        ctx.fillStyle = "rgba(182, 218, 138, 0.14)";
+        ctx.fillRect(x + 8, y + 5, tile - 16, 4);
+        ctx.fillStyle = "rgba(28, 46, 26, 0.22)";
+        ctx.fillRect(x + 8, y + tile - 7, tile - 16, 4);
       }
     }
 
-    // Gentle pastel wildflowers (buttercream, lilac, coral-pink)
-    const flowers = ["rgba(255, 243, 176, 0.72)", "rgba(233, 213, 255, 0.72)", "rgba(253, 164, 175, 0.68)"];
-    for (let i = 0; i < 48; i++) {
+    // Dappled forest sunbeams & small mossy pebbles
+    for (let i = 0; i < 24; i++) {
+      const px = (i * 139 + 41) % 512;
+      const py = (i * 193 + 17) % 512;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(220, 232, 148, 0.16)" : "rgba(116, 124, 102, 0.38)";
+      ctx.beginPath();
+      ctx.arc(px, py, i % 3 === 0 ? 14 + (i % 8) : 3 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Warm forest clover tufts & tiny red/gold wildflowers
+    const flowers = ["rgba(235, 118, 92, 0.78)", "rgba(245, 212, 108, 0.78)", "rgba(176, 148, 224, 0.72)"];
+    for (let i = 0; i < 52; i++) {
       ctx.fillStyle = flowers[i % flowers.length];
       ctx.beginPath();
-      ctx.arc((i * 107 + 23) % 512, (i * 151 + 37) % 512, 1.9 + (i % 2), 0, Math.PI * 2);
+      ctx.arc((i * 107 + 23) % 512, (i * 151 + 37) % 512, 2.0 + (i % 2), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -259,16 +267,16 @@
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 22);
       else ctx.rect(px, py, pw, ph);
-      ctx.fillStyle = "rgba(248, 232, 224, 0.85)";
+      ctx.fillStyle = "rgba(92, 82, 60, 0.78)";
       ctx.fill();
       ctx.lineWidth = 5;
-      ctx.strokeStyle = "rgba(244, 180, 212, 0.65)";
+      ctx.strokeStyle = "rgba(85, 122, 82, 0.78)";
       ctx.stroke();
       ctx.clip();
 
       const stoneW = 28;
       const stoneH = 22;
-      const tones = ["#f6e7df", "#edd8d5", "#f2e2d2", "#e5d5e8", "#f7ece4"];
+      const tones = ["#a89878", "#968768", "#b5a687", "#8b7e62", "#9f9070"];
       const startRow = Math.floor(py / stoneH) - 1;
       const endRow = Math.ceil((py + ph) / stoneH) + 1;
       const startCol = Math.floor(px / stoneW) - 1;
@@ -284,40 +292,41 @@
           if (ctx.roundRect) ctx.roundRect(sx + 2, sy + 2, stoneW - 4, stoneH - 4, 6);
           else ctx.rect(sx + 2, sy + 2, stoneW - 4, stoneH - 4);
           ctx.fill();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+          ctx.fillStyle = "rgba(255, 245, 214, 0.18)";
           ctx.fillRect(sx + 5, sy + 4, stoneW - 10, 2);
-          ctx.fillStyle = "rgba(205, 175, 188, 0.28)";
+          ctx.fillStyle = "rgba(38, 42, 28, 0.30)";
           ctx.fillRect(sx + 5, sy + stoneH - 5, stoneW - 10, 2);
         }
       }
       ctx.restore();
     }
 
-    // Pastel Cream & Rose-Quartz Cross-Walkways
+    // Weathered Elven Flagstone Cross-Walkways
     drawCobbleStrip(-16.8, -1.1, 17.6, 2.2);
     drawCobbleStrip(-2.1, -14.8, 2.1, 11.8);
 
-    // Subtle North Alchemy Magic Circle Trim on Pastel Meadow
+    // Subtle North Elven Sanctuary Magic Circle Trim on Mossy Grass
     ctx.save();
     ctx.translate(wx(0), wz(-10.8));
-    ctx.fillStyle = "rgba(240, 210, 245, 0.45)";
+    ctx.fillStyle = "rgba(42, 74, 62, 0.35)";
     ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(216, 180, 254, 0.72)";
+    ctx.strokeStyle = "rgba(139, 233, 253, 0.65)";
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 232, 133, 0.55)";
     ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // Central Pastel Cream-Gold & Lilac Medallion Plaza around Spawn (0, 2.5)
+    // Central Elven Mossy Stone & Antique Gold Medallion Plaza around Spawn (0, 2.5)
     ctx.save();
     ctx.translate(wx(0), wz(2.5));
     ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(250, 236, 228, 0.90)"; ctx.fill();
-    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(245, 198, 170, 0.85)"; ctx.stroke();
+    ctx.fillStyle = "rgba(132, 118, 88, 0.88)"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(196, 164, 107, 0.85)"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(235, 218, 245, 0.84)"; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(244, 168, 212, 0.72)"; ctx.stroke();
-    ctx.strokeStyle = "rgba(245, 198, 170, 0.65)";
+    ctx.fillStyle = "rgba(82, 102, 74, 0.82)"; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(139, 233, 253, 0.55)"; ctx.stroke();
+    ctx.strokeStyle = "rgba(235, 206, 138, 0.52)";
     ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 4;
@@ -335,8 +344,9 @@
   }
 
   function buildEnvironmentFloor() {
-    const meadowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: makeMeadowTexture() });
-    const meadow = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), meadowMat);
+    const meadowMat = new THREE.MeshLambertMaterial({ color: 0xdce6d4, map: makeMeadowTexture() });
+    meadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), meadowMat);
+    const meadow = meadowMesh;
     meadow.rotation.x = -Math.PI * 0.5;
     meadow.position.y = -0.06;
     meadow.receiveShadow = true;
@@ -361,23 +371,23 @@
       envGroup.add(soil);
     }
 
-    // South Resource Valley: SW Ore Mine & SE Stardust Grove (Pastel Sky-Periwinkle & Orchid-Pink Plots)
-    addFarmPlot(-7.8, 14.4, 13.0, 8.6, 0xc7ddf7, 0x93c5fd);
-    addFarmPlot(7.8, 14.4, 13.0, 8.6, 0xefd0f7, 0xf0abfc);
+    // South Resource Valley: SW Ore Quarry & SE Enchanted Forest Glade
+    addFarmPlot(-7.8, 14.4, 13.0, 8.6, 0x677882, 0x4e606b);
+    addFarmPlot(7.8, 14.4, 13.0, 8.6, 0x5a6e59, 0x7c946b);
 
-    // South Path (Bright Pastel Sandstone)
+    // South Path (Warm Forest Earth)
     const southPath = new THREE.Mesh(
       new THREE.BoxGeometry(3.8, 0.04, 10.0),
-      new THREE.MeshLambertMaterial({ color: 0xf2e3d5 })
+      new THREE.MeshLambertMaterial({ color: 0x8e7c60 })
     );
     southPath.position.set(0, 0.015, 14.0);
     southPath.receiveShadow = true;
     envGroup.add(southPath);
 
-    // East Monster Siege Lane (x = 18..40) - Pastel Blush Lane
+    // East Monster Siege Lane (x = 18..40) - Forest Earth & Mossy Cobble
     const eastLane = new THREE.Mesh(
       new THREE.BoxGeometry(22.0, 0.04, 9.2),
-      new THREE.MeshLambertMaterial({ color: 0xf6e6ec })
+      new THREE.MeshLambertMaterial({ color: 0x7a6b52 })
     );
     eastLane.position.set(29.0, 0.005, 0);
     eastLane.receiveShadow = true;
@@ -385,7 +395,7 @@
 
     const roadTrim = new THREE.Mesh(
       new THREE.BoxGeometry(21.0, 0.045, 3.6),
-      new THREE.MeshLambertMaterial({ color: 0xf9eef2 })
+      new THREE.MeshLambertMaterial({ color: 0x9c8b6e })
     );
     roadTrim.position.set(29.0, 0.018, 0);
     roadTrim.receiveShadow = true;
@@ -497,14 +507,14 @@
       envGroup.add(g);
     }
 
-    // Floating Pastel Fireflies (Pooled Shared Materials, Mobile Cap 14)
+    // Floating Elven Forest Wisps & Fireflies (Pooled Shared Materials, Mobile Cap 14)
     if (glowTex) {
-      const ffColors = [0xffa6d6, 0x9ef5d8, 0xfff3b0];
+      const ffColors = [0xffe885, 0x8be9fd, 0xb8ff9e];
       const ffMats = ffColors.map((col) => new THREE.SpriteMaterial({
         map: glowTex,
         color: col,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }));
@@ -521,12 +531,12 @@
       }
     }
 
-    // 1. Terrace Stone Balustrade & Corner Obelisks (Pastel Pearl-Lavender & Rose-Gold)
-    const slateMat = new THREE.MeshLambertMaterial({ color: 0xe2d9f3 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf5c6aa, metalness: 0.45, roughness: 0.35 });
+    // 1. Terrace Stone Balustrade & Corner Obelisks (Weathered Mossy Limestone & Antique Elven Gold)
+    const slateMat = new THREE.MeshLambertMaterial({ color: 0x8d8978 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc4a46b, metalness: 0.55, roughness: 0.35 });
     const obCrystalMat = new THREE.MeshStandardMaterial({
-      color: 0xf472b6,
-      emissive: 0xf9a8d4,
+      color: 0x5eead4,
+      emissive: 0x2dd4bf,
       emissiveIntensity: 0.5,
       roughness: 0.15,
       metalness: 0.2,
@@ -593,8 +603,8 @@
     }
 
     // 2. Natural Border Props for South Gathering Zones (castShadow = false)
-    const rockMat = new THREE.MeshLambertMaterial({ color: 0xb8c4dc });
-    const oreVeinMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x93c5fd, emissiveIntensity: 0.4, roughness: 0.2 });
+    const rockMat = new THREE.MeshLambertMaterial({ color: 0x677078 });
+    const oreVeinMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.4, roughness: 0.2 });
     for (const [rx, rz, sc] of [[-14.6, 10.6, 0.85], [-14.8, 17.8, 1.05], [-2.0, 18.2, 0.78], [-13.5, 18.4, 0.7]]) {
       const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 * sc, 0), rockMat);
       rk.position.set(rx, 0.35 * sc, rz);
@@ -607,7 +617,7 @@
       envGroup.add(vein);
     }
 
-    const starSpireMat = new THREE.MeshStandardMaterial({ color: 0xf4a8d4, emissive: 0xf0abfc, emissiveIntensity: 0.45, roughness: 0.15 });
+    const starSpireMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0x7c3aed, emissiveIntensity: 0.45, roughness: 0.15 });
     const starCapMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.25 });
     for (let mi = 0; mi < 4; mi++) {
       const [sx, sz, sc] = [[14.5, 10.7, 0.9], [14.6, 17.8, 1.05], [1.8, 18.2, 0.8], [13.2, 18.4, 0.72]][mi];
@@ -633,9 +643,9 @@
       envGroup.add(mush);
     }
 
-    // 3. Distant Cotton-Candy Pastel Horizon Silhouettes (Floating Islands & Spires)
-    const horizonMat = new THREE.MeshLambertMaterial({ color: 0xd8c8ec });
-    const horizonSpireMat = new THREE.MeshLambertMaterial({ color: 0xecc8df });
+    // 3. Distant Misty Elven Forest Canopy Silhouettes (Floating Islands & Spires)
+    const horizonMat = new THREE.MeshLambertMaterial({ color: 0x284333 });
+    const horizonSpireMat = new THREE.MeshLambertMaterial({ color: 0x365944 });
     for (const [hx, hz, hs] of [[-28, -32, 1.2], [0, -38, 1.45], [26, -30, 1.15], [-32, 10, 1.1], [-26, 32, 1.05], [26, 30, 1.2]]) {
       const isl = new THREE.Group();
       isl.position.set(hx, -0.5, hz);
@@ -655,6 +665,19 @@
   function populateGlbScenery() {
     if (_sceneryPopulated || !envGroup) return;
     _sceneryPopulated = true;
+
+    if (meadowMesh && meadowMesh.material && typeof window !== "undefined" && window.AssetPreloader) {
+      const elvenTex = window.AssetPreloader.getSpriteTexture("meadow_tile", false);
+      if (elvenTex) {
+        elvenTex.wrapS = THREE.RepeatWrapping;
+        elvenTex.wrapT = THREE.RepeatWrapping;
+        elvenTex.repeat.set(16, 16);
+        elvenTex.needsUpdate = true;
+        meadowMesh.material.map = elvenTex;
+        meadowMesh.material.color.setHex(0xeaf2e4);
+        meadowMesh.material.needsUpdate = true;
+      }
+    }
 
     const Loader = window.AssetLoader;
     const hasTree = Loader && Loader.hasRole && Loader.hasRole("tree");
@@ -750,7 +773,7 @@
     const goldTex = getCocTexture("coc_brushed_gold", 1, 1);
 
     const matWood = new THREE.MeshStandardMaterial({
-      color: 0xf5d6ba,
+      color: 0x7c5838,
       map: woodPlk || null,
       bumpMap: woodBmp || null,
       bumpScale: 0.03,
@@ -758,13 +781,13 @@
       metalness: 0.04,
     });
     const matIron = new THREE.MeshStandardMaterial({
-      color: ironTex ? 0xe5e0f0 : 0x8b8fa8,
+      color: ironTex ? 0x6b7280 : 0x4a525e,
       map: ironTex || null,
       roughness: 0.42,
       metalness: 0.52,
     });
     const matStone = new THREE.MeshStandardMaterial({
-      color: 0xf0e9f7,
+      color: 0xa69f8a,
       map: null,
       bumpMap: stoneBmp || null,
       bumpScale: 0.03,
@@ -772,16 +795,16 @@
       metalness: 0.04,
     });
     const matGoldWall = new THREE.MeshStandardMaterial({
-      color: 0xf7c9b6,
+      color: 0xc4a46b,
       map: goldTex || null,
       roughness: 0.32,
       metalness: 0.55,
     });
-    const matRope = new THREE.MeshLambertMaterial({ color: 0xf2cfa6 });
-    const matLanternGlow = new THREE.MeshBasicMaterial({ color: 0xffe6a8 });
-    const matHerb = new THREE.MeshLambertMaterial({ color: 0x9ef5d8 });
-    const matLavender = new THREE.MeshLambertMaterial({ color: 0xf4a8d4, emissive: 0xf472b6, emissiveIntensity: 0.22 });
-    const matMintShroom = new THREE.MeshLambertMaterial({ color: 0x86efac, emissive: 0x6ee7b7, emissiveIntensity: 0.25 });
+    const matRope = new THREE.MeshLambertMaterial({ color: 0xa68a5c });
+    const matLanternGlow = new THREE.MeshBasicMaterial({ color: 0xffe49c });
+    const matHerb = new THREE.MeshLambertMaterial({ color: 0x4d7c49 });
+    const matLavender = new THREE.MeshLambertMaterial({ color: 0xa78bfa, emissive: 0x7c3aed, emissiveIntensity: 0.22 });
+    const matMintShroom = new THREE.MeshLambertMaterial({ color: 0x5eead4, emissive: 0x2dd4bf, emissiveIntensity: 0.25 });
     const matCopper = new THREE.MeshStandardMaterial({ color: 0xb88446, roughness: 0.38, metalness: 0.75 });
     const matPotionBlue = new THREE.MeshLambertMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.30 });
 
@@ -948,11 +971,9 @@
       if (!ctx) return null;
 
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0.0, "#ffd6e7");
-      grad.addColorStop(0.38, "#f3d8f8");
-      grad.addColorStop(0.55, "#e6d9ff");
-      grad.addColorStop(0.75, "#d3f5e8");
-      grad.addColorStop(1.0, "#c7f5e4");
+      grad.addColorStop(0.0, "#5d8c68");
+      grad.addColorStop(0.45, "#3e6649");
+      grad.addColorStop(1.0, "#243d2c");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 64);
 
@@ -988,9 +1009,9 @@
     const height = container ? container.clientHeight || 844 : 844;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf8dce8);
+    scene.background = new THREE.Color(0x2c4a38);
     if (typeof THREE.FogExp2 === "function") {
-      scene.fog = new THREE.FogExp2(0xf5e2ec, 0.0014);
+      scene.fog = new THREE.FogExp2(0x3a5c46, 0.0020);
     }
 
     const initAspect = width / Math.max(1, height);
@@ -1021,7 +1042,7 @@
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
       }
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 0.94;
       if (THREE.SRGBColorSpace !== undefined && renderer.outputColorSpace !== undefined) {
         renderer.outputColorSpace = THREE.SRGBColorSpace;
       }
@@ -1040,11 +1061,11 @@
       }
     }
 
-    // Bright Surreal Pastel Pink & Pastel Mint Sunlit Lighting
-    const hemi = new THREE.HemisphereLight(0xfff5fa, 0xb8f0dc, 1.05);
+    // Atmospheric Elven Forest Dappled Sunlight (Rich Emerald Bounce, Zero Whiteout)
+    const hemi = new THREE.HemisphereLight(0xdff5d8, 0x2f4d36, 0.68);
     scene.add(hemi);
 
-    dirLight = new THREE.DirectionalLight(0xfff8ee, 1.32);
+    dirLight = new THREE.DirectionalLight(0xfff1c9, 0.80);
     dirLight.position.set(-14, 34, 18);
     dirLight.castShadow = true;
     if (dirLight.shadow) {
@@ -1062,7 +1083,7 @@
     scene.add(dirLight);
     if (dirLight.target) scene.add(dirLight.target);
 
-    const rimLight = new THREE.DirectionalLight(0xffb7d5, 0.55);
+    const rimLight = new THREE.DirectionalLight(0x7dd3b0, 0.28);
     rimLight.position.set(16, 22, -20);
     rimLight.castShadow = false;
     scene.add(rimLight);

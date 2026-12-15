@@ -25,8 +25,6 @@
     if (!tex || typeof THREE === "undefined" || isLinear) return;
     if (THREE.SRGBColorSpace !== undefined && "colorSpace" in tex) {
       tex.colorSpace = THREE.SRGBColorSpace;
-    } else if (THREE.sRGBEncoding !== undefined && "encoding" in tex) {
-      tex.encoding = THREE.sRGBEncoding;
     }
   }
 

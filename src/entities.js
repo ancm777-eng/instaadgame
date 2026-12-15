@@ -61,6 +61,7 @@
         w: 3.15,
         h: 3.15,
         anchorY: 0.04,
+        renderOrder: 50,
       });
       root.add(sprite);
 
@@ -82,6 +83,7 @@
       });
       const arrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), arrowMat);
       arrowMesh.rotation.x = -Math.PI * 0.5;
+      arrowMesh.renderOrder = 3;
       arrowHolder.add(arrowMesh);
       guideArrowGroup.add(arrowHolder);
       root.add(guideArrowGroup);
@@ -139,6 +141,7 @@
       );
       roleRing.rotation.x = -Math.PI * 0.5;
       roleRing.position.y = 0.03;
+      roleRing.renderOrder = 1;
       root.add(roleRing);
 
       const CREW_ASSETS = ["crew_zoro", "crew_nami", "crew_sanji", "crew_chopper"];
@@ -148,6 +151,7 @@
         h: isTier2 ? 2.45 : 2.25,
         anchorY: 0.04,
         color: 0xffffff,
+        renderOrder: 48,
         phase: (idx * 1.37) % (Math.PI * 2),
       });
       root.add(sprite);

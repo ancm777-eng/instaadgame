@@ -12,12 +12,13 @@
   const SAVE_KEY = GR ? GR.SAVE_KEY : "fairy_alchemy_atelier_v2_1";
 
   // Timing Constants (Guide 03 & Guide 08)
-  const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 25;
+  const STAGES_PER_PHASE = GR && GR.STAGES_PER_PHASE ? GR.STAGES_PER_PHASE : 3;
+  const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 15;
   const FIRST_STAGE_DELAY = GR ? GR.FIRST_STAGE_DELAY : 140;
   const STAGE_BREAK_INTERVAL = GR ? GR.STAGE_BREAK_INTERVAL : 60;
   const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 36;
-  const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 1.0;
-  const NORMAL_SPAWN_COUNT = GR ? GR.NORMAL_SPAWN_COUNT : 2;
+  const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 2 / 3;
+  const NORMAL_SPAWN_COUNT = GR ? GR.NORMAL_SPAWN_COUNT : 1;
   const LAB_CYCLE_SEC = GR ? GR.LAB_CYCLE_SEC : 10.0;
 
   const HERO_SPAWN = GR ? GR.HERO_SPAWN : { x: 0.0, z: 2.5 };
@@ -236,7 +237,7 @@
   // Helpers: Phase, Wall, Bag, Lab, Skill
   // ---------------------------------------------------------------------------
   function getCurrentPhase() {
-    return Math.min(5, Math.ceil(state.stage / 5));
+    return Math.min(5, Math.ceil(state.stage / STAGES_PER_PHASE));
   }
 
   function getWallMaxHp() {
@@ -721,6 +722,7 @@
     );
     atkRing.rotation.x = -Math.PI * 0.5;
     atkRing.position.y = 0.06;
+    atkRing.renderOrder = 1;
     atkRing.visible = false;
     sceneObjs.hero.root.add(atkRing);
     runtime.attackRangeRing = atkRing;
@@ -737,10 +739,11 @@
 
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(1.1, 1.4, 28),
-      new THREE.MeshBasicMaterial({ color: 0xf5c451, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+      new THREE.MeshBasicMaterial({ color: 0xf5c451, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false })
     );
     ring.rotation.x = -Math.PI * 0.5;
     ring.position.y = 0.07;
+    ring.renderOrder = 1;
     sceneObjs.hero.root.add(ring);
     runtime.sageAuraRing = ring;
 
@@ -1293,15 +1296,15 @@
 
     const phase = getCurrentPhase();
     const theme = PHASE_THEMES[phase];
-    const isBossStage = s % 5 === 0;
+    const isBossStage = s % STAGES_PER_PHASE === 0;
     if (isBossStage) {
       spawnMonster(theme, theme.boss, true, phase);
       showToast(`👑 STAGE ${s} 보스 출현! [${theme.boss.name}] (스킬 ${phase + 1}단계부터 피해!)${earlySummary ? ` · ${earlySummary}` : ""}`);
       if (window.Engine) window.Engine.panCameraTo(22, 0, 1.3);
     } else if (isEarlyBonus && skipped > 0) {
-      showToast(`⚡ STAGE ${s}/25 조기 시작! (${Math.ceil(skipped)}초 정산: ${earlySummary})`);
+      showToast(`⚡ STAGE ${s}/${TOTAL_STAGES} 조기 시작! (${Math.ceil(skipped)}초 정산: ${earlySummary})`);
     } else {
-      showToast(`⚔️ STAGE ${s}/25 시작! [${theme.name}]`);
+      showToast(`⚔️ STAGE ${s}/${TOTAL_STAGES} 시작! [${theme.name}]`);
     }
     spawnStageTick();
   }
@@ -1309,9 +1312,9 @@
   function spawnStageTick() {
     const phase = getCurrentPhase();
     const theme = PHASE_THEMES[phase];
-    const idxInPhase = (state.stage - 1) % 5; // 0..4
-    if (idxInPhase === 4) {
-      // Boss stage: spawn NORMAL_SPAWN_COUNT (2) normal monsters cycling through the 4 types
+    const idxInPhase = (state.stage - 1) % STAGES_PER_PHASE; // 0..2
+    if (idxInPhase === STAGES_PER_PHASE - 1) {
+      // Boss stage: spawn NORMAL_SPAWN_COUNT normal monsters cycling through the 2 types
       for (let i = 0; i < NORMAL_SPAWN_COUNT; i++) {
         const spec = theme.monsters[runtime.bossMobCursor % theme.monsters.length];
         runtime.bossMobCursor = (runtime.bossMobCursor + 1) % theme.monsters.length;
@@ -2109,7 +2112,7 @@
           runtime.stageActive = false;
           if (window.ClassicalBGM) window.ClassicalBGM.setMode("peace");
           const cleared = state.stage;
-          const bonus = cleared * 80 * (cleared % 5 === 0 ? 2 : 1);
+          const bonus = cleared * 80 * (cleared % STAGES_PER_PHASE === 0 ? 2 : 1);
           state.gems += bonus;
           spawnFloatingText(GATE_POS.x - 1, 2.5, 0, `🎉 STAGE ${cleared} 클리어 +💵 ${bonus.toLocaleString()}`, "#facc15");
           if (cleared >= TOTAL_STAGES) {
@@ -2316,7 +2319,7 @@
 
     const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     const phase = getCurrentPhase();
-    setText("ui-stage-badge", `STAGE ${state.stage}/25 · P${phase}`);
+    setText("ui-stage-badge", `STAGE ${state.stage}/${TOTAL_STAGES} · P${phase}`);
 
     const timerEl = document.getElementById("ui-wave-timer");
     const nowBtn = document.getElementById("btn-wave-now");
@@ -2435,7 +2438,7 @@
     if (!body) return;
     const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     const phase = getCurrentPhase();
-    setText("ui-shop-stats", `Stage ${state.stage}/25 · Phase ${phase} (${PHASE_THEMES[phase].name}) · 요정 ${state.fairyCount}/4`);
+    setText("ui-shop-stats", `Stage ${state.stage}/${TOTAL_STAGES} · Phase ${phase} (${PHASE_THEMES[phase].name}) · 동료 ${state.fairyCount}/4`);
     const activeDimTier = state.labLv >= 5 ? 3 : state.labLv >= 3 ? 2 : 1;
     setText("ui-shop-cash", `💵 ${state.gems.toLocaleString()}`);
     setText("ui-shop-dim", `${ENERGY_META[activeDimTier].icon} ${getEnergyAmount(activeDimTier).toLocaleString()}`);
@@ -2624,7 +2627,7 @@
     const modal = document.getElementById("gameover-modal");
     if (!modal) return;
     document.getElementById("gameover-badge").textContent = victory ? "👑 VICTORY" : "💥 DEFEAT";
-    document.getElementById("gameover-title").textContent = victory ? "🎉 25 Stage 최종 대마왕 격파!" : "💔 성벽이 무너졌습니다!";
+    document.getElementById("gameover-title").textContent = victory ? `🎉 ${TOTAL_STAGES} Stage 최종 대마왕 격파!` : "💔 성벽이 무너졌습니다!";
     document.getElementById("gameover-desc").textContent = victory
       ? "축하합니다! 창세 연성술로 모든 악마 군단을 물리쳤습니다."
       : "성벽을 보수·강화하고 스킬 진화를 올려 다시 도전하세요.";
@@ -2648,6 +2651,7 @@
       const parsed = JSON.parse(raw);
       if (parsed && parsed.state) {
         state = { ...createDefaultState(), ...parsed.state };
+        state.stage = Math.max(1, Math.min(TOTAL_STAGES, Number(state.stage) || 1));
         state.resources = { ...createDefaultState().resources, ...(parsed.state.resources || {}) };
         if (parsed.state.storages) {
           state.resources.ore += (parsed.state.storages.storage_ore || []).length;
@@ -3046,7 +3050,7 @@
     const stepEl = document.getElementById("ui-guide-step");
     const textEl = document.getElementById("ui-guide-text");
     const bossReqStage = getCurrentPhase() + 1;
-    const showBossWarn = !runtime.stageActive && !state.allCleared && state.stage % 5 === 0 && state.skillStage < bossReqStage;
+    const showBossWarn = !runtime.stageActive && !state.allCleared && state.stage % STAGES_PER_PHASE === 0 && state.skillStage < bossReqStage;
 
     if (stepNum > 6) {
       if (runtime.guideTargetOverride) {

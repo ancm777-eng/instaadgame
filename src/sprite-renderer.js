@@ -20,6 +20,7 @@
       transparent: true,
       alphaTest: opts.alphaTest !== undefined ? opts.alphaTest : 0.08,
       depthWrite: false,
+      toneMapped: false,
       opacity: opts.opacity !== undefined ? opts.opacity : 1.0,
     });
     const sprite = new THREE.Sprite(mat);
@@ -28,7 +29,7 @@
     const w = opts.w !== undefined ? opts.w : 2.0;
     const h = opts.h !== undefined ? opts.h : w;
     sprite.scale.set(w, h, 1);
-    if (opts.renderOrder !== undefined) sprite.renderOrder = opts.renderOrder;
+    sprite.renderOrder = opts.renderOrder !== undefined ? opts.renderOrder : 40;
     sprite.userData._assetId = assetId;
     sprite.userData._baseW = w;
     sprite.userData._baseH = h;
