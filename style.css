@@ -397,17 +397,20 @@ html, body {
 }
 
 .cur-pill {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 7px;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 5px;
   border-radius: 10px;
   background: var(--obsidian);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(12px);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .cur-pill .ico { font-size: 12px; }
@@ -416,31 +419,23 @@ html, body {
 .cur-dim2 { border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
 .cur-dim3 { border-color: rgba(250, 204, 21, 0.38); color: #fef08a; }
 
-.hud-row-3 {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .res-pill {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 3px 4px;
-  border-radius: 9px;
+  padding: 4px 5px;
+  border-radius: 10px;
   background: rgba(12, 16, 34, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(10px);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #e2e8f0;
   cursor: pointer;
+  white-space: nowrap;
 }
-
-.res-ore { border-color: rgba(96, 165, 250, 0.35); color: #bfdbfe; }
-.res-star { border-color: rgba(216, 180, 254, 0.35); color: #e9d5ff; }
 .res-gold { border-color: rgba(245, 185, 66, 0.42); color: #fde68a; }
 .res-crystal { border-color: rgba(56, 189, 248, 0.42); color: #bae6fd; }
 .res-stone { border-color: rgba(244, 63, 94, 0.48); color: #fecdd3; }
@@ -857,6 +852,15 @@ html, body {
 }
 
 .qa-btn:active { transform: scale(0.91); }
+.qa-btn.qa-highlight {
+  border-color: #fde047;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35), 0 0 22px rgba(250, 204, 21, 0.72), 0 10px 26px rgba(0, 0, 0, 0.6);
+  animation: qaPulse 1.25s ease-in-out infinite;
+}
+@keyframes qaPulse {
+  0%, 100% { transform: scale(1); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(250, 204, 21, 0.55), 0 10px 26px rgba(0, 0, 0, 0.6); }
+  50% { transform: scale(1.07); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), 0 0 28px rgba(250, 204, 21, 0.92), 0 10px 26px rgba(0, 0, 0, 0.6); }
+}
 .qa-lbl { font-size: 10.5px; font-weight: 800; color: var(--gold-bright); letter-spacing: -0.2px; }
 
 .qa-dot {
@@ -1094,6 +1098,13 @@ html, body {
   line-height: 1.35;
 }
 
+.uc-btn-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 .uc-btn {
   flex-shrink: 0;
   min-width: 86px;
@@ -1106,6 +1117,14 @@ html, body {
   font-weight: 800;
   cursor: pointer;
   text-align: center;
+}
+
+.uc-btn.secondary {
+  padding: 6px 10px;
+  font-size: 10.5px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(14, 116, 144, 0.95));
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #f0f9ff;
 }
 
 .uc-btn:not(:disabled):not(.locked-hint) {
