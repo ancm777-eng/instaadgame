@@ -3701,12 +3701,12 @@
       } else if (pad.id === "star_crystal_workshop") {
         isMax = state.starWorkshopBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
-        subtitleTxt = "필요: 💵 1,000 · 별가루10→결정1";
-        priceTxt = isMax ? "완공" : "💵 1,000";
-        resourceLines = isMax ? ["완공"] : ["💵 1,000"];
-        canAfford = !isMax && state.gems >= 1000;
+        subtitleTxt = "필요: 💵 2,000 · 별가루10→결정1";
+        priceTxt = isMax ? "완공" : "💵 2,000";
+        resourceLines = isMax ? ["완공"] : ["💵 2,000"];
+        canAfford = !isMax && state.gems >= 2000;
         onBuy = () => {
-          state.gems -= 1000;
+          state.gems -= 2000;
           state.starWorkshopBuilt = true;
           syncBuildingVisibility();
           triggerBuildingPopIn(runtime.buildings.star_crystal_workshop.entity.root);
@@ -3715,13 +3715,13 @@
           syncHUD(true);
         };
         if (!isMax && !canAfford) {
-          missingTitle = `별가루 뭉치기 공방 · 필요 자원: 💵 캐시 1,000 (보유: 💵 ${state.gems.toLocaleString()})`;
+          missingTitle = `별가루 뭉치기 공방 · 필요 자원: 💵 캐시 2,000 (보유: 💵 ${state.gems.toLocaleString()})`;
           missingSrc = "얻는 곳: 원석 교역소(광석·금 판매) · 몬스터 처치";
           if (!hasObtained("ore") && !state.tutSoldOre) {
             neverObtainedSpec = {
               guidePos: { x: -7.8, z: 14.2 },
               guideLabel: "⛏️ 남서쪽 광석 채집장",
-              title: "💵 캐시 1,000원이 필요합니다!",
+              title: "💵 캐시 2,000원이 필요합니다!",
               desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
             };
           }
