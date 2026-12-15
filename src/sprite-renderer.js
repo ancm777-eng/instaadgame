@@ -64,32 +64,34 @@
     const spd = Math.hypot(vx, vz);
     const swingP = state && state.swingProgress ? state.swingProgress : 0;
 
-    if (Math.abs(vx) > 0.25) {
+    if (spd > 0.25) {
+      if (Math.abs(vx) >= Math.abs(vz)) {
+        hero._facingDir = vx < 0 ? "left" : "right";
+      } else {
+        hero._facingDir = vz < 0 ? "back" : "front";
+      }
       hero._facingLeft = vx < 0;
     }
 
-    let targetAsset = "wizard_idle";
-    if (swingP > 0) targetAsset = "wizard_swing";
-    else if (spd > 0.35) targetAsset = "wizard_run";
+    const dir = hero._facingDir || "front";
+    setSpriteTexture(sp, `hero_${dir}`, false);
 
-    setSpriteTexture(sp, targetAsset, Boolean(hero._facingLeft));
-
-    const bw = sp.userData._baseW || 2.1;
-    const bh = sp.userData._baseH || 2.1;
+    const bw = sp.userData._baseW || 3.15;
+    const bh = sp.userData._baseH || 3.15;
     if (swingP > 0) {
       const punch = Math.sin(swingP * Math.PI);
-      sp.scale.set(bw * (1 + punch * 0.16), bh * (1 - punch * 0.08), 1);
+      sp.scale.set(bw * (1 + punch * 0.14), bh * (1 - punch * 0.07), 1);
       sp.position.y = punch * 0.14;
-      sp.material.rotation = (hero._facingLeft ? 1 : -1) * punch * 0.14;
-    } else if (spd > 0.35) {
-      const freq = 14.0;
+      sp.material.rotation = (hero._facingLeft ? 1 : -1) * punch * 0.12;
+    } else if (spd > 0.25) {
+      const freq = 13.0;
       const bounce = Math.abs(Math.sin(hero._animTime * freq));
-      const squash = Math.sin(hero._animTime * freq * 2) * 0.055;
+      const squash = Math.sin(hero._animTime * freq * 2) * 0.045;
       sp.scale.set(bw * (1 - squash), bh * (1 + squash), 1);
       sp.position.y = bounce * 0.16;
-      sp.material.rotation = Math.sin(hero._animTime * freq) * 0.045;
+      sp.material.rotation = Math.sin(hero._animTime * freq) * 0.04;
     } else {
-      const breathe = Math.sin(hero._animTime * 3.2) * 0.028;
+      const breathe = Math.sin(hero._animTime * 3.0) * 0.024;
       sp.scale.set(bw * (1 - breathe * 0.5), bh * (1 + breathe), 1);
       sp.position.y = 0;
       sp.material.rotation = 0;
@@ -109,15 +111,16 @@
     }
     if (root) fairy._prevX = root.position.x;
 
-    setSpriteTexture(sp, "fairy_worker", Boolean(fairy._facingLeft));
+    const assetId = fairy.crewAssetId || "fairy_worker";
+    setSpriteTexture(sp, assetId, Boolean(fairy._facingLeft));
 
-    const bw = sp.userData._baseW || 1.45;
-    const bh = sp.userData._baseH || 1.45;
-    const hover = Math.sin(fairy._animTime * 4.5) * 0.14;
-    const pulse = Math.sin(fairy._animTime * 11.0) * 0.04;
-    sp.position.y = 0.24 + hover;
-    sp.scale.set(bw * (1 + pulse), bh * (1 - pulse * 0.6), 1);
-    sp.material.rotation = Math.sin(fairy._animTime * 3.0) * 0.05;
+    const bw = sp.userData._baseW || 2.25;
+    const bh = sp.userData._baseH || 2.25;
+    const walkBob = Math.abs(Math.sin(fairy._animTime * 9.0)) * 0.14;
+    const pulse = Math.sin(fairy._animTime * 11.0) * 0.035;
+    sp.position.y = walkBob;
+    sp.scale.set(bw * (1 - pulse * 0.5), bh * (1 + pulse), 1);
+    sp.material.rotation = Math.sin(fairy._animTime * 4.5) * 0.04;
   }
 
   function animateMonsterSprite(monster, dt, slowed) {

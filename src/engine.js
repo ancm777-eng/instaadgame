@@ -6,9 +6,10 @@
 (function () {
   "use strict";
 
-  const CAM_FOV = 44;
-  const CAM_OFFSET = new THREE.Vector3(0, 20.5, 19.2);
-  const CAM_LOOK_AHEAD = 1.2;
+  const ORTHO_HALF_H_PORTRAIT = 9.0;
+  const ORTHO_HALF_H_LANDSCAPE = 9.2;
+  const CAM_OFFSET = new THREE.Vector3(0, 34, 15);
+  const CAM_LOOK_AHEAD = 0.0;
   const SHADOW_FRUSTUM_HALF = 23;
   const IS_MOBILE =
     typeof navigator !== "undefined" &&
@@ -187,37 +188,40 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Eye-Friendly Low-Glare Sage Moss Tiled Meadow
-    ctx.fillStyle = "#485d47";
+    // Surreal Pastel Pink & Pastel Mint Checkerboard Meadow
+    ctx.fillStyle = "#f7f0f4";
     ctx.fillRect(0, 0, 512, 512);
 
     const tile = 64;
-    const tones = ["#536b52", "#5b745a", "#4e654d", "#577055"];
+    const pinkTones = ["#f9d5e5", "#f4c8dc"];
+    const mintTones = ["#c5f0dc", "#b8ebd3"];
     for (let row = 0; row * tile < 512; row++) {
       for (let col = 0; col * tile < 512; col++) {
         const x = col * tile;
         const y = row * tile;
-        const hash = Math.abs((row * 17 + col * 31) % tones.length);
-        ctx.fillStyle = tones[hash];
+        const isPink = (row + col) % 2 === 0;
+        const palette = isPink ? pinkTones : mintTones;
+        const hash = Math.abs((row * 17 + col * 31) % palette.length);
+        ctx.fillStyle = palette[hash];
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 8);
         else ctx.rect(x + 2, y + 2, tile - 4, tile - 4);
         ctx.fill();
 
-        // Soft sage top highlight & subtle moss mortar shadow
-        ctx.fillStyle = "rgba(235, 244, 232, 0.08)";
+        // Soft cream highlight & gentle pastel edge shadow
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
         ctx.fillRect(x + 6, y + 4, tile - 12, 3);
-        ctx.fillStyle = "rgba(28, 38, 28, 0.16)";
+        ctx.fillStyle = "rgba(210, 185, 200, 0.25)";
         ctx.fillRect(x + 6, y + tile - 6, tile - 12, 3);
       }
     }
 
-    // Gentle muted pastel wildflowers (low contrast, non-glaring)
-    const flowers = ["rgba(235, 232, 220, 0.45)", "rgba(210, 198, 226, 0.45)", "rgba(230, 214, 175, 0.42)"];
+    // Gentle pastel wildflowers (buttercream, lilac, coral-pink)
+    const flowers = ["rgba(255, 243, 176, 0.72)", "rgba(233, 213, 255, 0.72)", "rgba(253, 164, 175, 0.68)"];
     for (let i = 0; i < 48; i++) {
       ctx.fillStyle = flowers[i % flowers.length];
       ctx.beginPath();
-      ctx.arc((i * 107 + 23) % 512, (i * 151 + 37) % 512, 1.8 + (i % 2), 0, Math.PI * 2);
+      ctx.arc((i * 107 + 23) % 512, (i * 151 + 37) % 512, 1.9 + (i % 2), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -255,16 +259,16 @@
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 22);
       else ctx.rect(px, py, pw, ph);
-      ctx.fillStyle = "rgba(92, 78, 58, 0.72)";
+      ctx.fillStyle = "rgba(248, 232, 224, 0.85)";
       ctx.fill();
       ctx.lineWidth = 5;
-      ctx.strokeStyle = "rgba(56, 86, 46, 0.65)";
+      ctx.strokeStyle = "rgba(244, 180, 212, 0.65)";
       ctx.stroke();
       ctx.clip();
 
       const stoneW = 28;
       const stoneH = 22;
-      const tones = ["#8b795e", "#7d6d55", "#948266", "#74654f", "#84745b"];
+      const tones = ["#f6e7df", "#edd8d5", "#f2e2d2", "#e5d5e8", "#f7ece4"];
       const startRow = Math.floor(py / stoneH) - 1;
       const endRow = Math.ceil((py + ph) / stoneH) + 1;
       const startCol = Math.floor(px / stoneW) - 1;
@@ -280,40 +284,40 @@
           if (ctx.roundRect) ctx.roundRect(sx + 2, sy + 2, stoneW - 4, stoneH - 4, 6);
           else ctx.rect(sx + 2, sy + 2, stoneW - 4, stoneH - 4);
           ctx.fill();
-          ctx.fillStyle = "rgba(255, 242, 210, 0.14)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
           ctx.fillRect(sx + 5, sy + 4, stoneW - 10, 2);
-          ctx.fillStyle = "rgba(38, 32, 24, 0.25)";
+          ctx.fillStyle = "rgba(205, 175, 188, 0.28)";
           ctx.fillRect(sx + 5, sy + stoneH - 5, stoneW - 10, 2);
         }
       }
       ctx.restore();
     }
 
-    // Cozy Mossy Cobblestone Cross-Walkways (keeps surrounding village lush green!)
+    // Pastel Cream & Rose-Quartz Cross-Walkways
     drawCobbleStrip(-16.8, -1.1, 17.6, 2.2);
     drawCobbleStrip(-2.1, -14.8, 2.1, 11.8);
 
-    // Subtle North Alchemy Magic Circle Trim on Grass (no opaque slab!)
+    // Subtle North Alchemy Magic Circle Trim on Pastel Meadow
     ctx.save();
     ctx.translate(wx(0), wz(-10.8));
-    ctx.fillStyle = "rgba(62, 52, 92, 0.22)";
+    ctx.fillStyle = "rgba(240, 210, 245, 0.45)";
     ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(186, 162, 232, 0.45)";
+    ctx.strokeStyle = "rgba(216, 180, 254, 0.72)";
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // Central Mossy Alchemy Medallion Plaza around Spawn (0, 2.5)
+    // Central Pastel Cream-Gold & Lilac Medallion Plaza around Spawn (0, 2.5)
     ctx.save();
     ctx.translate(wx(0), wz(2.5));
     ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(116, 102, 82, 0.86)"; ctx.fill();
-    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(186, 150, 86, 0.72)"; ctx.stroke();
+    ctx.fillStyle = "rgba(250, 236, 228, 0.90)"; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(245, 198, 170, 0.85)"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(86, 78, 66, 0.78)"; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(168, 146, 212, 0.58)"; ctx.stroke();
-    ctx.strokeStyle = "rgba(222, 194, 134, 0.42)";
+    ctx.fillStyle = "rgba(235, 218, 245, 0.84)"; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(244, 168, 212, 0.72)"; ctx.stroke();
+    ctx.strokeStyle = "rgba(245, 198, 170, 0.65)";
     ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 4;
@@ -331,8 +335,7 @@
   }
 
   function buildEnvironmentFloor() {
-    const checkerGrass = getCocTexture("coc_grass_checker", 22, 22);
-    const meadowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: checkerGrass || makeMeadowTexture() });
+    const meadowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: makeMeadowTexture() });
     const meadow = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), meadowMat);
     meadow.rotation.x = -Math.PI * 0.5;
     meadow.position.y = -0.06;
@@ -358,23 +361,23 @@
       envGroup.add(soil);
     }
 
-    // South Resource Valley: SW Ore Mine & SE Stardust Grove (Calm Muted Slate & Amethyst Soil)
-    addFarmPlot(-7.2, 14.2, 11.2, 7.6, 0x5e6b7a, 0x4c688c);
-    addFarmPlot(6.7, 14.2, 11.2, 7.6, 0x5c4d6e, 0x876ba8);
+    // South Resource Valley: SW Ore Mine & SE Stardust Grove (Pastel Sky-Periwinkle & Orchid-Pink Plots)
+    addFarmPlot(-7.8, 14.4, 13.0, 8.6, 0xc7ddf7, 0x93c5fd);
+    addFarmPlot(7.8, 14.4, 13.0, 8.6, 0xefd0f7, 0xf0abfc);
 
-    // South Path (Subdued Warm Sandstone Cobble)
+    // South Path (Bright Pastel Sandstone)
     const southPath = new THREE.Mesh(
       new THREE.BoxGeometry(3.8, 0.04, 10.0),
-      new THREE.MeshLambertMaterial({ color: 0x9e8b70 })
+      new THREE.MeshLambertMaterial({ color: 0xf2e3d5 })
     );
     southPath.position.set(0, 0.015, 14.0);
     southPath.receiveShadow = true;
     envGroup.add(southPath);
 
-    // East Monster Siege Lane (x = 18..40) - Low-Glare Earth & Slate Trim
+    // East Monster Siege Lane (x = 18..40) - Pastel Blush Lane
     const eastLane = new THREE.Mesh(
       new THREE.BoxGeometry(22.0, 0.04, 9.2),
-      new THREE.MeshLambertMaterial({ color: 0x766652 })
+      new THREE.MeshLambertMaterial({ color: 0xf6e6ec })
     );
     eastLane.position.set(29.0, 0.005, 0);
     eastLane.receiveShadow = true;
@@ -382,7 +385,7 @@
 
     const roadTrim = new THREE.Mesh(
       new THREE.BoxGeometry(21.0, 0.045, 3.6),
-      new THREE.MeshLambertMaterial({ color: 0x93826b })
+      new THREE.MeshLambertMaterial({ color: 0xf9eef2 })
     );
     roadTrim.position.set(29.0, 0.018, 0);
     roadTrim.receiveShadow = true;
@@ -494,14 +497,14 @@
       envGroup.add(g);
     }
 
-    // Floating Starlight Fireflies (Pooled Shared Materials, Mobile Cap 14)
+    // Floating Pastel Fireflies (Pooled Shared Materials, Mobile Cap 14)
     if (glowTex) {
-      const ffColors = [0xfef08a, 0xd8b4fe, 0x7dd3fc];
+      const ffColors = [0xffa6d6, 0x9ef5d8, 0xfff3b0];
       const ffMats = ffColors.map((col) => new THREE.SpriteMaterial({
         map: glowTex,
         color: col,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.75,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }));
@@ -518,12 +521,12 @@
       }
     }
 
-    // 1. Terrace Stone Balustrade & Corner Obelisks (South & East corridors kept open)
-    const slateMat = new THREE.MeshLambertMaterial({ color: 0x242c4c });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9ae5e, metalness: 0.85, roughness: 0.25 });
+    // 1. Terrace Stone Balustrade & Corner Obelisks (Pastel Pearl-Lavender & Rose-Gold)
+    const slateMat = new THREE.MeshLambertMaterial({ color: 0xe2d9f3 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf5c6aa, metalness: 0.45, roughness: 0.35 });
     const obCrystalMat = new THREE.MeshStandardMaterial({
-      color: 0xc084fc,
-      emissive: 0xa855f7,
+      color: 0xf472b6,
+      emissive: 0xf9a8d4,
       emissiveIntensity: 0.5,
       roughness: 0.15,
       metalness: 0.2,
@@ -590,9 +593,9 @@
     }
 
     // 2. Natural Border Props for South Gathering Zones (castShadow = false)
-    const rockMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-    const oreVeinMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.45, roughness: 0.2 });
-    for (const [rx, rz, sc] of [[-12.6, 10.6, 0.85], [-12.8, 17.6, 1.05], [-1.9, 17.7, 0.78], [-11.5, 18.0, 0.7]]) {
+    const rockMat = new THREE.MeshLambertMaterial({ color: 0xb8c4dc });
+    const oreVeinMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x93c5fd, emissiveIntensity: 0.4, roughness: 0.2 });
+    for (const [rx, rz, sc] of [[-14.6, 10.6, 0.85], [-14.8, 17.8, 1.05], [-2.0, 18.2, 0.78], [-13.5, 18.4, 0.7]]) {
       const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 * sc, 0), rockMat);
       rk.position.set(rx, 0.35 * sc, rz);
       rk.scale.set(1.2, 0.75, 1.0);
@@ -604,10 +607,10 @@
       envGroup.add(vein);
     }
 
-    const starSpireMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.5, roughness: 0.15 });
+    const starSpireMat = new THREE.MeshStandardMaterial({ color: 0xf4a8d4, emissive: 0xf0abfc, emissiveIntensity: 0.45, roughness: 0.15 });
     const starCapMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.25 });
     for (let mi = 0; mi < 4; mi++) {
-      const [sx, sz, sc] = [[12.1, 10.7, 0.9], [12.3, 17.5, 1.05], [1.4, 17.7, 0.8], [10.8, 18.0, 0.72]][mi];
+      const [sx, sz, sc] = [[14.5, 10.7, 0.9], [14.6, 17.8, 1.05], [1.8, 18.2, 0.8], [13.2, 18.4, 0.72]][mi];
       const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.38 * sc, 0), starSpireMat);
       sp.position.set(sx, 0.55 * sc, sz);
       sp.scale.set(0.75, 1.6, 0.75);
@@ -630,9 +633,9 @@
       envGroup.add(mush);
     }
 
-    // 3. Distant Arcane Horizon Silhouettes (Floating Islands & Spires)
-    const horizonMat = new THREE.MeshLambertMaterial({ color: 0x161d38 });
-    const horizonSpireMat = new THREE.MeshLambertMaterial({ color: 0x1e2648 });
+    // 3. Distant Cotton-Candy Pastel Horizon Silhouettes (Floating Islands & Spires)
+    const horizonMat = new THREE.MeshLambertMaterial({ color: 0xd8c8ec });
+    const horizonSpireMat = new THREE.MeshLambertMaterial({ color: 0xecc8df });
     for (const [hx, hz, hs] of [[-28, -32, 1.2], [0, -38, 1.45], [26, -30, 1.15], [-32, 10, 1.1], [-26, 32, 1.05], [26, 30, 1.2]]) {
       const isl = new THREE.Group();
       isl.position.set(hx, -0.5, hz);
@@ -747,7 +750,7 @@
     const goldTex = getCocTexture("coc_brushed_gold", 1, 1);
 
     const matWood = new THREE.MeshStandardMaterial({
-      color: woodPlk ? 0xffffff : 0x5c3d28,
+      color: 0xf5d6ba,
       map: woodPlk || null,
       bumpMap: woodBmp || null,
       bumpScale: 0.03,
@@ -755,30 +758,30 @@
       metalness: 0.04,
     });
     const matIron = new THREE.MeshStandardMaterial({
-      color: ironTex ? 0xffffff : 0x2f3545,
+      color: ironTex ? 0xe5e0f0 : 0x8b8fa8,
       map: ironTex || null,
       roughness: 0.42,
-      metalness: 0.72,
+      metalness: 0.52,
     });
     const matStone = new THREE.MeshStandardMaterial({
-      color: stoneAlb ? 0xd8d3c9 : 0x6c6860,
-      map: stoneAlb || null,
+      color: 0xf0e9f7,
+      map: null,
       bumpMap: stoneBmp || null,
-      bumpScale: 0.035,
-      roughness: 0.84,
+      bumpScale: 0.03,
+      roughness: 0.78,
       metalness: 0.04,
     });
     const matGoldWall = new THREE.MeshStandardMaterial({
-      color: goldTex ? 0xffffff : 0xdba33a,
+      color: 0xf7c9b6,
       map: goldTex || null,
-      roughness: 0.28,
-      metalness: 0.84,
+      roughness: 0.32,
+      metalness: 0.55,
     });
-    const matRope = new THREE.MeshLambertMaterial({ color: 0xc9a36a });
-    const matLanternGlow = new THREE.MeshBasicMaterial({ color: 0xffd27a });
-    const matHerb = new THREE.MeshLambertMaterial({ color: 0x537a57 });
-    const matLavender = new THREE.MeshLambertMaterial({ color: 0xa78bfa, emissive: 0x7c3aed, emissiveIntensity: 0.22 });
-    const matMintShroom = new THREE.MeshLambertMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 0.28 });
+    const matRope = new THREE.MeshLambertMaterial({ color: 0xf2cfa6 });
+    const matLanternGlow = new THREE.MeshBasicMaterial({ color: 0xffe6a8 });
+    const matHerb = new THREE.MeshLambertMaterial({ color: 0x9ef5d8 });
+    const matLavender = new THREE.MeshLambertMaterial({ color: 0xf4a8d4, emissive: 0xf472b6, emissiveIntensity: 0.22 });
+    const matMintShroom = new THREE.MeshLambertMaterial({ color: 0x86efac, emissive: 0x6ee7b7, emissiveIntensity: 0.25 });
     const matCopper = new THREE.MeshStandardMaterial({ color: 0xb88446, roughness: 0.38, metalness: 0.75 });
     const matPotionBlue = new THREE.MeshLambertMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.30 });
 
@@ -945,11 +948,11 @@
       if (!ctx) return null;
 
       const grad = ctx.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0.0, "#6ba888");
-      grad.addColorStop(0.38, "#5d8e72");
-      grad.addColorStop(0.50, "#4d7858");
-      grad.addColorStop(0.62, "#355c3a");
-      grad.addColorStop(1.0, "#244229");
+      grad.addColorStop(0.0, "#ffd6e7");
+      grad.addColorStop(0.38, "#f3d8f8");
+      grad.addColorStop(0.55, "#e6d9ff");
+      grad.addColorStop(0.75, "#d3f5e8");
+      grad.addColorStop(1.0, "#c7f5e4");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 64);
 
@@ -985,16 +988,17 @@
     const height = container ? container.clientHeight || 844 : 844;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2f6840);
+    scene.background = new THREE.Color(0xf8dce8);
     if (typeof THREE.FogExp2 === "function") {
-      scene.fog = new THREE.FogExp2(0x3b7a4c, 0.0028);
+      scene.fog = new THREE.FogExp2(0xf5e2ec, 0.0014);
     }
 
     const initAspect = width / Math.max(1, height);
-    const initFov = initAspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, initAspect)))) : CAM_FOV;
-    camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.8, 180);
+    const initHalfH = initAspect < 1 ? ORTHO_HALF_H_PORTRAIT : ORTHO_HALF_H_LANDSCAPE;
+    const initHalfW = initHalfH * initAspect;
+    camera = new THREE.OrthographicCamera(-initHalfW, initHalfW, initHalfH, -initHalfH, 0.5, 180);
     camera.position.copy(CAM_OFFSET);
-    camera.lookAt(0, 0.8, 0);
+    camera.lookAt(0, 0.85, 0);
 
     if (typeof THREE.WebGLRenderer === "function" && container) {
       try {
@@ -1017,7 +1021,7 @@
       if (THREE.ACESFilmicToneMapping !== undefined) {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
       }
-      renderer.toneMappingExposure = 0.88;
+      renderer.toneMappingExposure = 1.18;
       if (THREE.SRGBColorSpace !== undefined && renderer.outputColorSpace !== undefined) {
         renderer.outputColorSpace = THREE.SRGBColorSpace;
       }
@@ -1036,11 +1040,11 @@
       }
     }
 
-    // Lush Green Alchemist Village Sunlit Lighting (Rich Emerald Ground Bounce, Zero Whiteout)
-    const hemi = new THREE.HemisphereLight(0xd9f2dd, 0x26522d, 0.62);
+    // Bright Surreal Pastel Pink & Pastel Mint Sunlit Lighting
+    const hemi = new THREE.HemisphereLight(0xfff5fa, 0xb8f0dc, 1.05);
     scene.add(hemi);
 
-    dirLight = new THREE.DirectionalLight(0xffe9c2, 1.08);
+    dirLight = new THREE.DirectionalLight(0xfff8ee, 1.32);
     dirLight.position.set(-14, 34, 18);
     dirLight.castShadow = true;
     if (dirLight.shadow) {
@@ -1058,7 +1062,7 @@
     scene.add(dirLight);
     if (dirLight.target) scene.add(dirLight.target);
 
-    const rimLight = new THREE.DirectionalLight(0x74c69d, 0.28);
+    const rimLight = new THREE.DirectionalLight(0xffb7d5, 0.55);
     rimLight.position.set(16, 22, -20);
     rimLight.castShadow = false;
     scene.add(rimLight);
@@ -1100,8 +1104,12 @@
     const w = containerEl.clientWidth || 390;
     const h = containerEl.clientHeight || 844;
     const aspect = w / Math.max(1, h);
-    camera.aspect = aspect;
-    camera.fov = aspect < 1 ? Math.min(54, Math.max(CAM_FOV, CAM_FOV * (0.62 / Math.max(0.45, aspect)))) : CAM_FOV;
+    const halfH = aspect < 1 ? ORTHO_HALF_H_PORTRAIT : ORTHO_HALF_H_LANDSCAPE;
+    const halfW = halfH * aspect;
+    camera.left = -halfW;
+    camera.right = halfW;
+    camera.top = halfH;
+    camera.bottom = -halfH;
     camera.updateProjectionMatrix();
     if (renderer) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1139,9 +1147,9 @@
     }
 
     const tx = camPan.active ? camPan.tx : ((targetPos ? targetPos.x : 0) + lookAheadVec.x);
-    const tz = camPan.active ? camPan.tz : ((targetPos ? targetPos.z : 0) + lookAheadVec.z - 0.8);
+    const tz = camPan.active ? camPan.tz : ((targetPos ? targetPos.z : 0) + lookAheadVec.z);
 
-    const camLerp = 1 - Math.exp(-(camPan.active ? 4.5 : 6.5) * step);
+    const camLerp = 1 - Math.exp(-(camPan.active ? 5.5 : 12.0) * step);
     camTarget.x += (tx - camTarget.x) * camLerp;
     camTarget.z += (tz - camTarget.z) * camLerp;
     camTarget.y = 0.85;

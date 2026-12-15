@@ -57,15 +57,15 @@
       const root = new THREE.Group();
       addAo(root, 0.92, 0.025);
 
-      const sprite = SR.createBillboardSprite("wizard_idle", {
-        w: 2.15,
-        h: 2.15,
-        anchorY: 0.06,
+      const sprite = SR.createBillboardSprite("hero_front", {
+        w: 3.15,
+        h: 3.15,
+        anchorY: 0.04,
       });
       root.add(sprite);
 
       const backStackAnchor = new THREE.Group();
-      backStackAnchor.position.set(-0.55, 0.55, -0.18);
+      backStackAnchor.position.set(-0.85, 0.95, -0.25);
       root.add(backStackAnchor);
 
       const guideArrowGroup = new THREE.Group();
@@ -93,6 +93,7 @@
         guideArrowGroup,
         isHD2D: true,
         _facingLeft: false,
+        _facingDir: "front",
         _animTime: 0,
         tierScale: 1.0,
       };
@@ -103,7 +104,7 @@
   function updateHeroTier(hero, tier) {
     if (hero && hero.isHD2D && hero.sprite) {
       hero.tierScale = 1 + Math.min(tier || 0, 5) * 0.035;
-      const sz = 2.15 * hero.tierScale;
+      const sz = 3.15 * hero.tierScale;
       hero.sprite.userData._baseW = sz;
       hero.sprite.userData._baseH = sz;
       return;
@@ -140,24 +141,27 @@
       roleRing.position.y = 0.03;
       root.add(roleRing);
 
-      const sprite = SR.createBillboardSprite("fairy_worker", {
-        w: isTier2 ? 1.62 : 1.45,
-        h: isTier2 ? 1.62 : 1.45,
-        anchorY: 0.06,
-        color: isOre ? 0xe0f2fe : 0xf5d0fe,
+      const CREW_ASSETS = ["crew_zoro", "crew_nami", "crew_sanji", "crew_chopper"];
+      const crewAssetId = CREW_ASSETS[idx % CREW_ASSETS.length];
+      const sprite = SR.createBillboardSprite(crewAssetId, {
+        w: isTier2 ? 2.45 : 2.25,
+        h: isTier2 ? 2.45 : 2.25,
+        anchorY: 0.04,
+        color: 0xffffff,
         phase: (idx * 1.37) % (Math.PI * 2),
       });
       root.add(sprite);
 
       const bagAnchor = new THREE.Group();
-      bagAnchor.position.set(0, 0.52, -0.25);
-      bagAnchor.scale.setScalar(0.68);
+      bagAnchor.position.set(0, 0.72, -0.28);
+      bagAnchor.scale.setScalar(0.75);
       root.add(bagAnchor);
 
       return {
         root,
         sprite,
         bagAnchor,
+        crewAssetId,
         isHD2D: true,
         _facingLeft: false,
         _animTime: (idx * 1.37) % (Math.PI * 2),

@@ -553,6 +553,94 @@
       "anchor": { "x": 0.5, "y": 0.9 },
       "worldSize": { "w": 4.2, "h": 4.2 },
       "tileable": false
+    },
+    {
+      "id": "hero_front",
+      "nameKo": "루피 연금술사 (정면)",
+      "category": "characters",
+      "path": "assets/characters/hero_front.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 3.15, "h": 3.15 },
+      "tileable": false
+    },
+    {
+      "id": "hero_back",
+      "nameKo": "루피 연금술사 (후면)",
+      "category": "characters",
+      "path": "assets/characters/hero_back.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 3.15, "h": 3.15 },
+      "tileable": false
+    },
+    {
+      "id": "hero_left",
+      "nameKo": "루피 연금술사 (좌측)",
+      "category": "characters",
+      "path": "assets/characters/hero_left.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 3.15, "h": 3.15 },
+      "tileable": false
+    },
+    {
+      "id": "hero_right",
+      "nameKo": "루피 연금술사 (우측)",
+      "category": "characters",
+      "path": "assets/characters/hero_right.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 3.15, "h": 3.15 },
+      "tileable": false
+    },
+    {
+      "id": "crew_zoro",
+      "nameKo": "동료 · 조로",
+      "category": "characters",
+      "path": "assets/characters/crew_zoro.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 2.25, "h": 2.25 },
+      "tileable": false
+    },
+    {
+      "id": "crew_nami",
+      "nameKo": "동료 · 나미",
+      "category": "characters",
+      "path": "assets/characters/crew_nami.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 2.25, "h": 2.25 },
+      "tileable": false
+    },
+    {
+      "id": "crew_sanji",
+      "nameKo": "동료 · 상디",
+      "category": "characters",
+      "path": "assets/characters/crew_sanji.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 2.45, "h": 2.45 },
+      "tileable": false
+    },
+    {
+      "id": "crew_chopper",
+      "nameKo": "동료 · 쵸파",
+      "category": "characters",
+      "path": "assets/characters/crew_chopper.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.96 },
+      "worldSize": { "w": 2.45, "h": 2.45 },
+      "tileable": false
     }
   ]
 }

@@ -36,14 +36,14 @@
   };
 
   const BUILDING_POS = {
-    ore_market: { x: -14.0, z: 5.6 },
-    gold_kiln: { x: -14.6, z: -2.7 },
-    star_crystal_workshop: { x: 12.0, z: 5.8 },
-    star_gold_mixer: { x: 14.6, z: -7.9 },
-    fairy_shrine: { x: -12.2, z: -12.6 },
-    energy_lab: { x: 0.0, z: -12.6 },
-    energy_lab_in: { x: -4.5, z: -12.6 },
-    energy_lab_tile: { x: 3.8, z: -12.6 },
+    ore_market: { x: -14.8, z: 6.4 },
+    gold_kiln: { x: -15.0, z: -4.2 },
+    star_crystal_workshop: { x: 13.8, z: 6.4 },
+    star_gold_mixer: { x: 14.8, z: -7.8 },
+    fairy_shrine: { x: -12.6, z: -13.0 },
+    energy_lab: { x: 0.0, z: -13.0 },
+    energy_lab_in: { x: -5.2, z: -13.0 },
+    energy_lab_tile: { x: 5.2, z: -13.0 },
   };
 
   const LAB_LEVELS = [
@@ -56,10 +56,10 @@
   ];
 
   const FAIRY_DEFS = [
-    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 요정 (광석)", desc: "캐릭터 가방만큼 채굴 후 교역소에 투입·수금까지 자동 수행" },
-    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 요정 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ & 공방 건설 시 별가루 공방 우선 투입" },
-    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 고급 요정 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
-    { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 고급 요정 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 Lv.3+ & 공방 시 공방 우선 투입" },
+    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 동료 · 조로 (광석)", desc: "캐릭터 가방만큼 채굴 후 교역소에 투입·수금까지 자동 수행" },
+    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 동료 · 나미 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ & 공방 건설 시 별가루 공방 우선 투입" },
+    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 동료 · 상디 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
+    { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 동료 · 쵸파 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 Lv.3+ & 공방 시 공방 우선 투입" },
   ];
 
   const WALL_SPECS = [

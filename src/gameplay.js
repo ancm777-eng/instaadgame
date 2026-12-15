@@ -391,7 +391,7 @@
   }
 
   function getMissingProducerForEnergyTier(tier) {
-    const labPad = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 2.4 };
+    const labPad = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 3.4 };
     const labIn = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
     if (tier === 1) {
       if (state.labLv < 1) {
@@ -453,7 +453,7 @@
   function getMissingProducerForItem(itemType) {
     if (itemType === "ore") {
       return {
-        guidePos: { x: -7.2, z: 13.8 },
+        guidePos: { x: -7.8, z: 14.2 },
         guideLabel: "⛏️ 남서쪽 광석 채집장",
         title: "⛏️ 광석이 필요합니다!",
         desc: "아직 ⛏️ 광석을 캔 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]으로 이동해 광석을 채굴하세요!",
@@ -461,7 +461,7 @@
     }
     if (itemType === "stardust") {
       return {
-        guidePos: { x: 6.7, z: 13.8 },
+        guidePos: { x: 7.8, z: 14.2 },
         guideLabel: "✨ 남동쪽 별가루 채집장",
         title: "✨ 별가루가 필요합니다!",
         desc: "아직 ✨ 별가루를 캔 적이 없습니다. 남동쪽 [✨ 별가루 채집장]으로 이동해 별가루를 채굴하세요!",
@@ -470,14 +470,14 @@
     if (itemType === "gold") {
       if (!state.goldKilnBuilt) {
         return {
-          guidePos: { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 },
+          guidePos: { x: -14.8, z: BUILDING_POS.gold_kiln.z + 3.4 },
           guideLabel: "🔥 금 나와라 뚝딱 가마 건설 타일",
           title: "🪙 금을 얻으려면 가마가 필요합니다!",
           desc: "아직 🪙 금을 얻은 적이 없습니다. 먼저 서쪽 [🔥 금 나와라 뚝딱 가마] 타일에서 가마를 지은 뒤 광석 10개를 넣어 금을 생산하세요!",
         };
       }
       return {
-        guidePos: { x: -11.6, z: -0.4 },
+        guidePos: { x: -10.8, z: -1.6 },
         guideLabel: "🔥 금 나와라 뚝딱 가마",
         title: "🪙 금이 필요합니다!",
         desc: "아직 🪙 금을 수거한 적이 없습니다. [🔥 금 나와라 뚝딱 가마]에 광석 10개를 투입해 금을 만들고 금 회수 타일에서 수거하세요!",
@@ -486,14 +486,14 @@
     if (itemType === "star_crystal") {
       if (!state.starWorkshopBuilt) {
         return {
-          guidePos: { x: 8.9, z: 6.8 },
+          guidePos: { x: 9.4, z: 7.8 },
           guideLabel: "✨ 별가루 뭉치기 공방 건설 타일",
           title: "💠 별빛 결정을 얻으려면 공방이 필요합니다!",
           desc: "아직 💠 별빛 결정을 얻은 적이 없습니다. 먼저 남동쪽 [✨ 별가루 뭉치기 공방] 타일에서 공방을 지은 뒤 별가루 10개를 넣어 생산하세요!",
         };
       }
       return {
-        guidePos: { x: 8.9, z: 6.8 },
+        guidePos: { x: 9.4, z: 7.8 },
         guideLabel: "✨ 별가루 뭉치기 공방",
         title: "💠 별빛 결정이 필요합니다!",
         desc: "아직 💠 별빛 결정을 수거한 적이 없습니다. [✨ 별가루 뭉치기 공방]에 별가루 10개를 투입해 결정을 만들고 회수 타일에서 수거하세요!",
@@ -502,14 +502,14 @@
     if (itemType === "philosopher_stone") {
       if (!state.mixerBuilt) {
         return {
-          guidePos: { x: 11.6, z: -7.0 },
+          guidePos: { x: 10.4, z: -6.0 },
           guideLabel: "⭐ 우주최강 금별 믹서기 건설 타일",
           title: "💎 현자의 돌을 얻으려면 믹서기가 필요합니다!",
           desc: "아직 💎 현자의 돌을 얻은 적이 없습니다. 먼저 북동쪽 [⭐ 우주최강 금별 믹서기] 타일에서 믹서기를 지은 뒤 금 5개와 별빛 결정 5개를 넣어 생산하세요!",
         };
       }
       return {
-        guidePos: { x: 11.6, z: -7.0 },
+        guidePos: { x: 10.4, z: -6.0 },
         guideLabel: "⭐ 우주최강 금별 믹서기",
         title: "💎 현자의 돌이 필요합니다!",
         desc: "아직 💎 현자의 돌을 수거한 적이 없습니다. [⭐ 우주최강 금별 믹서기]에 금 5개+별빛 결정 5개를 투입해 회수 타일에서 수거하세요!",
@@ -568,17 +568,17 @@
     Engine.stationGroup.add(sceneObjs.gate.root);
     Entities.updateVillageGateTier(sceneObjs.gate, Math.min(3, state.wallLv - 1));
 
-    // South Resource Nodes: 18 Ore (SW) & 18 Stardust (SE) — positioned close to West Crafting Cluster
+    // South Resource Nodes: 18 Ore (SW) & 18 Stardust (SE) — widened spacing for comfortable movement
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 6; c++) {
-        const ox = -11.4 + c * 1.7;
-        const oz = 11.8 + r * 2.0;
+        const ox = -13.0 + c * 2.1;
+        const oz = 11.8 + r * 2.4;
         const oreEnt = Entities.createResourceNode("ore", ox, oz);
         Engine.nodeGroup.add(oreEnt.root);
         runtime.farmNodes.push({ kind: "ore", x: ox, z: oz, hp: 2, maxHp: 2, respawnTimer: 0, entity: oreEnt });
 
-        const sx = 2.4 + c * 1.7;
-        const sz = 11.8 + r * 2.0;
+        const sx = 2.5 + c * 2.1;
+        const sz = 11.8 + r * 2.4;
         const starEnt = Entities.createResourceNode("stardust", sx, sz);
         Engine.nodeGroup.add(starEnt.root);
         runtime.farmNodes.push({ kind: "stardust", x: sx, z: sz, hp: 2, maxHp: 2, respawnTimer: 0, entity: starEnt });
@@ -607,20 +607,20 @@
     const omPos = BUILDING_POS.ore_market;
     const omEnt = Entities.createSalesStall(omPos.x, omPos.z, "🏛️ 원석 교역소");
     Engine.stationGroup.add(omEnt.root);
-    const omPallet = Entities.createWoodenPalletZone({ x: -10.8, z: 6.1, accentColor: "#60a5fa", badgeText: "📥 광석 놓는 곳" });
+    const omPallet = Entities.createWoodenPalletZone({ x: -10.8, z: 7.6, accentColor: "#60a5fa", badgeText: "📥 광석 놓는 곳" });
     Engine.stationGroup.add(omPallet.root);
-    const omPed = Entities.createGemPedestal(-10.8, 3.9, "💰 돈 받는 곳");
+    const omPed = Entities.createGemPedestal(-10.8, 3.8, "💰 돈 받는 곳");
     Engine.stationGroup.add(omPed.root);
-    const omGoldPallet = Entities.createWoodenPalletZone({ x: -8.2, z: 6.1, accentColor: "#f5b942", badgeText: "🪙 금 판매" });
+    const omGoldPallet = Entities.createWoodenPalletZone({ x: -6.8, z: 7.6, accentColor: "#f5b942", badgeText: "🪙 금 판매" });
     Engine.stationGroup.add(omGoldPallet.root);
-    const omStonePallet = Entities.createWoodenPalletZone({ x: -8.2, z: 3.9, accentColor: "#f43f5e", badgeText: "💎 현자의 돌 판매" });
+    const omStonePallet = Entities.createWoodenPalletZone({ x: -6.8, z: 3.8, accentColor: "#f43f5e", badgeText: "💎 현자의 돌 판매" });
     Engine.stationGroup.add(omStonePallet.root);
     runtime.buildings.ore_market = {
       x: omPos.x, z: omPos.z,
-      sellX: -10.8, sellZ: 6.1,
-      cashX: -10.8, cashZ: 3.9,
-      goldSellX: -8.2, goldSellZ: 6.1,
-      stoneSellX: -8.2, stoneSellZ: 3.9,
+      sellX: -10.8, sellZ: 7.6,
+      cashX: -10.8, cashZ: 3.8,
+      goldSellX: -6.8, goldSellZ: 7.6,
+      stoneSellX: -6.8, stoneSellZ: 3.8,
       entity: omEnt, sellPallet: omPallet, goldSellPallet: omGoldPallet, stoneSellPallet: omStonePallet,
       pedestal: omPed, cash: 0, cashUnit: 10, cashVisuals: [], queue: [], cooldown: 0,
     };
@@ -632,15 +632,15 @@
     Engine.stationGroup.add(gkEnt.root);
     const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 가마 (미건설)", accentColor: "#f5b942", borderColor: "#f5b942", x: gkPos.x, y: 3.7, z: gkPos.z, w: 3.4, h: 0.78 });
     Engine.stationGroup.add(gkBanner);
-    const gkInPallet = Entities.createWoodenPalletZone({ x: -11.6, z: -3.0, accentColor: "#60a5fa", badgeText: "📥 광석 넣는 곳" });
+    const gkInPallet = Entities.createWoodenPalletZone({ x: -10.8, z: -5.6, accentColor: "#60a5fa", badgeText: "📥 광석 넣는 곳" });
     Engine.stationGroup.add(gkInPallet.root);
-    const gkOutTile = Entities.createEnergyTile({ x: -11.6, z: -0.4, accent: "#f5b942", orbType: "gold" });
+    const gkOutTile = Entities.createEnergyTile({ x: -10.8, z: -1.6, accent: "#f5b942", orbType: "gold" });
     gkOutTile.collectPin = Entities.createCollectPinSprite({ icon: "🪙", countText: "", bgColor: "#d97706", y: 2.45, visible: false });
     gkOutTile.root.add(gkOutTile.collectPin);
     Engine.stationGroup.add(gkOutTile.root);
     const gkBp = Entities.createBlueprintGhost({ x: gkPos.x, z: gkPos.z, w: 2.8, d: 2.3, h: 2.1, accentHex: "#f5b942" });
     Engine.stationGroup.add(gkBp.root);
-    runtime.buildings.gold_kiln = { x: gkPos.x, z: gkPos.z, inX: -11.6, inZ: -3.0, outX: -11.6, outZ: -0.4, entity: gkEnt, banner: gkBanner, inPallet: gkInPallet, outTile: gkOutTile, blueprint: gkBp, outCount: 0, inQueue: [], progress: 0 };
+    runtime.buildings.gold_kiln = { x: gkPos.x, z: gkPos.z, inX: -10.8, inZ: -5.6, outX: -10.8, outZ: -1.6, entity: gkEnt, banner: gkBanner, inPallet: gkInPallet, outTile: gkOutTile, blueprint: gkBp, outCount: 0, inQueue: [], progress: 0 };
 
     // 3) Star Crystal Workshop (SE) + Input Pallet + Output Collection Tile
     const swPos = BUILDING_POS.star_crystal_workshop;
@@ -649,15 +649,15 @@
     Engine.stationGroup.add(swEnt.root);
     const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 공방 (미건설)", accentColor: "#38bdf8", borderColor: "#38bdf8", x: swPos.x, y: 3.7, z: swPos.z, w: 3.4, h: 0.78 });
     Engine.stationGroup.add(swBanner);
-    const swPallet = Entities.createWoodenPalletZone({ x: 8.9, z: 6.8, accentColor: "#d8b4fe", badgeText: "📥 별가루 넣는 곳" });
+    const swPallet = Entities.createWoodenPalletZone({ x: 9.4, z: 7.8, accentColor: "#d8b4fe", badgeText: "📥 별가루 넣는 곳" });
     Engine.stationGroup.add(swPallet.root);
-    const swOutTile = Entities.createEnergyTile({ x: 8.9, z: 4.8, accent: "#38bdf8", orbType: "star_crystal" });
+    const swOutTile = Entities.createEnergyTile({ x: 9.4, z: 3.8, accent: "#38bdf8", orbType: "star_crystal" });
     swOutTile.collectPin = Entities.createCollectPinSprite({ icon: "💠", countText: "", bgColor: "#0284c7", y: 2.45, visible: false });
     swOutTile.root.add(swOutTile.collectPin);
     Engine.stationGroup.add(swOutTile.root);
     const swBp = Entities.createBlueprintGhost({ x: swPos.x, z: swPos.z, w: 2.8, d: 2.3, h: 2.0, accentHex: "#38bdf8" });
     Engine.stationGroup.add(swBp.root);
-    runtime.buildings.star_crystal_workshop = { x: swPos.x, z: swPos.z, inX: 8.9, inZ: 6.8, outX: 8.9, outZ: 4.8, entity: swEnt, banner: swBanner, inPallet: swPallet, outTile: swOutTile, blueprint: swBp, outCount: 0, inQueue: [], progress: 0 };
+    runtime.buildings.star_crystal_workshop = { x: swPos.x, z: swPos.z, inX: 9.4, inZ: 7.8, outX: 9.4, outZ: 3.8, entity: swEnt, banner: swBanner, inPallet: swPallet, outTile: swOutTile, blueprint: swBp, outCount: 0, inQueue: [], progress: 0 };
 
     // 4) Star Gold Mixer (NE) + Input Pallet + Philosopher's Stone Collection Tile
     const mxPos = BUILDING_POS.star_gold_mixer;
@@ -666,19 +666,19 @@
     Engine.stationGroup.add(mxEnt.root);
     const mxBanner = Entities.createOverheadBannerSprite({ text: "⭐ 금별 믹서기 (미건설)", accentColor: "#facc15", borderColor: "#f59e0b", x: mxPos.x, y: 3.85, z: mxPos.z, w: 3.6, h: 0.80 });
     Engine.stationGroup.add(mxBanner);
-    const mxInPallet = Entities.createWoodenPalletZone({ x: 11.6, z: -9.4, accentColor: "#f5b942", badgeText: "📥 금·결정 넣는 곳" });
+    const mxInPallet = Entities.createWoodenPalletZone({ x: 10.4, z: -10.0, accentColor: "#f5b942", badgeText: "📥 금·결정 넣는 곳" });
     Engine.stationGroup.add(mxInPallet.root);
-    const mxOutTile = Entities.createEnergyTile({ x: 11.6, z: -7.0, accent: "#f43f5e", orbType: "philosopher_stone" });
+    const mxOutTile = Entities.createEnergyTile({ x: 10.4, z: -6.0, accent: "#f43f5e", orbType: "philosopher_stone" });
     mxOutTile.collectPin = Entities.createCollectPinSprite({ icon: "💎", countText: "", bgColor: "#e11d48", y: 2.45, visible: false });
     mxOutTile.root.add(mxOutTile.collectPin);
     Engine.stationGroup.add(mxOutTile.root);
     const mxBp = Entities.createBlueprintGhost({ x: mxPos.x, z: mxPos.z, w: 2.9, d: 2.4, h: 2.3, accentHex: "#facc15" });
     Engine.stationGroup.add(mxBp.root);
-    runtime.buildings.star_gold_mixer = { x: mxPos.x, z: mxPos.z, inX: 11.6, inZ: -9.4, outX: 11.6, outZ: -7.0, entity: mxEnt, banner: mxBanner, inPallet: mxInPallet, outTile: mxOutTile, blueprint: mxBp, outCount: 0, inGold: [], inCrystal: [], progress: 0 };
+    runtime.buildings.star_gold_mixer = { x: mxPos.x, z: mxPos.z, inX: 10.4, inZ: -10.0, outX: 10.4, outZ: -6.0, entity: mxEnt, banner: mxBanner, inPallet: mxInPallet, outTile: mxOutTile, blueprint: mxBp, outCount: 0, inGold: [], inCrystal: [], progress: 0 };
 
-    // 5) North Tech District: Fairy Shrine, Monggle Energy Lab, Single Unified Energy Tile
+    // 5) North Tech District: Crewmate Shrine, Monggle Energy Lab, Single Unified Energy Tile
     const fairyPos = BUILDING_POS.fairy_shrine;
-    const fairyEnt = Entities.createCategoryBuilding("automation_guild", fairyPos.x, fairyPos.z, "🧚 요정 소환소", "#ff88c2");
+    const fairyEnt = Entities.createCategoryBuilding("automation_guild", fairyPos.x, fairyPos.z, "🏴‍☠️ 동료 소환소", "#ff88c2");
     Engine.stationGroup.add(fairyEnt.root);
     runtime.buildings.fairy_shrine = { x: fairyPos.x, z: fairyPos.z, entity: fairyEnt };
 
@@ -700,13 +700,13 @@
     runtime.labTile = uniTile;
     runtime.labTiles = { 1: uniTile, 2: uniTile, 3: uniTile };
 
-    // Build / Upgrade 3D Step Pads on the floor (bag upgrade moved to bottom menu)
+    // Build / Upgrade 3D Step Pads on the floor (widened spacing for clean navigation)
     const padConfigs = [
-      { id: "fairy_shrine", x: fairyPos.x, z: fairyPos.z + 2.4, icon: "🧚", title: "요정 소환", accent: "#ff88c2" },
-      { id: "energy_lab", x: labPos.x, z: labPos.z + 2.4, icon: "🔮", title: "몽글몽글 연구실", accent: "#c084fc" },
-      { id: "gold_kiln", x: gkPos.x, z: gkPos.z + 2.4, icon: "🔥", title: "금 나와라 뚝딱 가마", accent: "#f5b942" },
-      { id: "star_crystal_workshop", x: 8.9, z: 6.8, icon: "✨", title: "별가루 뭉치기 공방", accent: "#38bdf8" },
-      { id: "star_gold_mixer", x: 11.6, z: -7.0, icon: "⭐", title: "우주최강 금별 믹서기", accent: "#facc15" },
+      { id: "fairy_shrine", x: fairyPos.x, z: fairyPos.z + 3.2, icon: "🏴‍☠️", title: "동료 소환", accent: "#ff88c2" },
+      { id: "energy_lab", x: labPos.x, z: labPos.z + 3.4, icon: "🔮", title: "몽글몽글 연구실", accent: "#c084fc" },
+      { id: "gold_kiln", x: -14.8, z: gkPos.z + 3.4, icon: "🔥", title: "금 나와라 뚝딱 가마", accent: "#f5b942" },
+      { id: "star_crystal_workshop", x: 9.4, z: 7.8, icon: "✨", title: "별가루 뭉치기 공방", accent: "#38bdf8" },
+      { id: "star_gold_mixer", x: 10.4, z: -6.0, icon: "⭐", title: "우주최강 금별 믹서기", accent: "#facc15" },
     ];
     for (const pc of padConfigs) {
       const padEnt = Entities.createStepPad({ id: pc.id, x: pc.x, z: pc.z, icon: pc.icon, title: pc.title, accent: pc.accent, priceText: "건설", canAfford: false });
@@ -730,7 +730,7 @@
       new THREE.OctahedronGeometry(0.28, 0),
       new THREE.MeshLambertMaterial({ color: 0xff1e56, emissive: 0xe11d48, emissiveIntensity: 0.8 })
     );
-    halo.position.set(0, 2.6, 0);
+    halo.position.set(0, 3.55, 0);
     halo.visible = false;
     sceneObjs.hero.root.add(halo);
     runtime.philosopherHalo = halo;
@@ -1388,7 +1388,7 @@
 
     if (sceneObjs.hero && window.Entities) {
       sceneObjs.hero.root.position.set(player.x, 0, player.z);
-      sceneObjs.hero.root.rotation.y = player.rotY;
+      sceneObjs.hero.root.rotation.y = sceneObjs.hero.isHD2D ? 0 : player.rotY;
       window.Entities.animatePlayerHero(sceneObjs.hero, {
         vx: player.vx, vz: player.vz, moveSpeed: spd,
         swingProgress: player.swingTimer > 0 ? 1 - player.swingTimer / player.swingDuration : 0,
@@ -1914,7 +1914,7 @@
           if (dist > 1.0) {
             f.x += (dx / dist) * d.speed * dt;
             f.z += (dz / dist) * d.speed * dt;
-            f.entity.root.rotation.y = Math.atan2(dx, dz);
+            if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
           } else if (f.workCd <= 0) {
             f.workCd = 0.45;
             for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
@@ -1948,7 +1948,7 @@
         if (dist > 1.8) {
           f.x += (dx / dist) * d.speed * dt;
           f.z += (dz / dist) * d.speed * dt;
-          f.entity.root.rotation.y = Math.atan2(dx, dz);
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
@@ -1976,7 +1976,7 @@
         if (dist > 1.2) {
           f.x += (dx / dist) * d.speed * dt;
           f.z += (dz / dist) * d.speed * dt;
-          f.entity.root.rotation.y = Math.atan2(dx, dz);
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
@@ -1998,7 +1998,7 @@
         if (dist > 1.2) {
           f.x += (dx / dist) * d.speed * dt;
           f.z += (dz / dist) * d.speed * dt;
-          f.entity.root.rotation.y = Math.atan2(dx, dz);
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           if (om && om.cash > 0) {
             const amt = om.cash;
@@ -2019,7 +2019,7 @@
         if (dist > 1.4) {
           f.x += (dx / dist) * d.speed * dt;
           f.z += (dz / dist) * d.speed * dt;
-          f.entity.root.rotation.y = Math.atan2(dx, dz);
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
@@ -2046,7 +2046,7 @@
         if (dist > 1.3) {
           f.x += (dx / dist) * d.speed * dt;
           f.z += (dz / dist) * d.speed * dt;
-          f.entity.root.rotation.y = Math.atan2(dx, dz);
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
@@ -2736,8 +2736,8 @@
     const title = document.getElementById("fairy-info-title");
     const role = document.getElementById("fairy-info-role");
     const bonus = document.getElementById("fairy-info-bonus");
-    if (badge) badge.textContent = f.tier === 2 ? "ADVANCED FAIRY · 2.0×" : "FAIRY WORKER · 1.0×";
-    if (title) title.textContent = `🧚 ${f.title} 소환 완료!`;
+    if (badge) badge.textContent = f.tier === 2 ? "ADVANCED CREW · 2.0×" : "STRAW HAT CREW · 1.0×";
+    if (title) title.textContent = `🏴‍☠️ ${f.title} 합류 완료!`;
     if (role) role.textContent = f.desc;
     if (bonus) {
       bonus.textContent = f.tier === 2
@@ -3056,7 +3056,7 @@
         const gDist = Math.hypot(gdx, gdz);
         if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) {
           sceneObjs.hero.guideArrowGroup.visible = gDist > 1.8;
-          if (gDist > 0.2) sceneObjs.hero.guideArrowGroup.rotation.y = Math.atan2(gdx, gdz) - player.rotY;
+          if (gDist > 0.2) sceneObjs.hero.guideArrowGroup.rotation.y = Math.atan2(gdx, gdz) - (sceneObjs.hero.isHD2D ? 0 : player.rotY);
         }
         if (runtime.tutorialRing) {
           runtime.tutorialRing.visible = gDist > 1.8;
@@ -3091,7 +3091,7 @@
     const oreCount = countInBags("ore");
     const starCount = countInBags("stardust");
     const om = runtime.buildings.ore_market;
-    let target = { x: -7.2, z: 13.8 };
+    let target = { x: -7.8, z: 14.2 };
     let msg = "";
 
     if (stepNum === 1) {
@@ -3110,7 +3110,7 @@
         target = { x: om.sellX, z: om.sellZ };
         msg = `원석 교역소 [⛏️ 광석 놓는 곳]에 팔아 💵 500 모으기 (${state.gems}/500)`;
       } else {
-        target = { x: -7.2, z: 13.8 };
+        target = { x: -7.8, z: 14.2 };
         msg = `남서쪽 광산에서 광석을 캐서 💵 500을 모으세요! (${state.gems}/500)`;
       }
     } else if (stepNum === 2) {
@@ -3120,7 +3120,7 @@
         return;
       }
       if (state.gems >= 400) {
-        target = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 2.4 };
+        target = { x: BUILDING_POS.energy_lab.x, z: BUILDING_POS.energy_lab.z + 3.4 };
         msg = "💵 400 확보! 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!";
       } else if (om && om.cash > 0) {
         target = { x: om.cashX, z: om.cashZ };
@@ -3129,7 +3129,7 @@
         target = { x: om.sellX, z: om.sellZ };
         msg = `광석을 [⛏️ 광석 놓는 곳]에 팔아 💵 400을 모으세요! (${state.gems}/400)`;
       } else {
-        target = { x: -7.2, z: 13.8 };
+        target = { x: -7.8, z: 14.2 };
         msg = `광석을 캐서 💵 400원을 모으세요! (${state.gems}/400)`;
       }
     } else if (stepNum === 3) {
@@ -3148,7 +3148,7 @@
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `북쪽 연구실 투입구로 별가루(${starCount}개)를 넣으세요!`;
       } else {
-        target = { x: 6.7, z: 13.8 };
+        target = { x: 7.8, z: 14.2 };
         msg = `남동쪽 별빛 채집지에서 별가루 5개를 캐세요! (${runtime.labInputQueue.length}/5)`;
       }
     } else if (stepNum === 4) {
@@ -3167,7 +3167,7 @@
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `연구실에 별가루를 넣어 🔮 40개를 모으세요! (${state.dim1}/40)`;
       } else {
-        target = { x: 6.7, z: 13.8 };
+        target = { x: 7.8, z: 14.2 };
         msg = `별가루를 캐서 연구실에 넣고 🔮 40개를 모으세요! (${state.dim1}/40)`;
       }
     } else if (stepNum === 5) {
@@ -3177,8 +3177,8 @@
         return;
       }
       if (state.dim1 >= 50) {
-        target = { x: BUILDING_POS.fairy_shrine.x, z: BUILDING_POS.fairy_shrine.z + 2.4 };
-        msg = "🔮 50 달성! 북서쪽 [🧚 요정 소환] 타일 위로 올라가세요!";
+        target = { x: BUILDING_POS.fairy_shrine.x, z: BUILDING_POS.fairy_shrine.z + 3.2 };
+        msg = "🔮 50 달성! 북서쪽 [🏴‍☠️ 동료 소환] 타일 위로 올라가세요!";
       } else if (state.labStored[1] > 0) {
         target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
         msg = `🔮 우측 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/50)`;
@@ -3186,7 +3186,7 @@
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `연구실에 별가루를 넣어 🔮 50개를 모으세요! (${state.dim1}/50)`;
       } else {
-        target = { x: 6.7, z: 13.8 };
+        target = { x: 7.8, z: 14.2 };
         msg = `별가루를 캐서 연구실에 넣고 🔮 50개를 모으세요! (${state.dim1}/50)`;
       }
     } else if (stepNum === 6) {
@@ -3198,7 +3198,7 @@
         return;
       }
       if (state.gems >= 1000) {
-        target = { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 };
+        target = { x: -14.8, z: BUILDING_POS.gold_kiln.z + 3.4 };
         msg = "💵 1,000 확보! 서쪽 [🔥 금 나와라 뚝딱 가마] 건설 타일 위로 올라가세요!";
       } else if (om && om.cash > 0) {
         target = { x: om.cashX, z: om.cashZ };
@@ -3207,7 +3207,7 @@
         target = { x: om.sellX, z: om.sellZ };
         msg = `광석을 팔아 💵 1,000원을 모으세요! (${state.gems}/1,000)`;
       } else {
-        target = { x: -7.2, z: 13.8 };
+        target = { x: -7.8, z: 14.2 };
         msg = `광석을 캐서 💵 1,000원을 모으세요! (${state.gems}/1,000)`;
       }
     }
@@ -3228,7 +3228,7 @@
     if (sceneObjs.hero && sceneObjs.hero.guideArrowGroup) {
       sceneObjs.hero.guideArrowGroup.visible = dist > 1.8;
       if (dist > 0.2) {
-        sceneObjs.hero.guideArrowGroup.rotation.y = Math.atan2(dx, dz) - player.rotY;
+        sceneObjs.hero.guideArrowGroup.rotation.y = Math.atan2(dx, dz) - (sceneObjs.hero.isHD2D ? 0 : player.rotY);
       }
     }
     if (runtime.tutorialRing) {
@@ -3259,9 +3259,9 @@
 
       if (pad.id === "fairy_shrine") {
         isMax = state.fairyCount >= 4;
-        lvTxt = `${state.fairyCount}/4기`;
+        lvTxt = `${state.fairyCount}/4명`;
         if (isMax) {
-          subtitleTxt = "요정 4기 모두 소환";
+          subtitleTxt = "동료 4명 모두 소환";
           priceTxt = "MAX";
           resourceLines = ["✨ MAX"];
         } else {
@@ -3276,7 +3276,7 @@
             addEnergyAmount(f.tier, -f.cost);
             state.fairyCount++;
             syncFairiesCount();
-            showToast(`🧚 ${f.title} 소환 완료!`);
+            showToast(`🏴‍☠️ ${f.title} 합류 완료!`);
             playTone(880, 0.14, "triangle", 0.12);
             showFairyInfoModal(f);
             syncHUD(true);
@@ -3333,21 +3333,21 @@
 
             state.labLv++;
 
-            // Auto-convert remaining lower-tier energy 2:1 (min +10) on Lv.3 and Lv.5 promotions
+            // Auto-convert remaining lower-tier energy 10:1 on Lv.3 and Lv.5 promotions
             let convMsg = "";
             if (state.labLv === 3) {
               const leftover1 = (state.dim1 || 0) + (state.labStored[1] || 0);
               state.dim1 = 0;
               state.labStored[1] = 0;
-              const conv2 = Math.max(10, Math.floor(leftover1 * 0.5));
-              addEnergyAmount(2, conv2);
+              const conv2 = Math.floor(leftover1 / 10);
+              if (conv2 > 0) addEnergyAmount(2, conv2);
               convMsg = ` · 잔여 🔮${leftover1} → 🔴+${conv2} 자동 전환!`;
             } else if (state.labLv === 5) {
               const leftover2 = (state.dim2 || 0) + (state.labStored[2] || 0);
               state.dim2 = 0;
               state.labStored[2] = 0;
-              const conv3 = Math.max(10, Math.floor(leftover2 * 0.5));
-              addEnergyAmount(3, conv3);
+              const conv3 = Math.floor(leftover2 / 10);
+              if (conv3 > 0) addEnergyAmount(3, conv3);
               convMsg = ` · 잔여 🔴${leftover2} → 🌟+${conv3} 자동 전환!`;
             }
 
@@ -3373,13 +3373,13 @@
                 desc: `몽글몽글 연구실 Lv.${state.labLv + 1}을 지으려면 먼저 우측 하단 [✨ 스킬 진화] 메뉴에서 스킬을 ${next.reqSkillStage}단계 Lv.${next.reqSkillLv}까지 강화하세요!`,
               };
             } else if (chk.missingType === "fairy") {
-              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 조건: 🧚 요정 ${next.reqFairies}기 소환 (현재 ${state.fairyCount}기)`;
-              missingSrc = "북서쪽 [🧚 요정 소환] 타일에서 요정을 먼저 소환하세요!";
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 조건: 🏴‍☠️ 동료 ${next.reqFairies}명 소환 (현재 ${state.fairyCount}명)`;
+              missingSrc = "북서쪽 [🏴‍☠️ 동료 소환] 타일에서 동료를 먼저 소환하세요!";
               neverObtainedSpec = {
-                guidePos: { x: BUILDING_POS.fairy_shrine.x, z: BUILDING_POS.fairy_shrine.z + 2.4 },
-                guideLabel: "🧚 요정 소환 타일",
-                title: `🧚 요정 ${next.reqFairies}기 소환 필요`,
-                desc: `몽글몽글 연구실 Lv.${state.labLv + 1}을 지으려면 먼저 북서쪽 [🧚 요정 소환] 타일에서 요정을 ${next.reqFairies}기까지 소환해야 합니다!`,
+                guidePos: { x: BUILDING_POS.fairy_shrine.x, z: BUILDING_POS.fairy_shrine.z + 3.2 },
+                guideLabel: "🏴‍☠️ 동료 소환 타일",
+                title: `🏴‍☠️ 동료 ${next.reqFairies}명 소환 필요`,
+                desc: `몽글몽글 연구실 Lv.${state.labLv + 1}을 지으려면 먼저 북서쪽 [🏴‍☠️ 동료 소환] 타일에서 동료를 ${next.reqFairies}명까지 소환해야 합니다!`,
               };
             } else if (chk.missingType === "gold") {
               missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 재료: 🪙 금 ${next.reqGold}개 (보유: ${getTotalItemCount("gold")}개)`;
@@ -3404,7 +3404,7 @@
               missingSrc = "얻는 곳: 원석 교역소(광석·금·현자의 돌 판매) 또는 몬스터 처치";
               if (!hasObtained("ore") && !state.tutSoldOre) {
                 neverObtainedSpec = {
-                  guidePos: { x: -7.2, z: 13.8 },
+                  guidePos: { x: -7.8, z: 14.2 },
                   guideLabel: "⛏️ 남서쪽 광석 채집장",
                   title: `💵 캐시 ${next.cost.toLocaleString()}원이 필요합니다!`,
                   desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
@@ -3434,7 +3434,7 @@
           missingSrc = "얻는 곳: 원석 교역소(광석) · 몬스터 처치";
           if (!hasObtained("ore") && !state.tutSoldOre) {
             neverObtainedSpec = {
-              guidePos: { x: -7.2, z: 13.8 },
+              guidePos: { x: -7.8, z: 14.2 },
               guideLabel: "⛏️ 남서쪽 광석 채집장",
               title: "💵 캐시 1,000원이 필요합니다!",
               desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
@@ -3462,7 +3462,7 @@
           missingSrc = "얻는 곳: 원석 교역소(광석·금 판매) · 몬스터 처치";
           if (!hasObtained("ore") && !state.tutSoldOre) {
             neverObtainedSpec = {
-              guidePos: { x: -7.2, z: 13.8 },
+              guidePos: { x: -7.8, z: 14.2 },
               guideLabel: "⛏️ 남서쪽 광석 채집장",
               title: "💵 캐시 1,000원이 필요합니다!",
               desc: "아직 광석을 캐서 판매한 적이 없습니다. 남서쪽 [⛏️ 광석 채집장]에서 광석을 캐서 [🏛️ 원석 교역소]에 팔아 캐시를 얻으세요!",
@@ -3490,7 +3490,7 @@
           missingSrc = "얻는 곳: 원석 교역소(금 300💵 · 광석 10💵 판매) · 몬스터 처치";
           if (!hasObtained("gold") && !state.goldKilnBuilt) {
             neverObtainedSpec = {
-              guidePos: { x: BUILDING_POS.gold_kiln.x, z: BUILDING_POS.gold_kiln.z + 2.4 },
+              guidePos: { x: -14.8, z: BUILDING_POS.gold_kiln.z + 3.4 },
               guideLabel: "🔥 금 나와라 뚝딱 가마 건설 타일",
               title: "💵 캐시 10,000원이 필요합니다!",
               desc: "큰 자금을 모으려면 먼저 서쪽 [🔥 금 나와라 뚝딱 가마]를 지어 광석을 금(300💵)으로 가공·판매하세요!",
