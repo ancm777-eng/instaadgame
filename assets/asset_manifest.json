@@ -457,13 +457,13 @@
     },
     {
       "id": "monster_forest",
-      "nameKo": "숲속 동물 몬스터",
+      "nameKo": "아기 꽃사슴 (P1-S2)",
       "category": "characters",
       "path": "assets/characters/monster_forest.png",
       "width": 512,
       "height": 512,
       "anchor": { "x": 0.5, "y": 0.9 },
-      "worldSize": { "w": 1.6, "h": 1.6 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
       "tileable": false
     },
     {
@@ -702,6 +702,61 @@
       "nameKo": "심연 임프 (P5-S1)",
       "category": "characters",
       "path": "assets/characters/monster_demon_1.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_forest_3",
+      "nameKo": "도토리 고슴도치 (P1-S3)",
+      "category": "characters",
+      "path": "assets/characters/monster_forest_3.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_orc_3",
+      "nameKo": "꼬마 오크 멧돼지 (P2-S3)",
+      "category": "characters",
+      "path": "assets/characters/monster_orc_3.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_zombie_3",
+      "nameKo": "호박 유령 강아지 (P3-S3)",
+      "category": "characters",
+      "path": "assets/characters/monster_zombie_3.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_vampire_3",
+      "nameKo": "장미 늑대 사역마 (P4-S3)",
+      "category": "characters",
+      "path": "assets/characters/monster_vampire_3.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_demon_3",
+      "nameKo": "용암 아기 드래곤 (P5-S3)",
+      "category": "characters",
+      "path": "assets/characters/monster_demon_3.png",
       "width": 512,
       "height": 512,
       "anchor": { "x": 0.5, "y": 0.9 },

@@ -161,12 +161,30 @@
       bagAnchor.scale.setScalar(0.75);
       root.add(bagAnchor);
 
+      let speechBubble = null;
+      if (idx === 1 && typeof createOverheadBannerSprite === "function") {
+        speechBubble = createOverheadBannerSprite({
+          text: "💬 별빛 결정 공방을 지어줘!",
+          accentColor: "#38bdf8",
+          borderColor: "#38bdf8",
+          x: 0,
+          y: 4.45,
+          z: 0,
+          w: 4.8,
+          h: 0.92,
+        });
+        speechBubble.visible = false;
+        root.add(speechBubble);
+      }
+
       return {
         root,
         sprite,
         bagAnchor,
+        speechBubble,
         crewAssetId,
         isHD2D: true,
+        _idle: false,
         _facingLeft: false,
         _animTime: (idx * 1.37) % (Math.PI * 2),
       };
@@ -297,21 +315,21 @@
       root.add(sprite);
 
       const barRoot = new THREE.Group();
-      barRoot.position.set(0, 2.95, 0);
+      barRoot.position.set(0, 5.35, 0);
       const bg = new THREE.Mesh(
         new THREE.BoxGeometry(1.45, 0.17, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0x1e132e, toneMapped: false })
+        new THREE.MeshBasicMaterial({ color: 0x1e132e, toneMapped: false, depthTest: false, depthWrite: false })
       );
-      bg.renderOrder = 55;
+      bg.renderOrder = 60;
       barRoot.add(bg);
       const fillPivot = new THREE.Group();
       fillPivot.position.set(-0.68, 0, 0.02);
       const fill = new THREE.Mesh(
         new THREE.BoxGeometry(1.36, 0.11, 0.07),
-        new THREE.MeshBasicMaterial({ color: 0xff5277, toneMapped: false })
+        new THREE.MeshBasicMaterial({ color: 0xff5277, toneMapped: false, depthTest: false, depthWrite: false })
       );
       fill.position.set(0.68, 0, 0);
-      fill.renderOrder = 56;
+      fill.renderOrder = 61;
       fillPivot.add(fill);
       barRoot.add(fillPivot);
       root.add(barRoot);

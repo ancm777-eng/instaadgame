@@ -19,7 +19,7 @@
   const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 36;
   const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 2 / 3;
   const NORMAL_SPAWN_COUNT = GR ? GR.NORMAL_SPAWN_COUNT : 1;
-  const LAB_CYCLE_SEC = GR ? GR.LAB_CYCLE_SEC : 10.0;
+  const LAB_CYCLE_SEC = GR ? GR.LAB_CYCLE_SEC : 0;
 
   const HERO_SPAWN = GR ? GR.HERO_SPAWN : { x: 0.0, z: 2.5 };
   const GATE_POS = GR ? GR.GATE_POS : { x: 18.0, z: 0.0 };
@@ -41,6 +41,7 @@
     wall: `<svg viewBox="0 0 24 24"><path d="M12 2L4 5.5v6c0 5.2 3.4 9.7 8 10.8 4.6-1.1 8-5.6 8-10.8v-6L12 2z" fill="#475569" stroke="#f7dca1" stroke-width="1.8"/><path d="M7 9h2v2h2V9h2v2h2V9h2v4H7V9z" fill="#cbd5e1"/></svg>`,
     repair: `<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6 2 2 5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z" fill="#fde047"/><path d="M5 6l3-3 3 3-1.5 1.5L19 17l-2 2-9.5-9.5L6 11z" fill="#cbd5e1" opacity="0.85"/></svg>`,
     speed: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="#f87171" stroke="#fecaca" stroke-width="1.2"/><circle cx="17.5" cy="6.5" r="2.2" fill="#fde047"/></svg>`,
+    resource_speed: `<svg viewBox="0 0 24 24"><polygon points="12,2 19,9 12,22 5,9" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.3"/><path d="M9 11l3-4 3 4h-2v5h-2v-5H9z" fill="#fef08a"/></svg>`,
   };
 
   function getArcaneIconHtml(key, extraClass = "") {
@@ -60,6 +61,7 @@
   const BAG_CAPS = GR.BAG_CAPS;
   const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
   const SPEED_UPGRADE_COST = GR.SPEED_UPGRADE_COST || 100;
+  const RESOURCE_SPEED_UPGRADE_COST = GR.RESOURCE_SPEED_UPGRADE_COST || 100;
   const SKILL_EVOLUTIONS = GR.SKILL_EVOLUTIONS;
   const PHASE_THEMES = GR.PHASE_THEMES;
 
@@ -410,7 +412,7 @@
           guidePos: labIn,
           guideLabel: "🔮 몽글몽글 연구실 투입구",
           title: "🔮 1차 차원 에너지가 필요합니다!",
-          desc: "아직 🔮 1차 차원 에너지를 수거한 적이 없습니다. [🔮 몽글몽글 연구실] 투입구에 ✨ 별가루를 넣고, 우측 에너지 타일에서 🔮 1차 에너지를 수거하세요!",
+          desc: "아직 🔮 1차 차원 에너지를 수거한 적이 없습니다. [🔮 몽글몽글 연구실] 투입구에 ✨ 별가루를 넣고, 에너지 타일에서 🔮 1차 에너지를 수거하세요!",
         };
       }
     }
@@ -1152,20 +1154,17 @@
 
     // 1. Fairy instant settlement
     const cap = getHeroBagCap();
+    const resRateMult = state.resourceSpeedUpgraded ? 2.0 : 1.0;
     let fairyCashGain = 0;
     for (const f of runtime.fairies) {
-      const tripSec = f.def.yieldPerHit >= 2 ? 12 : 22;
+      const tripSec = (f.def.yieldPerHit >= 2 ? 12 : 22) / resRateMult;
       const trips = Math.floor(skipped / tripSec);
       if (trips <= 0) continue;
       const totalItems = trips * cap;
       if (f.def.role === "ore") {
         markObtained("ore");
-        if (f.def.idx === 2 && state.goldKilnBuilt && gk) {
-          const space = Math.max(0, 30 - gk.inQueue.length);
-          const put = Math.min(space, totalItems);
-          for (let k = 0; k < put; k++) gk.inQueue.push("ore");
-          const rem = totalItems - put;
-          if (rem > 0) state.resources.ore = (state.resources.ore || 0) + rem;
+        if (state.goldKilnBuilt && gk) {
+          for (let k = 0; k < totalItems; k++) gk.inQueue.push("ore");
         } else {
           const earned = totalItems * ITEM_META.ore.sellValue;
           state.gems += earned;
@@ -1175,81 +1174,67 @@
       } else {
         markObtained("stardust");
         if (state.labLv >= 3 && state.starWorkshopBuilt && sw) {
-          const space = Math.max(0, 30 - sw.inQueue.length);
-          const put = Math.min(space, totalItems);
-          for (let k = 0; k < put; k++) sw.inQueue.push("stardust");
-          const rem = totalItems - put;
-          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+          for (let k = 0; k < totalItems; k++) sw.inQueue.push("stardust");
         } else if (state.labLv > 0 && LAB_LEVELS[state.labLv].inputType === "stardust") {
-          const space = Math.max(0, 60 - runtime.labInputQueue.length);
-          const put = Math.min(space, totalItems);
-          for (let k = 0; k < put; k++) runtime.labInputQueue.push("stardust");
-          const rem = totalItems - put;
-          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
+          for (let k = 0; k < totalItems; k++) runtime.labInputQueue.push("stardust");
         } else {
           state.resources.stardust = (state.resources.stardust || 0) + totalItems;
         }
       }
     }
 
-    // 2. Monggle Energy Lab instant settlement
+    // 2. Monggle Energy Lab instant settlement (zero production delay)
     let settledEnergy = 0;
     if (state.labLv > 0) {
       const spec = LAB_LEVELS[state.labLv];
-      const totalT = runtime.labProgress + skipped;
-      const maxCycles = Math.floor(totalT / LAB_CYCLE_SEC);
-      let done = 0;
-      for (let c = 0; c < maxCycles; c++) {
-        let validInQ = 0;
-        for (let k = 0; k < runtime.labInputQueue.length; k++) {
-          if (runtime.labInputQueue[k] === spec.inputType) validInQ++;
+      let validInQ = 0;
+      for (let k = 0; k < runtime.labInputQueue.length; k++) {
+        if (runtime.labInputQueue[k] === spec.inputType) validInQ++;
+      }
+      const batches = Math.floor(validInQ / spec.inputAmt);
+      if (batches > 0) {
+        let rem = batches * spec.inputAmt;
+        for (let k = runtime.labInputQueue.length - 1; k >= 0 && rem > 0; k--) {
+          if (runtime.labInputQueue[k] === spec.inputType) {
+            runtime.labInputQueue.splice(k, 1);
+            rem--;
+          }
         }
-        const resAvail = (state.resources && state.resources[spec.inputType]) || 0;
-        if (validInQ >= spec.inputAmt) {
-          let rem = spec.inputAmt;
-          for (let k = runtime.labInputQueue.length - 1; k >= 0 && rem > 0; k--) {
-            if (runtime.labInputQueue[k] === spec.inputType) {
-              runtime.labInputQueue.splice(k, 1);
-              rem--;
-            }
-          }
-          for (const [tStr, amt] of Object.entries(spec.out)) {
-            const t = Number(tStr);
-            state.labStored[t] = (state.labStored[t] || 0) + amt;
-            settledEnergy += amt;
-          }
-          done++;
-        } else if (validInQ + resAvail >= spec.inputAmt) {
-          const needFromRes = spec.inputAmt - validInQ;
-          for (let k = runtime.labInputQueue.length - 1; k >= 0; k--) {
-            if (runtime.labInputQueue[k] === spec.inputType) runtime.labInputQueue.splice(k, 1);
-          }
-          state.resources[spec.inputType] -= needFromRes;
-          for (const [tStr, amt] of Object.entries(spec.out)) {
-            const t = Number(tStr);
-            state.labStored[t] = (state.labStored[t] || 0) + amt;
-            settledEnergy += amt;
-          }
-          done++;
-        } else {
-          break;
+        for (const [tStr, amt] of Object.entries(spec.out)) {
+          const t = Number(tStr);
+          const totalOut = amt * batches;
+          state.labStored[t] = (state.labStored[t] || 0) + totalOut;
+          settledEnergy += totalOut;
         }
       }
-      runtime.labProgress = done === maxCycles ? (totalT - maxCycles * LAB_CYCLE_SEC) : 0;
+      runtime.labProgress = 0;
     }
 
     // 3. Processing buildings queued work instant settlement
     let craftSettled = 0;
+    const effectiveSkipped = skipped * resRateMult;
     if (state.goldKilnBuilt && gk) {
-      const c = Math.min(Math.floor(gk.inQueue.length / 10), Math.floor(skipped));
+      const c = Math.min(Math.floor(gk.inQueue.length / 10), Math.floor(effectiveSkipped));
       if (c > 0) {
         gk.inQueue.splice(0, c * 10);
         gk.outCount += c;
         craftSettled += c;
       }
+      if (gk.outCount > 0 && runtime.fairies.some((f) => f.def.role === "ore")) {
+        markObtained("gold");
+        while (gk.outCount > 0 && state.gems <= 1000) {
+          gk.outCount -= 1;
+          state.gems += ITEM_META.gold.sellValue;
+          fairyCashGain += ITEM_META.gold.sellValue;
+        }
+        if (gk.outCount > 0) {
+          state.resources.gold = (state.resources.gold || 0) + gk.outCount;
+          gk.outCount = 0;
+        }
+      }
     }
     if (state.starWorkshopBuilt && sw) {
-      const c = Math.min(Math.floor(sw.inQueue.length / 10), Math.floor(skipped));
+      const c = Math.min(Math.floor(sw.inQueue.length / 10), Math.floor(effectiveSkipped));
       if (c > 0) {
         sw.inQueue.splice(0, c * 10);
         sw.outCount += c;
@@ -1257,7 +1242,7 @@
       }
     }
     if (state.mixerBuilt && mx) {
-      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 5), Math.floor(skipped / 2));
+      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 5), Math.floor(effectiveSkipped / 2));
       if (c > 0) {
         mx.inGold.splice(0, c * 5);
         mx.inCrystal.splice(0, c * 5);
@@ -1411,6 +1396,14 @@
     if (runtime.attackRangeRing) {
       runtime.attackRangeRing.visible = runtime.stageActive || player.x >= HERO_COMBAT_X_MIN;
     }
+
+    const hbf = typeof document !== "undefined" ? document.getElementById("hero-bag-float") : null;
+    if (hbf && window.Engine && getTotalBagCount() > 0) {
+      const heroH = (sceneObjs.hero && sceneObjs.hero.sprite && sceneObjs.hero.sprite.userData._baseH) || 3.15;
+      const p = window.Engine.worldToScreen({ x: player.x, y: heroH * 1.95, z: player.z });
+      hbf.style.left = `${p.x}px`;
+      hbf.style.top = `${p.y}px`;
+    }
   }
 
   function updateHarvestAndLogistics(dt) {
@@ -1432,6 +1425,8 @@
       }
     }
 
+    const resRateMult = state.resourceSpeedUpgraded ? 2.0 : 1.0;
+
     if (player.harvestCooldown > 0) player.harvestCooldown -= dt;
     if (player.harvestCooldown <= 0) {
       let best = null;
@@ -1443,14 +1438,14 @@
         if (d < bestD) { bestD = d; best = n; }
       }
       if (best) {
-        player.harvestCooldown = 0.28;
+        player.harvestCooldown = 0.28 / resRateMult;
         player.swingTimer = player.swingDuration;
         best.hp -= 1;
         best.hitAnim = 0.22;
         const meta = ITEM_META[best.kind];
         spawnBurstVfx(best.x, 0.85, best.z, meta.color, 5);
         if (best.hp <= 0) {
-          best.respawnTimer = 4.0;
+          best.respawnTimer = 4.0 / resRateMult;
           if (best.entity && best.entity.visualRoot) best.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
         }
         addToBag(best.kind);
@@ -1540,7 +1535,7 @@
         title: "금 나와라 뚝딱 가마 · 필요 재료: ⛏️ 광석 10개",
         src: `현재 투입: ⛏️ ${gk.inQueue.length}/10 → 🪙 금 1개 (${RESOURCE_SOURCES.ore})`,
       };
-      if (player.transferCooldown <= 0 && gk.inQueue.length < 30 && consumeFromHero("ore")) {
+      if (player.transferCooldown <= 0 && consumeFromHero("ore")) {
         gk.inQueue.push("ore");
       }
     }
@@ -1567,7 +1562,7 @@
           title: "별가루 뭉치기 공방 · 필요 재료: ✨ 별가루 10개",
           src: `현재 투입: ✨ ${sw.inQueue.length}/10 → 💠 별빛 결정 1개 (${RESOURCE_SOURCES.stardust})`,
         };
-        if (player.transferCooldown <= 0 && sw.inQueue.length < 30 && consumeFromHero("stardust")) {
+        if (player.transferCooldown <= 0 && consumeFromHero("stardust")) {
           sw.inQueue.push("stardust");
         }
       }
@@ -1615,11 +1610,11 @@
         src: mixerSrc,
       };
       if (player.transferCooldown <= 0) {
-        if (mx.inGold.length < 20 && consumeFromHero("gold")) {
+        if (consumeFromHero("gold")) {
           mx.inGold.push("gold");
           spawnFlyingItem("gold", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
           spawnFloatingText(mx.x, 2.2, mx.z, `+🪙 금 (${mx.inGold.length}/5)`, "#f5b942");
-        } else if (mx.inCrystal.length < 20 && consumeFromHero("star_crystal")) {
+        } else if (consumeFromHero("star_crystal")) {
           mx.inCrystal.push("star_crystal");
           spawnFlyingItem("star_crystal", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
           spawnFloatingText(mx.x, 2.2, mx.z, `+💠 결정 (${mx.inCrystal.length}/5)`, "#38bdf8");
@@ -1657,7 +1652,7 @@
         title: `몽글몽글 연구실 Lv.${state.labLv} · 필요 재료: ${reqMeta.icon} ${reqMeta.label} ${spec.inputAmt}개`,
         src: missProd ? `⚠️ ${missProd.desc}` : `현재 투입: ${validLabIn}/${spec.inputAmt} (${RESOURCE_SOURCES[reqType]})`,
       };
-      if (player.transferCooldown <= 0 && runtime.labInputQueue.length < 60 && consumeFromHero(reqType)) {
+      if (player.transferCooldown <= 0 && consumeFromHero(reqType)) {
         runtime.labInputQueue.push(reqType);
       }
     } else {
@@ -1717,7 +1712,7 @@
       const active = gk.inQueue.length >= 10;
       window.Entities.animateProductionMachine(gk.entity, active, dt);
       if (active) {
-        gk.progress += dt;
+        gk.progress += dt * resRateMult;
         if (gk.progress >= 1.0) {
           gk.progress -= 1.0;
           gk.inQueue.splice(0, 10);
@@ -1749,7 +1744,7 @@
       const active = sw.inQueue.length >= 10;
       window.Entities.animateProductionMachine(sw.entity, active, dt);
       if (active) {
-        sw.progress += dt;
+        sw.progress += dt * resRateMult;
         if (sw.progress >= 1.0) {
           sw.progress -= 1.0;
           sw.inQueue.splice(0, 10);
@@ -1781,7 +1776,7 @@
       const active = mx.inGold.length >= 5 && mx.inCrystal.length >= 5;
       window.Entities.animateProductionMachine(mx.entity, active, dt);
       if (active) {
-        mx.progress += dt;
+        mx.progress += dt * resRateMult;
         if (mx.progress >= 2.0) {
           mx.progress -= 2.0;
           mx.inGold.splice(0, 5);
@@ -1816,43 +1811,40 @@
       syncCashPedestal(runtime.buildings[key]);
     }
 
-    // 4. Monggle Energy Lab (LAB_CYCLE_SEC cycle with strict inputType check & Single Output Tile)
+    // 4. Monggle Energy Lab (Instant transmutation with zero production delay)
     if (state.labLv > 0) {
       const spec = LAB_LEVELS[state.labLv];
       let validCount = 0;
       for (let i = 0; i < runtime.labInputQueue.length; i++) {
         if (runtime.labInputQueue[i] === spec.inputType) validCount++;
       }
-      const hasMat = validCount >= spec.inputAmt;
-      if (hasMat) {
-        runtime.labProgress += dt;
-        if (runtime.labProgress >= LAB_CYCLE_SEC) {
-          runtime.labProgress -= LAB_CYCLE_SEC;
-          let rem = spec.inputAmt;
-          for (let i = runtime.labInputQueue.length - 1; i >= 0 && rem > 0; i--) {
-            if (runtime.labInputQueue[i] === spec.inputType) {
-              runtime.labInputQueue.splice(i, 1);
-              rem--;
-            }
+      const activeTier = state.labLv >= 5 ? 3 : state.labLv >= 3 ? 2 : 1;
+      let producedAny = false;
+      while (validCount >= spec.inputAmt) {
+        let rem = spec.inputAmt;
+        for (let i = runtime.labInputQueue.length - 1; i >= 0 && rem > 0; i--) {
+          if (runtime.labInputQueue[i] === spec.inputType) {
+            runtime.labInputQueue.splice(i, 1);
+            rem--;
           }
-          for (const [tStr, amt] of Object.entries(spec.out)) {
-            const t = Number(tStr);
-            state.labStored[t] = (state.labStored[t] || 0) + amt;
-          }
-          playTone(960, 0.12, "triangle", 0.05);
         }
-      } else {
-        runtime.labProgress = 0;
+        validCount -= spec.inputAmt;
+        for (const [tStr, amt] of Object.entries(spec.out)) {
+          const t = Number(tStr);
+          state.labStored[t] = (state.labStored[t] || 0) + amt;
+        }
+        producedAny = true;
+      }
+      runtime.labProgress = 0;
+      if (producedAny) {
+        if (runtime.labTile) spawnBurstVfx(runtime.labTile.x, 1.0, runtime.labTile.z, ENERGY_META[activeTier].hex, 6);
+        playTone(960, 0.12, "triangle", 0.05);
       }
 
-      const activeTier = state.labLv >= 5 ? 3 : state.labLv >= 3 ? 2 : 1;
       if (runtime.labTile && runtime.labTile.root.visible) {
         runtime.labTile.orb.rotation.y += dt * 1.8;
-        const outAmt = spec.out[activeTier] || 0;
         const storedAmt = state.labStored[activeTier] || 0;
-        const topText = hasMat
-          ? `${ENERGY_META[activeTier].icon} +${outAmt} · ${Math.ceil(LAB_CYCLE_SEC - runtime.labProgress)}s`
-          : `${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt}`;
+        const topText = `${ENERGY_META[activeTier].icon} 즉시 연성 (${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt})`;
         window.Entities.updateOverheadBannerSprite(runtime.labTile.topSprite, topText, ENERGY_META[activeTier].accent);
         window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${storedAmt}`, "#f7dca1");
         if (runtime.labTile.collectPin) {
@@ -1895,6 +1887,7 @@
 
   function updateFairies(dt) {
     const carryCap = getHeroBagCap();
+    const resRateMult = state.resourceSpeedUpgraded ? 2.0 : 1.0;
     const om = runtime.buildings.ore_market;
     const gk = runtime.buildings.gold_kiln;
     const sw = runtime.buildings.star_crystal_workshop;
@@ -1905,39 +1898,77 @@
     for (const f of runtime.fairies) {
       if (f.workCd > 0) f.workCd -= dt;
       const d = f.def;
-      if (f.state === "seek") {
-        if (!f.targetNode || f.targetNode.respawnTimer > 0) {
-          const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
-          if (list.length > 0) f.targetNode = list[(f.idx * 5 + Math.floor(runtime.time * 2)) % list.length];
+      if (f.entity) f.entity._idle = false;
+
+      // Nami (idx 1): if Lab is Lv.3+ and Crystal Workshop is NOT built, alert & wait at village center
+      if (d.idx === 1) {
+        if (state.labLv >= 3 && !state.starWorkshopBuilt) {
+          if (f.state !== "wait_workshop") {
+            f.state = "wait_workshop";
+            if (!f.namiWarnedWorkshop) {
+              f.namiWarnedWorkshop = true;
+              showToast("🧭 나미: 연구실 3단계엔 별빛 결정이 필요해요! 남동쪽에 [✨ 별가루 뭉치기 공방]을 지어주세요!");
+              spawnFloatingText(f.x, 2.4, f.z, "💬 결정 공방을 지어주세요!", "#38bdf8");
+            }
+          }
+          if (f.entity && f.entity.speechBubble) f.entity.speechBubble.visible = true;
+        } else if (f.state === "wait_workshop") {
+          if (f.entity && f.entity.speechBubble) f.entity.speechBubble.visible = false;
+          f.namiWarnedWorkshop = false;
+          f.state = f.bag.length > 0 ? "deliver_workshop" : "seek";
         }
-        if (f.targetNode) {
-          const dx = f.targetNode.x - f.x;
-          const dz = f.targetNode.z - f.z;
-          const dist = Math.hypot(dx, dz);
-          if (dist > 1.0) {
-            f.x += (dx / dist) * d.speed * dt;
-            f.z += (dz / dist) * d.speed * dt;
-            if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
-          } else if (f.workCd <= 0) {
-            f.workCd = 0.45;
-            for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
-              f.bag.push(d.role);
-            }
-            f.targetNode.hp -= 1;
-            if (f.targetNode.hp <= 0) {
-              f.targetNode.respawnTimer = 4.0;
-              if (f.targetNode.entity && f.targetNode.entity.visualRoot) f.targetNode.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
-              f.targetNode = null;
-            }
-            if (f.bag.length >= carryCap) {
-              if (d.role === "ore") {
-                f.state = ((d.idx === 0 || d.idx === 2) && state.goldKilnBuilt && gk && gk.inQueue.length < 30)
-                  ? "deliver_kiln"
-                  : "deliver_market";
-              } else {
-                f.state = (state.labLv >= 3 && state.starWorkshopBuilt && sw)
-                  ? "deliver_workshop"
-                  : "deliver_lab";
+      }
+
+      if (f.state === "wait_workshop") {
+        const cx = HERO_SPAWN.x;
+        const cz = HERO_SPAWN.z;
+        const dx = cx - f.x;
+        const dz = cz - f.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.35) {
+          f.x += (dx / dist) * d.speed * dt;
+          f.z += (dz / dist) * d.speed * dt;
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
+        } else if (f.entity) {
+          f.entity._idle = true;
+        }
+      } else if (f.state === "seek") {
+        if (d.role === "ore" && state.goldKilnBuilt && gk && f.bag.length === 0 && gk.outCount > 0 && state.gems <= 1000) {
+          f.state = "collect_kiln_gold";
+        } else {
+          if (!f.targetNode || f.targetNode.respawnTimer > 0) {
+            const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
+            if (list.length > 0) f.targetNode = list[(f.idx * 5 + Math.floor(runtime.time * 2)) % list.length];
+          }
+          if (f.targetNode) {
+            const dx = f.targetNode.x - f.x;
+            const dz = f.targetNode.z - f.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 1.0) {
+              f.x += (dx / dist) * d.speed * dt;
+              f.z += (dz / dist) * d.speed * dt;
+              if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
+            } else if (f.workCd <= 0) {
+              f.workCd = 0.45 / resRateMult;
+              for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
+                f.bag.push(d.role);
+              }
+              f.targetNode.hp -= 1;
+              if (f.targetNode.hp <= 0) {
+                f.targetNode.respawnTimer = 4.0 / resRateMult;
+                if (f.targetNode.entity && f.targetNode.entity.visualRoot) f.targetNode.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
+                f.targetNode = null;
+              }
+              if (f.bag.length >= carryCap) {
+                if (d.role === "ore") {
+                  f.state = ((d.idx === 0 || d.idx === 2) && state.goldKilnBuilt && gk)
+                    ? "deliver_kiln"
+                    : "deliver_market";
+                } else {
+                  f.state = (state.labLv >= 3 && state.starWorkshopBuilt && sw)
+                    ? "deliver_workshop"
+                    : "deliver_lab";
+                }
               }
             }
           }
@@ -1955,20 +1986,65 @@
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
-          if (count > 0) markObtained("ore");
-          const space = gk ? Math.max(0, 30 - gk.inQueue.length) : 0;
-          const put = Math.min(space, count);
-          for (let k = 0; k < put; k++) gk.inQueue.push("ore");
-          const rem = count - put;
-          if (rem > 0) state.resources.ore = (state.resources.ore || 0) + rem;
-          if (put > 0 && rem > 0) {
-            spawnFloatingText(f.x, 1.7, f.z, `+⛏️ ${put} → 금 가마! (+${rem})`, "#f5b942");
-          } else if (put > 0) {
-            spawnFloatingText(f.x, 1.7, f.z, `+⛏️ ${put} → 금 가마!`, "#f5b942");
-          } else if (rem > 0) {
-            spawnFloatingText(f.x, 1.6, f.z, `+⛏️ ${rem}`, "#60a5fa");
+          if (count > 0 && gk) {
+            markObtained("ore");
+            for (let k = 0; k < count; k++) gk.inQueue.push("ore");
+            spawnFloatingText(f.x, 1.7, f.z, `+⛏️ ${count} → 금 가마!`, "#f5b942");
           }
+          f.state = (gk && gk.outCount > 0) ? "collect_kiln_gold" : "seek";
+        }
+      } else if (f.state === "collect_kiln_gold") {
+        if (!gk || !state.goldKilnBuilt) {
           f.state = "seek";
+        } else {
+          const dx = gk.outX - f.x;
+          const dz = gk.outZ - f.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.4) {
+            f.x += (dx / dist) * d.speed * dt;
+            f.z += (dz / dist) * d.speed * dt;
+            if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
+          } else if (gk.outCount > 0) {
+            const amt = gk.outCount;
+            gk.outCount = 0;
+            markObtained("gold");
+            if (state.gems <= 1000) {
+              f.goldCarry = amt;
+              f.bag.length = 0;
+              for (let k = 0; k < Math.min(5, amt); k++) f.bag.push("gold");
+              spawnFloatingText(gk.outX, 2.0, gk.outZ, `🪙 금 ${amt} 수거 → 판매!`, "#facc15");
+              f.state = "sell_gold";
+            } else {
+              state.resources.gold = (state.resources.gold || 0) + amt;
+              spawnFloatingText(gk.outX, 2.0, gk.outZ, `+🪙 금 ${amt} 자동 회수`, "#f5b942");
+              playTone(840, 0.06, "triangle", 0.04);
+              f.state = "seek";
+            }
+          } else {
+            f.state = "seek";
+          }
+        }
+      } else if (f.state === "sell_gold") {
+        const tx = om ? om.goldSellX : BUILDING_POS.ore_market.x;
+        const tz = om ? om.goldSellZ : BUILDING_POS.ore_market.z;
+        const dx = tx - f.x;
+        const dz = tz - f.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 1.4) {
+          f.x += (dx / dist) * d.speed * dt;
+          f.z += (dz / dist) * d.speed * dt;
+          if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
+        } else {
+          const amt = f.goldCarry || 0;
+          f.goldCarry = 0;
+          f.bag.length = 0;
+          if (amt > 0 && om) {
+            const earned = amt * ITEM_META.gold.sellValue;
+            om.cash += earned;
+            spawnFloatingText(tx, 2.0, tz, `🪙 ${amt} 판매 → +💵 ${earned.toLocaleString()}`, "#facc15");
+            playTone(780, 0.07, "triangle", 0.04);
+          }
+          f.state = "collect_cash";
         }
       } else if (f.state === "deliver_market") {
         const tx = om ? om.sellX : BUILDING_POS.ore_market.x;
@@ -2026,18 +2102,10 @@
         } else {
           const count = f.bag.length;
           f.bag.length = 0;
-          if (count > 0) markObtained("stardust");
-          const space = sw ? Math.max(0, 30 - sw.inQueue.length) : 0;
-          const put = Math.min(space, count);
-          for (let k = 0; k < put; k++) sw.inQueue.push("stardust");
-          const rem = count - put;
-          if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
-          if (put > 0 && rem > 0) {
-            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 별가루 공방! (+${rem})`, "#38bdf8");
-          } else if (put > 0) {
-            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 별가루 공방!`, "#38bdf8");
-          } else if (rem > 0) {
-            spawnFloatingText(f.x, 1.6, f.z, `+✨ ${rem}`, "#d8b4fe");
+          if (count > 0 && sw) {
+            markObtained("stardust");
+            for (let k = 0; k < count; k++) sw.inQueue.push("stardust");
+            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${count} → 별가루 공방!`, "#38bdf8");
           }
           f.state = "seek";
         }
@@ -2056,15 +2124,12 @@
           if (count > 0) markObtained("stardust");
           let put = 0;
           if (state.labLv > 0 && LAB_LEVELS[state.labLv].inputType === "stardust") {
-            const space = Math.max(0, 60 - runtime.labInputQueue.length);
-            put = Math.min(space, count);
+            put = count;
             for (let k = 0; k < put; k++) runtime.labInputQueue.push("stardust");
           }
           const rem = count - put;
           if (rem > 0) state.resources.stardust = (state.resources.stardust || 0) + rem;
-          if (put > 0 && rem > 0) {
-            spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 연구실 투입! (+${rem})`, "#d8b4fe");
-          } else if (put > 0) {
+          if (put > 0) {
             spawnFloatingText(f.x, 1.7, f.z, `+✨ ${put} → 연구실 투입!`, "#d8b4fe");
           } else if (rem > 0) {
             spawnFloatingText(f.x, 1.6, f.z, `+✨ ${rem}`, "#d8b4fe");
@@ -2403,7 +2468,8 @@
       if (getTotalBagCount() === 0) {
         hbf.style.display = "none";
       } else {
-        const p = window.Engine.worldToScreen({ x: player.x, y: 2.95, z: player.z });
+        const heroH = (sceneObjs.hero && sceneObjs.hero.sprite && sceneObjs.hero.sprite.userData._baseH) || 3.15;
+        const p = window.Engine.worldToScreen({ x: player.x, y: heroH * 1.95, z: player.z });
         hbf.style.display = "block";
         hbf.style.left = `${p.x}px`;
         hbf.style.top = `${p.y}px`;
@@ -2512,6 +2578,30 @@
           syncHUD(true);
         }, false, "speed_upgrade", Boolean(spdMissing));
 
+      // Resource Production / Harvest Speed 2x Upgrade (costs 100 dim2)
+      const isResSpdMax = Boolean(state.resourceSpeedUpgraded);
+      const hasResDim2 = curDim2 >= RESOURCE_SPEED_UPGRADE_COST;
+      let resSpdMissing = null;
+      if (!isResSpdMax && !hasResDim2 && !hasObtained("dim2")) {
+        resSpdMissing = getMissingProducerForEnergyTier(2);
+      }
+      addCard(getArcaneIconHtml("resource_speed"), "자원 생산 속도 2배 강화", isResSpdMax ? "Lv.1/1 (2.0×)" : "Lv.0/1",
+        isResSpdMax ? "채집·재생·가공 속도 2배 강화 완료!" : "자원 채집·재생 및 가마·공방·믹서기 생산 속도 2배 · 필요: 🔴 2차 차원 에너지 100",
+        isResSpdMax ? "MAX" : `🔴 ${RESOURCE_SPEED_UPGRADE_COST}`,
+        isResSpdMax || !hasResDim2,
+        () => {
+          if (resSpdMissing) {
+            showReqBuildingModal(resSpdMissing);
+            return;
+          }
+          if (isResSpdMax || !hasResDim2) return;
+          addEnergyAmount(2, -RESOURCE_SPEED_UPGRADE_COST);
+          state.resourceSpeedUpgraded = true;
+          showToast("💎 자원 생산·채집 속도 2배 강화 완료!");
+          playTone(1046, 0.16, "triangle", 0.10);
+          syncHUD(true);
+        }, false, "resource_speed_upgrade", Boolean(resSpdMissing));
+
       const nextWall = state.wallLv + 1;
       const wallSpec = nextWall <= 5 ? WALL_SPECS[nextWall] : null;
       const canPhase = Boolean(wallSpec && phase >= nextWall);
@@ -2565,16 +2655,20 @@
           syncHUD(true);
         }, false, null, Boolean(wallMissingProd));
 
-      const repairCost = getFullRepairCost();
+      const unitCost = getRepairCostPer100();
       const missing = Math.max(0, getWallMaxHp() - state.gateHp);
+      const healAmt = Math.min(100, Math.ceil(missing));
       addCard(getArcaneIconHtml("repair"), "성벽 긴급 보수", `손실 ${Math.ceil(missing)} HP`,
-        `체력 100당 💵 ${getRepairCostPer100()} (현재 Phase ${phase})`,
-        missing <= 0 ? "완전함" : `전량 보수 💵 ${repairCost.toLocaleString()}`,
-        missing <= 0 || state.gems < repairCost,
+        `1회 보수: +100 HP 회복 · 💵 ${unitCost.toLocaleString()} (Phase ${phase} × 100원 단위)`,
+        missing <= 0 ? "완전함" : `+${healAmt} HP · 💵 ${unitCost.toLocaleString()}`,
+        missing <= 0 || state.gems < unitCost,
         () => {
-          state.gems -= repairCost;
-          state.gateHp = getWallMaxHp();
-          showToast("🛠️ 성벽을 100% 보수했습니다!");
+          state.gems -= unitCost;
+          const before = state.gateHp;
+          state.gateHp = Math.min(getWallMaxHp(), state.gateHp + 100);
+          const actualHeal = Math.round(state.gateHp - before);
+          showToast(`🛠️ 성벽 +${actualHeal} HP 보수! (-💵 ${unitCost.toLocaleString()})`);
+          playTone(760, 0.08, "triangle", 0.05);
           syncHUD(true);
         });
     } else if (runtime.shopTab === "skills") {
@@ -2723,7 +2817,7 @@
     dim2: {
       title: "🔴 2차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.3~4 생산 (별빛 결정 2 → 30~50개)",
-      use: "요정 3·4기 소환(50/120), 스킬 3~4단계 연성 (Lv.5 승급 시 3차로 2:1 자동 전환)",
+      use: "요정 3·4기 소환(50/120), 이동·자원 속도 강화(100), 스킬 3~4단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
     },
     dim3: {
       title: "🌟 3차 차원 에너지",
@@ -3172,7 +3266,7 @@
         msg = "🔮 1차 에너지 타일 위로 걸어가 에너지를 수거하세요!";
       } else if (runtime.labInputQueue.length >= 5) {
         target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
-        msg = "연구실 연성 중... 우측 에너지 타일 앞에서 기다리세요!";
+        msg = "연구실 즉시 연성 완료! 에너지 타일에서 수거하세요!";
       } else if (starCount > 0) {
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `북쪽 연구실 투입구로 별가루(${starCount}개)를 넣으세요!`;
@@ -3191,7 +3285,7 @@
         msg = "🔮 40 달성! 우측 하단 [✨ 스킬 진화]에서 Lv.2로 레벨업하세요!";
       } else if (state.labStored[1] > 0) {
         target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
-        msg = `🔮 우측 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/40)`;
+        msg = `🔮 연구소 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/40)`;
       } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `연구실에 별가루를 넣어 🔮 40개를 모으세요! (${state.dim1}/40)`;
@@ -3210,7 +3304,7 @@
         msg = "🔮 50 달성! 북서쪽 [🏴‍☠️ 동료 소환] 타일 위로 올라가세요!";
       } else if (state.labStored[1] > 0) {
         target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
-        msg = `🔮 우측 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/50)`;
+        msg = `🔮 연구소 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/50)`;
       } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
         target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
         msg = `연구실에 별가루를 넣어 🔮 50개를 모으세요! (${state.dim1}/50)`;

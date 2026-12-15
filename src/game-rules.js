@@ -15,7 +15,7 @@
   const STAGE_BATTLE_DURATION = 36; // 36 seconds
   const SPAWN_TICK_INTERVAL = 2 / 3; // 1.5 monsters per second
   const NORMAL_SPAWN_COUNT = 1; // 1 monster every 2/3s = 1.5/s
-  const LAB_CYCLE_SEC = 10.0;
+  const LAB_CYCLE_SEC = 0;
 
   const HERO_SPAWN = { x: 0.0, z: 2.5 };
   const GATE_POS = { x: 18.0, z: 0.0 };
@@ -43,27 +43,28 @@
     star_gold_mixer: { x: 14.8, z: -7.8 },
     fairy_shrine: { x: -12.6, z: -13.0 },
     energy_lab: { x: 0.0, z: -13.0 },
-    energy_lab_in: { x: -5.2, z: -13.0 },
-    energy_lab_tile: { x: 5.2, z: -13.0 },
+    energy_lab_in: { x: -4.0, z: -13.0 },
+    energy_lab_tile: { x: -4.0, z: -9.0 },
   };
 
   const LAB_LEVELS = [
     null,
-    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 20 }, desc: "별가루 5 → 🔮 1차 20 (10초)" },
-    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 35 }, desc: "별가루 5 → 🔮 1차 35 (10초)" },
-    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 30 }, desc: "별빛 결정 2 → 🔴 2차 30 (10초) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
-    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 50 }, desc: "별빛 결정 2 → 🔴 2차 50 (10초)" },
-    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 50 }, desc: "현자의 돌 1 → 🌟 3차 50 (10초) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
+    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 20 }, desc: "별가루 5 → 🔮 1차 20 (즉시)" },
+    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 35 }, desc: "별가루 5 → 🔮 1차 35 (즉시)" },
+    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 30 }, desc: "별빛 결정 2 → 🔴 2차 30 (즉시) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
+    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 50 }, desc: "별빛 결정 2 → 🔴 2차 50 (즉시)" },
+    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 50 }, desc: "현자의 돌 1 → 🌟 3차 50 (즉시) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
   ];
 
   const FAIRY_DEFS = [
-    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 동료 · 조로 (광석)", desc: "캐릭터 가방만큼 채굴 후 금 가마 건설 시 가마에 투입 (미건설 시 교역소)" },
-    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 동료 · 나미 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ & 공방 건설 시 별가루 공방 우선 투입" },
-    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 동료 · 상디 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
+    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 동료 · 조로 (광석)", desc: "광석 채굴 후 금 가마 투입·금 자동 회수 (💵 1,000 이하 시 금 자동 판매, 미건설 시 교역소)" },
+    { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 동료 · 나미 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ 시 공방 투입 (공방 미건설 시 마을 중앙에서 안내하며 대기)" },
+    { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 동료 · 상디 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 투입·금 자동 회수 (💵 1,000 이하 시 금 자동 판매, 미건설 시 교역소)" },
     { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 동료 · 쵸파 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 Lv.3+ & 공방 시 공방 우선 투입" },
   ];
 
   const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.5배
+  const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 자원 생산/재생 속도 2배
 
   const WALL_SPECS = [
     null,
@@ -119,23 +120,28 @@
   const PHASE_THEMES = {
     1: { name: "숲속 동물", species: "forest", monsters: [
       { name: "숲 다람쥐", spriteId: "monster_forest_1", hp: 60, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
-      { name: "뿔 사슴 전사", spriteId: "monster_forest", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
+      { name: "아기 꽃사슴", spriteId: "monster_forest", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.0 },
+      { name: "도토리 고슴도치", spriteId: "monster_forest_3", hp: 210, spd: 3.8, atk: 6, cash: 18, scale: 0.95 },
     ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 4800, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
     2: { name: "오크", species: "orc", monsters: [
-      { name: "오크 정찰병", spriteId: "monster_orc", hp: 576, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
-      { name: "오크 주술사", spriteId: "monster_orc_2", hp: 1296, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
-    ], boss: { name: "대족장 오크 워로드", spriteId: "boss_orc", hp: 32400, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
+      { name: "꼬마 오크 정찰병", spriteId: "monster_orc", hp: 576, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
+      { name: "꼬마 오크 주술사", spriteId: "monster_orc_2", hp: 1296, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
+      { name: "꼬마 오크 멧돼지", spriteId: "monster_orc_3", hp: 1950, spd: 4.3, atk: 15, cash: 44, scale: 1.04 },
+    ], boss: { name: "대족장 오크 킹", spriteId: "boss_orc", hp: 32400, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
     3: { name: "좀비", species: "zombie", monsters: [
-      { name: "묘지 좀비", spriteId: "monster_zombie_1", hp: 3713, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
-      { name: "해골 저주술사", spriteId: "monster_zombie", hp: 8100, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
+      { name: "붕대 아기 좀비", spriteId: "monster_zombie_1", hp: 3713, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
+      { name: "해골 랜턴 꼬마", spriteId: "monster_zombie", hp: 8100, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
+      { name: "호박 유령 강아지", spriteId: "monster_zombie_3", hp: 12200, spd: 3.6, atk: 27, cash: 115, scale: 1.0 },
     ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 281250, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 박쥐 사역마", spriteId: "monster_vampire_1", hp: 19890, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
-      { name: "혈마법사 귀족", spriteId: "monster_vampire", hp: 44625, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
+      { name: "핏빛 아기 박쥐", spriteId: "monster_vampire_1", hp: 19890, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
+      { name: "꼬마 뱀파이어 귀족", spriteId: "monster_vampire", hp: 44625, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
+      { name: "장미 늑대 사역마", spriteId: "monster_vampire_3", hp: 66000, spd: 4.4, atk: 44, cash: 165, scale: 1.05 },
     ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 1173000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
     5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 임프", spriteId: "monster_demon_1", hp: 114000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
-      { name: "타락 대악마 마도사", spriteId: "monster_demon", hp: 246000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
+      { name: "심연 아기 임프", spriteId: "monster_demon_1", hp: 114000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
+      { name: "별불꽃 꼬마 마도사", spriteId: "monster_demon", hp: 246000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
+      { name: "용암 아기 드래곤", spriteId: "monster_demon_3", hp: 360000, spd: 4.2, atk: 74, cash: 280, scale: 1.12 },
     ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 7200000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
   };
 
@@ -147,6 +153,7 @@
       dim3: 0,
       bagLv: 0,
       speedUpgraded: false,
+      resourceSpeedUpgraded: false,
       goldKilnBuilt: false,
       starWorkshopBuilt: false,
       mixerBuilt: false,
@@ -230,6 +237,7 @@
     BAG_CAPS,
     BAG_UPGRADE_COSTS,
     SPEED_UPGRADE_COST,
+    RESOURCE_SPEED_UPGRADE_COST,
     SKILL_EVOLUTIONS,
     PHASE_THEMES,
     createDefaultState,

@@ -117,11 +117,18 @@
 
     const bw = sp.userData._baseW || 2.25;
     const bh = sp.userData._baseH || 2.25;
-    const walkBob = Math.abs(Math.sin(fairy._animTime * 9.0)) * 0.14;
-    const pulse = Math.sin(fairy._animTime * 11.0) * 0.035;
-    sp.position.y = walkBob;
-    sp.scale.set(bw * (1 - pulse * 0.5), bh * (1 + pulse), 1);
-    sp.material.rotation = Math.sin(fairy._animTime * 4.5) * 0.04;
+    if (fairy._idle) {
+      const breathe = Math.sin(fairy._animTime * 3.0) * 0.025;
+      sp.position.y = 0;
+      sp.scale.set(bw * (1 - breathe * 0.5), bh * (1 + breathe), 1);
+      sp.material.rotation = 0;
+    } else {
+      const walkBob = Math.abs(Math.sin(fairy._animTime * 9.0)) * 0.14;
+      const pulse = Math.sin(fairy._animTime * 11.0) * 0.035;
+      sp.position.y = walkBob;
+      sp.scale.set(bw * (1 - pulse * 0.5), bh * (1 + pulse), 1);
+      sp.material.rotation = Math.sin(fairy._animTime * 4.5) * 0.04;
+    }
   }
 
   function animateMonsterSprite(monster, dt, slowed) {
