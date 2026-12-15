@@ -24,7 +24,7 @@
   const HERO_SPAWN = GR ? GR.HERO_SPAWN : { x: 0.0, z: 2.5 };
   const GATE_POS = GR ? GR.GATE_POS : { x: 18.0, z: 0.0 };
   const HERO_COMBAT_X_MIN = GR ? GR.HERO_COMBAT_X_MIN : 5.0;
-  const HERO_ATTACK_RANGE = GR ? GR.HERO_ATTACK_RANGE : 3.5;
+  const HERO_ATTACK_RANGE = GR ? GR.HERO_ATTACK_RANGE : 4.5;
 
   const ARCANE_SVGS = {
     ore: `<svg viewBox="0 0 24 24"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg>`,

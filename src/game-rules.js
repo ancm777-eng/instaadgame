@@ -20,7 +20,7 @@
   const HERO_SPAWN = { x: 0.0, z: 2.5 };
   const GATE_POS = { x: 18.0, z: 0.0 };
   const HERO_COMBAT_X_MIN = 5.0;
-  const HERO_ATTACK_RANGE = 3.5; // PPT 3x3 grid radius
+  const HERO_ATTACK_RANGE = 4.5; // +1 tile radius (was 3.5)
 
   const ITEM_META = {
     ore: { id: "ore", label: "광석", icon: "⛏️", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
