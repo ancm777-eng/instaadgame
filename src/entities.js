@@ -362,6 +362,100 @@
     return chibi().animateDefenseTurret(turret, active, dt);
   }
 
+  function drawOreCanvasIcon(ctx, cx, cy, size) {
+    const s = size / 24;
+    ctx.save();
+    ctx.translate(cx - size * 0.5, cy - size * 0.5);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(6, 19); ctx.lineTo(3, 13); ctx.lineTo(7, 7); ctx.lineTo(14, 5); ctx.lineTo(21, 10); ctx.lineTo(19, 18);
+    ctx.closePath();
+    ctx.fillStyle = "#475569";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(11, 6); ctx.lineTo(16, 9); ctx.lineTo(14, 15); ctx.lineTo(9, 12);
+    ctx.closePath();
+    ctx.fillStyle = "#38bdf8";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(5, 13); ctx.lineTo(9, 11); ctx.lineTo(10, 16); ctx.lineTo(6, 17);
+    ctx.closePath();
+    ctx.fillStyle = "#7dd3fc";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStoneCanvasIcon(ctx, cx, cy, size) {
+    const s = size / 24;
+    ctx.save();
+    ctx.translate(cx - size * 0.5, cy - size * 0.5);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.arc(12, 13, 8.5, 0, Math.PI * 2);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "#facc15";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(12, 2.5); ctx.lineTo(14, 6); ctx.lineTo(10, 6);
+    ctx.closePath();
+    ctx.fillStyle = "#fde047";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(12, 13, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#f43f5e";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(10.5, 11.5, 1.7, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 228, 230, 0.85)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCanvasTextWithResourceIcons(ctx, text, cx, cy, fontSize, fillStyle, strokeStyle, lineWidth, maxW) {
+    const str = String(text || "");
+    if (!str.includes("🪨") && !str.includes("💎")) {
+      ctx.textAlign = "center";
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = strokeStyle;
+      if (maxW) ctx.strokeText(str, cx, cy, maxW);
+      else ctx.strokeText(str, cx, cy);
+      ctx.fillStyle = fillStyle;
+      if (maxW) ctx.fillText(str, cx, cy, maxW);
+      else ctx.fillText(str, cx, cy);
+      return;
+    }
+    const tokens = str.split(/(🪨|💎)/g).filter(Boolean);
+    const iconSize = fontSize * 0.96;
+    let totalW = 0;
+    for (const tok of tokens) {
+      totalW += (tok === "🪨" || tok === "💎") ? iconSize : ctx.measureText(tok).width;
+    }
+    const scaleX = maxW && totalW > maxW ? maxW / totalW : 1;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scaleX, scaleX);
+    let curX = -totalW * 0.5;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (const tok of tokens) {
+      if (tok === "🪨") {
+        drawOreCanvasIcon(ctx, curX + iconSize * 0.5, 0, iconSize);
+        curX += iconSize;
+      } else if (tok === "💎") {
+        drawStoneCanvasIcon(ctx, curX + iconSize * 0.5, 0, iconSize);
+        curX += iconSize;
+      } else {
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = strokeStyle;
+        ctx.strokeText(tok, curX, 0);
+        ctx.fillStyle = fillStyle;
+        ctx.fillText(tok, curX, 0);
+        curX += ctx.measureText(tok).width;
+      }
+    }
+    ctx.restore();
+  }
+
   function drawOverheadBannerCanvas(canvas, ctx, opts) {
     const w = canvas.width;
     const h = canvas.height;
@@ -487,9 +581,7 @@
     ctx.lineWidth = 7;
     ctx.strokeStyle = "rgba(10, 8, 22, 0.95)";
     const titleY = hasSub ? pad + boxH * 0.36 : pad + boxH * 0.52;
-    ctx.strokeText(rawText, textCenterX, titleY, maxTextW);
-    ctx.fillStyle = accentColor;
-    ctx.fillText(rawText, textCenterX, titleY, maxTextW);
+    drawCanvasTextWithResourceIcons(ctx, rawText, textCenterX, titleY, fontSize, accentColor, "rgba(10, 8, 22, 0.95)", 7, maxTextW);
 
     if (hasSub) {
       ctx.font = '800 38px "Pretendard", "Malgun Gothic", sans-serif';
@@ -1886,12 +1978,8 @@
       const line = String(lines[0]);
       const fontSize = line.length <= 7 ? 102 : line.length <= 10 ? 84 : line.length <= 14 ? 66 : 54;
       ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
-      ctx.lineWidth = 11;
-      ctx.strokeStyle = strokeCol;
       const cy = pillY + pillH * 0.52;
-      ctx.strokeText(line, W * 0.5, cy);
-      ctx.fillStyle = textColor;
-      ctx.fillText(line, W * 0.5, cy);
+      drawCanvasTextWithResourceIcons(ctx, line, W * 0.5, cy, fontSize, textColor, strokeCol, 11, pillW - 24);
     } else {
       const topY = pillY + pillH * 0.31;
       const botY = pillY + pillH * 0.72;
@@ -1899,12 +1987,8 @@
         const s = String(ln);
         const fontSize = s.length <= 8 ? 72 : s.length <= 12 ? 60 : 50;
         ctx.font = `900 ${fontSize}px Pretendard, Apple Color Emoji, Segoe UI Emoji, system-ui, sans-serif`;
-        ctx.lineWidth = 9;
-        ctx.strokeStyle = strokeCol;
         const yy = idx === 0 ? topY : botY;
-        ctx.strokeText(s, W * 0.5, yy);
-        ctx.fillStyle = textColor;
-        ctx.fillText(s, W * 0.5, yy);
+        drawCanvasTextWithResourceIcons(ctx, s, W * 0.5, yy, fontSize, textColor, strokeCol, 9, pillW - 24);
       });
     }
   }
@@ -2428,11 +2512,17 @@
     ctx.restore();
 
     // Crisp center icon
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "68px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(opts.icon || "🪙", w * 0.5, pad + bh * 0.45);
+    if (opts.icon === "🪨") {
+      drawOreCanvasIcon(ctx, w * 0.5, pad + bh * 0.45, 68);
+    } else if (opts.icon === "💎") {
+      drawStoneCanvasIcon(ctx, w * 0.5, pad + bh * 0.45, 68);
+    } else {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "68px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(opts.icon || "🪙", w * 0.5, pad + bh * 0.45);
+    }
 
     // Count pill at bottom-right
     if (opts.countText) {

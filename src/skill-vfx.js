@@ -539,30 +539,25 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 2: 질풍의 나선 (Gale Spiral - High-Density Rotating Wind Sphere Pierce)
+  // ---------------------------------------------------------------------------
+  // Stage 2: 질풍의 나선 (Gale Spiral - Direct Target-Site Rotating Wind Vortex)
   // ---------------------------------------------------------------------------
   function playStage2(heroPos, targetPos, radius) {
-    const dx = targetPos.x - heroPos.x;
-    const dz = targetPos.z - heroPos.z;
-    const dist = Math.hypot(dx, dz) || 1;
-    const dirX = dx / dist;
-    const dirZ = dz / dist;
-    const yaw = Math.atan2(dx, dz);
-
     const castCircle = makeCirclePlane("elem_circle", 0x34d399, 1.45, 0.85);
     castCircle.position.set(heroPos.x, 0.09, heroPos.z);
 
-    // High-density spinning gale sphere with 3 tilted wind-blade rings + piercing cone
+    // High-density spinning gale vortex directly on the monster's position
     const galeGroup = new THREE.Group();
-    const coreOrb = makeOrb(0xecfdf5, 0.22);
-    const windShell = makeOrb(0x34d399, 0.38);
+    galeGroup.position.set(targetPos.x, 1.05, targetPos.z);
+    const coreOrb = makeOrb(0xecfdf5, 0.24);
+    const windShell = makeOrb(0x34d399, 0.42);
     windShell.material.opacity = 0.62;
-    const windFlare = makeFlareSprite(0x6ee7b7, 1.45, 0.92);
+    const windFlare = makeFlareSprite(0x6ee7b7, 1.55, 0.92);
 
     const ringSpecs = [
-      { r: 0.46, tube: 0.045, col: 0xa7f3d0, rx: 0.4, rz: 0.2, spd: 18 },
-      { r: 0.62, tube: 0.04, col: 0x34d399, rx: -0.9, rz: 0.6, spd: -22 },
-      { r: 0.78, tube: 0.032, col: 0x10b981, rx: 1.2, rz: -0.7, spd: 25 },
+      { r: 0.50, tube: 0.045, col: 0xa7f3d0, rx: 0.4, rz: 0.2, spd: 18 },
+      { r: 0.68, tube: 0.04, col: 0x34d399, rx: -0.9, rz: 0.6, spd: -22 },
+      { r: 0.86, tube: 0.032, col: 0x10b981, rx: 1.2, rz: -0.7, spd: 25 },
     ];
     const windRings = ringSpecs.map((rs, i) => {
       const m = new THREE.Mesh(
@@ -607,60 +602,40 @@
     impactRing2.rotation.x = -Math.PI * 0.5;
     impactRing2.position.set(targetPos.x, 0.22, targetPos.z);
 
-    const startX = heroPos.x + dirX * 0.7;
-    const startZ = heroPos.z + dirZ * 0.7;
-    const endX = targetPos.x + dirX * 0.9;
-    const endZ = targetPos.z + dirZ * 0.9;
-
-    let impacted = false;
-    let trailCd = 0;
-    const fx = registerEffect(0.50, (p, dt) => {
+    let sparked = false;
+    const fx = registerEffect(0.48, (p, dt) => {
       coneMat.uniforms.uTime.value = _elapsed;
       castCircle.rotation.z += dt * 7.5;
       castCircle.material.opacity = Math.max(0, 1 - p * 2.5) * 0.85;
 
-      const flyP = Math.min(1, p / 0.48);
-      // Fast charge-then-pierce easing
-      const easeP = flyP < 0.25 ? (flyP / 0.25) * 0.12 : 0.12 + ((flyP - 0.25) / 0.75) * 0.88;
-      galeGroup.position.set(
-        startX + (endX - startX) * easeP,
-        1.05,
-        startZ + (endZ - startZ) * easeP
-      );
+      const popScale = p < 0.2 ? 0.55 + (p / 0.2) * 0.65 : 1.2 - (p - 0.2) * 0.25;
+      galeGroup.scale.setScalar(Math.max(0.4, popScale));
+
       for (const wr of windRings) {
         wr.mesh.rotation.y += dt * wr.spd;
         wr.mesh.rotation.z += dt * wr.spd * 0.45;
       }
       coneMesh.rotation.y += dt * 16.0;
 
-      const gFade = p < 0.48 ? 1.0 : Math.max(0, 1 - (p - 0.48) / 0.35);
+      const gFade = p < 0.5 ? 1.0 : Math.max(0, 1 - (p - 0.5) / 0.5);
       coneMat.uniforms.uOpacity.value = gFade * 0.85;
       windShell.material.opacity = gFade * 0.62;
       coreOrb.material.opacity = gFade;
       windFlare.material.opacity = gFade * 0.9;
       windRings.forEach((wr) => { wr.mesh.material.opacity = gFade * 0.9; });
 
-      if (flyP < 1) {
-        trailCd -= dt;
-        if (trailCd <= 0) {
-          trailCd = 0.04;
-          spawnMicroSpark(galeGroup.position.x, 1.0, galeGroup.position.z, 0x6ee7b7, 1, 1.8, 0.20);
-        }
-      }
-      if (easeP >= 0.78 && !impacted) {
-        impacted = true;
+      if (!sparked) {
+        sparked = true;
         spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0x34d399, 5, 4.6, 0.32);
         spawnMicroSpark(targetPos.x, 1.15, targetPos.z, 0xecfdf5, 4, 4.0, 0.26);
       }
-      if (impacted) {
-        const impP = Math.min(1, Math.max(0, (p - 0.38) / 0.62));
-        const r1 = 0.5 + impP * Math.max(1.8, radius * 0.5);
-        impactRing1.scale.set(r1, r1, 1);
-        impactRing1.material.opacity = (1 - impP) * 0.95;
-        const r2 = 0.4 + impP * Math.max(1.4, radius * 0.38);
-        impactRing2.scale.set(r2, r2, 1);
-        impactRing2.material.opacity = (1 - impP) * 0.85;
-      }
+
+      const r1 = 0.5 + p * Math.max(1.8, radius * 0.5);
+      impactRing1.scale.set(r1, r1, 1);
+      impactRing1.material.opacity = (1 - p) * 0.95;
+      const r2 = 0.4 + p * Math.max(1.4, radius * 0.38);
+      impactRing2.scale.set(r2, r2, 1);
+      impactRing2.material.opacity = (1 - p) * 0.85;
     });
     if (!fx) return;
 
@@ -669,9 +644,7 @@
       cachedGeo("vfx_s2_cone", () => new THREE.ConeGeometry(0.55, 1.65, 12, 1, true)),
       coneMat
     );
-    coneMesh.rotation.order = "YXZ";
-    coneMesh.rotation.y = yaw;
-    coneMesh.rotation.x = Math.PI * 0.5;
+    coneMesh.rotation.x = Math.PI;
 
     galeGroup.add(coreOrb, windShell, windFlare, coneMesh);
     windRings.forEach((wr) => galeGroup.add(wr.mesh));

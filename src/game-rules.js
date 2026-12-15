@@ -23,11 +23,11 @@
   const HERO_ATTACK_RANGE = 4.5; // +1 tile radius (was 3.5)
 
   const ITEM_META = {
-    ore: { id: "ore", label: "광석", icon: "⛏️", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
+    ore: { id: "ore", label: "광석", icon: "🪨", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
     stardust: { id: "stardust", label: "별가루", icon: "✨", sellValue: 0, canDirectSell: false, color: 0xd8b4fe },
-    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 150, canDirectSell: true, color: 0xf5b942 },
+    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 300, canDirectSell: true, color: 0xf5b942 },
     star_crystal: { id: "star_crystal", label: "별빛 결정", icon: "💠", sellValue: 0, canDirectSell: false, color: 0x38bdf8 },
-    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 4000, canDirectSell: true, color: 0xf43f5e },
+    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 3000, canDirectSell: true, color: 0xf43f5e },
   };
 
   const ENERGY_META = {
@@ -38,22 +38,22 @@
 
   const BUILDING_POS = {
     ore_market: { x: -14.8, z: 6.4 },
-    gold_kiln: { x: -15.0, z: -4.2 },
+    gold_kiln: { x: -12.0, z: -4.2 },
     star_crystal_workshop: { x: 13.8, z: 6.4 },
-    star_gold_mixer: { x: 14.8, z: -7.8 },
+    star_gold_mixer: { x: 12.8, z: -7.8 },
     fairy_shrine: { x: -12.6, z: -13.0 },
     energy_lab: { x: 0.0, z: -13.0 },
-    energy_lab_in: { x: -4.0, z: -13.0 },
-    energy_lab_tile: { x: -4.0, z: -9.0 },
+    energy_lab_in: { x: -1.6, z: -9.4 },
+    energy_lab_tile: { x: 1.6, z: -9.4 },
   };
 
   const LAB_LEVELS = [
     null,
     { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 7 }, desc: "별가루 5 → 🔮 1차 7 (즉시)" },
-    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 12 }, desc: "별가루 5 → 🔮 1차 12 (즉시)" },
-    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
-    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 17 }, desc: "별빛 결정 2 → 🔴 2차 17 (즉시)" },
-    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 17 }, desc: "현자의 돌 1 → 🌟 3차 17 (즉시) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
+    { lv: 2, cost: 1500, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 12 }, desc: "별가루 5 → 🔮 1차 12 (즉시)" },
+    { lv: 3, cost: 3000, reqGold: 5, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
+    { lv: 4, cost: 5000, reqGold: 10, reqCrystal: 10, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 17 }, desc: "별빛 결정 2 → 🔴 2차 17 (즉시)" },
+    { lv: 5, cost: 20000, reqGold: 0, reqCrystal: 0, reqStone: 5, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 17 }, desc: "현자의 돌 1 → 🌟 3차 17 (즉시) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
   ];
 
   const FAIRY_DEFS = [
@@ -64,7 +64,7 @@
   ];
 
   const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.5배
-  const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 자원 생산/재생 속도 2배
+  const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 광석/별가루 리젠 속도 2배
 
   const WALL_SPECS = [
     null,
@@ -87,7 +87,7 @@
     },
     {
       stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️",
-      vfxDesc: "전방에 고밀도로 회전하는 소형 기류 구체를 형성해 꿰뚫는 기술.",
+      vfxDesc: "적의 위치에 고밀도 회전 기류 나선을 직접 일으켜 베어내는 기술.",
       maxLv: 3, cooldowns: [0, 0.65, 0.49, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 260, 380, 540],
       costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 90 }, { tier: 1, amt: 140 }],
     },
