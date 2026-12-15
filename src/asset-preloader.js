@@ -13,7 +13,7 @@
     "coc_wood_bump",
   ]);
 
-  const TILEABLE_SPRITE_KEYS = new Set(["meadow_tile", "timber_plank_tile"]);
+  const TILEABLE_SPRITE_KEYS = new Set(["meadow_tile", "timber_plank_tile", "siege_road_tile"]);
 
   const _cocCache = new Map();
   const _vfxCache = new Map();

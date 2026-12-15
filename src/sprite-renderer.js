@@ -130,8 +130,8 @@
     const step = Math.min(0.05, dt || 0.016);
     monster._animTime = (monster._animTime || sp.userData._animPhase || 0) + step * (slowed ? 0.55 : 1.0);
 
-    const bw = sp.userData._baseW || 1.75;
-    const bh = sp.userData._baseH || 1.75;
+    const bw = sp.userData._baseW || 2.78;
+    const bh = sp.userData._baseH || 2.78;
     const walk = Math.abs(Math.sin(monster._animTime * 8.2));
     const sq = Math.sin(monster._animTime * 16.4) * 0.05;
     sp.position.y = walk * 0.12;

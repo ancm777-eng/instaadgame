@@ -279,37 +279,39 @@
 
   const MONSTER_SPECIES_SET = new Set(["forest", "orc", "zombie", "vampire", "demon"]);
 
-  function createCuteMonster(species, waveTier, isBoss = false) {
+  function createCuteMonster(species, waveTier, isBoss = false, spriteId = null) {
     const SR = sr();
     if (SR && typeof THREE !== "undefined") {
       const root = new THREE.Group();
-      addAo(root, isBoss ? 1.05 : 0.72, 0.024);
+      addAo(root, isBoss ? 1.5 : 1.05, 0.024);
       const validSpecies = MONSTER_SPECIES_SET.has(species);
-      const assetId = validSpecies
+      const assetId = spriteId || (validSpecies
         ? `${isBoss ? "boss_" : "monster_"}${species}`
-        : (isBoss ? "slime_king" : "slime_normal");
+        : (isBoss ? "slime_king" : "slime_normal"));
 
       const sprite = SR.createBillboardSprite(assetId, {
-        w: 1.85,
-        h: 1.85,
+        w: 2.78,
+        h: 2.78,
         anchorY: 0.06,
       });
       root.add(sprite);
 
       const barRoot = new THREE.Group();
-      barRoot.position.set(0, 1.98, 0);
+      barRoot.position.set(0, 2.95, 0);
       const bg = new THREE.Mesh(
-        new THREE.BoxGeometry(1.18, 0.14, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0x1e132e })
+        new THREE.BoxGeometry(1.45, 0.17, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0x1e132e, toneMapped: false })
       );
+      bg.renderOrder = 55;
       barRoot.add(bg);
       const fillPivot = new THREE.Group();
-      fillPivot.position.set(-0.55, 0, 0.02);
+      fillPivot.position.set(-0.68, 0, 0.02);
       const fill = new THREE.Mesh(
-        new THREE.BoxGeometry(1.10, 0.09, 0.07),
-        new THREE.MeshBasicMaterial({ color: 0xff5277 })
+        new THREE.BoxGeometry(1.36, 0.11, 0.07),
+        new THREE.MeshBasicMaterial({ color: 0xff5277, toneMapped: false })
       );
-      fill.position.set(0.55, 0, 0);
+      fill.position.set(0.68, 0, 0);
+      fill.renderOrder = 56;
       fillPivot.add(fill);
       barRoot.add(fillPivot);
       root.add(barRoot);
@@ -637,15 +639,21 @@
       });
       root.add(archSprite);
 
-      [-3.6, 3.6].forEach((fz) => {
-        const fence = SR.createBillboardSprite("fence_segment", {
-          w: 2.55,
-          h: 2.55,
-          anchorY: 0.06,
-          flipped: fz < 0,
-        });
-        fence.position.set(0, 0, fz);
-        root.add(fence);
+      // Simple straight vertical (north-south) mossy limestone wall wings connecting cleanly to east perimeter wall
+      const wallStoneMat = new THREE.MeshStandardMaterial({ color: 0xa69f8a, roughness: 0.78, metalness: 0.04 });
+      const wallGoldMat = new THREE.MeshStandardMaterial({ color: 0xc4a46b, roughness: 0.32, metalness: 0.55 });
+      const wingBaseGeo = new THREE.BoxGeometry(0.76, 1.05, 3.3);
+      const wingTrimGeo = new THREE.BoxGeometry(0.86, 0.24, 3.34);
+      [-3.75, 3.75].forEach((wz) => {
+        const wing = new THREE.Mesh(wingBaseGeo, wallStoneMat);
+        wing.position.set(0.2, 0.525, wz);
+        wing.castShadow = true;
+        wing.receiveShadow = true;
+        root.add(wing);
+        const cap = new THREE.Mesh(wingTrimGeo, wallGoldMat);
+        cap.position.set(0.2, 1.12, wz);
+        cap.receiveShadow = true;
+        root.add(cap);
       });
 
       const barrierMat = new THREE.MeshBasicMaterial({

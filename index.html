@@ -112,7 +112,7 @@
           <div class="res-pill res-ore" data-res-info="ore" title="보유 광석"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg> <b class="num" id="ui-res-ore">0</b></div>
           <div class="res-pill res-star" data-res-info="stardust" title="보유 별가루"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg> <b class="num" id="ui-res-stardust">0</b></div>
           <div class="res-pill res-gold" data-res-info="gold" title="보유 금"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg> <b class="num" id="ui-res-gold">0</b></div>
-          <div class="res-pill res-crystal" data-res-info="star_crystal" title="보유 별빛 결정"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 15,8 14.5,20 9.5,20 9,8" fill="#06b6d4"/><polygon points="6,8 9.5,11 8.5,20 5,20 4.5,12" fill="#22d3ee"/><polygon points="18,8 19.5,12 19,20 15.5,20 14.5,11" fill="#38bdf8"/><polygon points="12,2 15,8 12,11 9,8" fill="#cffafe"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
+          <div class="res-pill res-crystal" data-res-info="star_crystal" title="보유 별빛 결정"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="12,2 20,10 12,22 4,10" fill="#06b6d4"/><polygon points="12,2 20,10 12,13" fill="#67e8f9"/><polygon points="12,2 12,13 4,10" fill="#cffafe"/><polygon points="12,13 20,10 12,22" fill="#0284c7"/></svg> <b class="num" id="ui-res-crystal">0</b></div>
           <div class="res-pill res-stone" data-res-info="philosopher_stone" title="보유 현자의 돌"><svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="#facc15" stroke-width="2.2" fill="none"/><polygon points="12,2.5 14,6 10,6" fill="#fde047"/><circle cx="12" cy="13" r="5" fill="#f43f5e"/><circle cx="10.5" cy="11.5" r="1.7" fill="#ffe4e6" opacity="0.85"/></svg> <b class="num" id="ui-res-stone">0</b></div>
         </div>
 
@@ -181,15 +181,15 @@
 
       <!-- Bottom-Right Tactile 3D Beveled Game Action Buttons -->
       <div id="quick-actions">
-        <button class="qa-btn qa-skill" id="btn-open-skills" type="button">
-          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-          <span class="qa-lbl">스킬 진화</span>
-          <span class="qa-dot" id="dot-skill-ready" style="display:none"></span>
-        </button>
         <button class="qa-btn qa-workshop" id="btn-open-shop" type="button">
           <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
           <span class="qa-lbl">성벽·보수</span>
           <span class="qa-dot" id="dot-shop-ready" style="display:none"></span>
+        </button>
+        <button class="qa-btn qa-skill" id="btn-open-skills" type="button">
+          <svg viewBox="0 0 24 24" class="qa-svg"><path fill="#f7dca1" d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          <span class="qa-lbl">스킬 진화</span>
+          <span class="qa-dot" id="dot-skill-ready" style="display:none"></span>
         </button>
       </div>
 
@@ -296,20 +296,20 @@
   <script src="src/vendor/SkeletonUtils.js"></script>
   <script src="src/vendor/RoomEnvironment.js"></script>
   <script src="src/vendor/ArcaneBloomComposer.js?v=20261206d"></script>
-  <script src="assets/asset_bundle.js?v=20261215d"></script>
-  <script src="src/vfx-bundle.js?v=20261213a"></script>
+  <script src="assets/asset_bundle.js?v=20261215g"></script>
+  <script src="src/vfx-bundle.js?v=20261215f"></script>
   <script src="src/coc-textures-bundle.js?v=20261213a"></script>
-  <script src="src/asset-preloader.js?v=20261215b"></script>
-  <script src="src/game-rules.js?v=20261215e"></script>
-  <script src="src/sprite-renderer.js?v=20261215b"></script>
-  <script src="src/render-pools.js?v=20261213a"></script>
+  <script src="src/asset-preloader.js?v=20261215f"></script>
+  <script src="src/game-rules.js?v=20261215g"></script>
+  <script src="src/sprite-renderer.js?v=20261215f"></script>
+  <script src="src/render-pools.js?v=20261215g"></script>
   <script src="src/asset-loader.js"></script>
   <script src="src/chibi-characters.js?v=20261206"></script>
   <script src="src/buildings-coc.js?v=20261206d"></script>
-  <script src="src/engine.js?v=20261215d"></script>
-  <script src="src/entities.js?v=20261215b"></script>
-  <script src="src/skill-vfx.js?v=20261213a"></script>
+  <script src="src/engine.js?v=20261215f"></script>
+  <script src="src/entities.js?v=20261215g"></script>
+  <script src="src/skill-vfx.js?v=20261215f"></script>
   <script src="src/bgm-classical.js?v=20261205r2"></script>
-  <script src="src/gameplay.js?v=20261215e"></script>
+  <script src="src/gameplay.js?v=20261215g"></script>
 </body>
 </html>

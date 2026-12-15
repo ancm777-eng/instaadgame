@@ -259,12 +259,12 @@
     return true;
   }
 
-  function acquireMonster(species, waveTier, isBoss) {
-    const key = `${species || "forest"}_${isBoss ? "boss" : "mob"}`;
+  function acquireMonster(species, waveTier, isBoss, spriteId = null) {
+    const key = spriteId || `${species || "forest"}_${isBoss ? "boss" : "mob"}`;
     const bucket = _monsterPool.get(key);
     let ent = bucket && bucket.length > 0 ? bucket.pop() : null;
     if (!ent && window.Entities) {
-      ent = window.Entities.createCuteMonster(species, waveTier, isBoss);
+      ent = window.Entities.createCuteMonster(species, waveTier, isBoss, spriteId);
       if (ent) ent._poolKey = key;
     }
     if (ent && ent.root) {

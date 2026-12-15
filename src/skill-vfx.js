@@ -301,15 +301,16 @@
   // ---------------------------------------------------------------------------
   // Lightweight Effect Builders & Pool Disposal
   // ---------------------------------------------------------------------------
-  function makeCirclePlane(texKey, colorHex, radius, opacity = 0.92) {
+  function makeCirclePlane(texKey, colorHex, radius, opacity = 0.96) {
     const tex = loadBundledTexture(texKey, false);
     const mat = new THREE.MeshBasicMaterial({
-      color: colorHex,
+      color: tex ? 0xffffff : colorHex,
       map: tex || null,
       transparent: true,
       opacity,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      toneMapped: false,
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(
@@ -317,22 +318,25 @@
       mat
     );
     mesh.rotation.x = -Math.PI * 0.5;
-    mesh.scale.set(radius, radius, 1);
+    mesh.scale.set(radius * 1.28, radius * 1.28, 1);
+    mesh.renderOrder = 12;
     return mesh;
   }
 
-  function makeFlareSprite(colorHex, size = 1.6, opacity = 0.95) {
+  function makeFlareSprite(colorHex, size = 1.6, opacity = 0.98) {
     const tex = loadBundledTexture("star_flare", false);
     const mat = new THREE.SpriteMaterial({
-      color: colorHex,
+      color: tex ? 0xffffff : colorHex,
       map: tex || null,
       transparent: true,
       opacity,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      toneMapped: false,
     });
     const sp = new THREE.Sprite(mat);
-    sp.scale.set(size, size, 1);
+    sp.scale.set(size * 1.32, size * 1.32, 1);
+    sp.renderOrder = 60;
     return sp;
   }
 
@@ -495,13 +499,13 @@
           elemColors.forEach((c) => spawnMicroSpark(targetPos.x, 1.0, targetPos.z, c, 3, 3.6, 0.34));
         }
         const impP = (p - 0.40) / 0.60;
-        const rNow = Math.max(0.4, radius * (0.45 + impP * 0.65));
+        const rNow = Math.max(0.55, radius * (0.65 + impP * 0.85));
         impactRing.scale.set(rNow, rNow, 1);
         impactRing.rotation.z -= dt * 4.5;
-        impactRing.material.opacity = (1 - impP) * 0.95;
-        const flScale = 2.6 * (1 - impP * 0.5);
+        impactRing.material.opacity = (1 - impP) * 0.98;
+        const flScale = 3.4 * (1 - impP * 0.45);
         impactFlare.scale.set(flScale, flScale, 1);
-        impactFlare.material.opacity = (1 - impP) * 0.95;
+        impactFlare.material.opacity = (1 - impP) * 0.98;
       }
     });
     if (!fx) return;

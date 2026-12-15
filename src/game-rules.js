@@ -57,11 +57,13 @@
   ];
 
   const FAIRY_DEFS = [
-    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 동료 · 조로 (광석)", desc: "캐릭터 가방만큼 채굴 후 교역소에 투입·수금까지 자동 수행" },
+    { idx: 0, role: "ore", tier: 1, cost: 50, speed: 5.2, yieldPerHit: 1, title: "1번째 동료 · 조로 (광석)", desc: "캐릭터 가방만큼 채굴 후 금 가마 건설 시 가마에 투입 (미건설 시 교역소)" },
     { idx: 1, role: "stardust", tier: 1, cost: 80, speed: 5.2, yieldPerHit: 1, title: "2번째 동료 · 나미 (별가루)", desc: "연구실 Lv.1~2에는 연구실 투입, Lv.3+ & 공방 건설 시 별가루 공방 우선 투입" },
     { idx: 2, role: "ore", tier: 2, cost: 50, speed: 10.4, yieldPerHit: 2, title: "3번째 동료 · 상디 (광석 ×2)", desc: "이속·채집량 2배! 금 가마 건설 시 가마에 우선 투입 (미건설 시 교역소)" },
     { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 동료 · 쵸파 (별가루 ×2)", desc: "이속·채집량 2배! 연구실 Lv.3+ & 공방 시 공방 우선 투입" },
   ];
+
+  const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.5배
 
   const WALL_SPECS = [
     null,
@@ -95,7 +97,7 @@
       costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 60 }, { tier: 2, amt: 100 }],
     },
     {
-      stage: 4, name: "현자의 연성술", element: "현자의 돌 개방", icon: "💎",
+      stage: 4, name: "현자의 연성술", element: "현자의 돌 개방", icon: "☄️",
       vfxDesc: "머리 위 붉은 현자의 돌 환영 + 3갈래 집중 프리즘 레이저 폭격",
       maxLv: 3, cooldowns: [0, 0.55, 0.42, 0.30], radius: HERO_ATTACK_RANGE, damages: [0, 6200, 9000, 13000],
       costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 110 }, { tier: 2, amt: 160 }],
@@ -116,25 +118,25 @@
 
   const PHASE_THEMES = {
     1: { name: "숲속 동물", species: "forest", monsters: [
-      { name: "숲 다람쥐", hp: 60, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
-      { name: "뿔 사슴 전사", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
-    ], boss: { name: "고대 숲의 곰왕", hp: 4800, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
+      { name: "숲 다람쥐", spriteId: "monster_forest_1", hp: 60, spd: 4.2, atk: 3, cash: 8, scale: 0.85 },
+      { name: "뿔 사슴 전사", spriteId: "monster_forest", hp: 135, spd: 4.0, atk: 5, cash: 14, scale: 1.05 },
+    ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 4800, spd: 2.1, atk: 15, cash: 250, scale: 2.3 } },
     2: { name: "오크", species: "orc", monsters: [
-      { name: "오크 정찰병", hp: 576, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
-      { name: "오크 주술사", hp: 1296, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
-    ], boss: { name: "대족장 오크 워로드", hp: 32400, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
+      { name: "오크 정찰병", spriteId: "monster_orc", hp: 576, spd: 3.9, atk: 8, cash: 20, scale: 0.92 },
+      { name: "오크 주술사", spriteId: "monster_orc_2", hp: 1296, spd: 3.3, atk: 12, cash: 34, scale: 1.0, ranged: true },
+    ], boss: { name: "대족장 오크 워로드", spriteId: "boss_orc", hp: 32400, spd: 2.2, atk: 32, cash: 800, scale: 2.45 } },
     3: { name: "좀비", species: "zombie", monsters: [
-      { name: "묘지 좀비", hp: 3713, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
-      { name: "해골 저주술사", hp: 8100, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
-    ], boss: { name: "네크로 타이탄", hp: 281250, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
+      { name: "묘지 좀비", spriteId: "monster_zombie_1", hp: 3713, spd: 3.0, atk: 16, cash: 55, scale: 0.94 },
+      { name: "해골 저주술사", spriteId: "monster_zombie", hp: 8100, spd: 3.2, atk: 22, cash: 90, scale: 1.02, ranged: true },
+    ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 281250, spd: 2.0, atk: 75, cash: 2000, scale: 2.6 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 박쥐 사역마", hp: 19890, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
-      { name: "혈마법사 귀족", hp: 44625, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
-    ], boss: { name: "진조 블러드 로드", hp: 1173000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
+      { name: "핏빛 박쥐 사역마", spriteId: "monster_vampire_1", hp: 19890, spd: 4.8, atk: 27, cash: 80, scale: 0.9 },
+      { name: "혈마법사 귀족", spriteId: "monster_vampire", hp: 44625, spd: 3.8, atk: 37, cash: 130, scale: 1.04, ranged: true },
+    ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 1173000, spd: 2.4, atk: 115, cash: 3500, scale: 2.75 } },
     5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 임프", hp: 114000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
-      { name: "타락 대악마 마도사", hp: 246000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
-    ], boss: { name: "심연의 대마왕", hp: 7200000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
+      { name: "심연 임프", spriteId: "monster_demon_1", hp: 114000, spd: 4.7, atk: 44, cash: 150, scale: 0.95 },
+      { name: "타락 대악마 마도사", spriteId: "monster_demon", hp: 246000, spd: 3.9, atk: 60, cash: 220, scale: 1.08, ranged: true },
+    ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 7200000, spd: 2.2, atk: 210, cash: 10000, scale: 3.0 } },
   };
 
   function createDefaultState() {
@@ -144,6 +146,7 @@
       dim2: 0,
       dim3: 0,
       bagLv: 0,
+      speedUpgraded: false,
       goldKilnBuilt: false,
       starWorkshopBuilt: false,
       mixerBuilt: false,
@@ -226,6 +229,7 @@
     WALL_SPECS,
     BAG_CAPS,
     BAG_UPGRADE_COSTS,
+    SPEED_UPGRADE_COST,
     SKILL_EVOLUTIONS,
     PHASE_THEMES,
     createDefaultState,

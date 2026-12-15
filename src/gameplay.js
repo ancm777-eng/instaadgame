@@ -30,7 +30,7 @@
     ore: `<svg viewBox="0 0 24 24"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg>`,
     stardust: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="#d8b4fe"/><circle cx="7" cy="9" r="2.2" fill="#a855f7"/><circle cx="16.5" cy="8.5" r="2.1" fill="#fef08a"/><circle cx="15.5" cy="16" r="2.4" fill="#c084fc"/><circle cx="7.5" cy="16.5" r="1.7" fill="#fde047"/></svg>`,
     gold: `<svg viewBox="0 0 24 24"><polygon points="6,8 18,8 21,16 3,16" fill="#f59e0b"/><polygon points="8,8 16,8 18,12 6,12" fill="#fef08a"/><polygon points="3,16 21,16 19,19 5,19" fill="#b45309"/></svg>`,
-    star_crystal: `<svg viewBox="0 0 24 24"><polygon points="12,2 15,8 14.5,20 9.5,20 9,8" fill="#06b6d4"/><polygon points="6,8 9.5,11 8.5,20 5,20 4.5,12" fill="#22d3ee"/><polygon points="18,8 19.5,12 19,20 15.5,20 14.5,11" fill="#38bdf8"/><polygon points="12,2 15,8 12,11 9,8" fill="#cffafe"/></svg>`,
+    star_crystal: `<svg viewBox="0 0 24 24"><polygon points="12,2 20,10 12,22 4,10" fill="#06b6d4"/><polygon points="12,2 20,10 12,13" fill="#67e8f9"/><polygon points="12,2 12,13 4,10" fill="#cffafe"/><polygon points="12,13 20,10 12,22" fill="#0284c7"/></svg>`,
     philosopher_stone: `<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" stroke="#facc15" stroke-width="2.2" fill="none"/><polygon points="12,2.5 14,6 10,6" fill="#fde047"/><circle cx="12" cy="13" r="5" fill="#f43f5e"/><circle cx="10.5" cy="11.5" r="1.7" fill="#ffe4e6" opacity="0.85"/></svg>`,
     bag: `<svg viewBox="0 0 24 24"><path d="M7 8c0-2.5 2.2-4.5 5-4.5S17 5.5 17 8" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><rect x="4" y="8" width="16" height="13" rx="4" fill="#b45309"/><path d="M4 11.5h16" stroke="#fde047" stroke-width="2"/><rect x="10" y="10" width="4" height="3.5" rx="1" fill="#fef08a"/></svg>`,
     kiln: `<svg viewBox="0 0 24 24"><path d="M4 20h16v-7a8 8 0 0 0-16 0v7z" fill="#b45309" stroke="#facc15" stroke-width="1.5"/><path d="M12 10c2 2.5 3 4.2 3 6a3 3 0 0 1-6 0c0-1.8 1-3.5 3-6z" fill="#fb923c"/><circle cx="12" cy="16.5" r="1.4" fill="#fef08a"/></svg>`,
@@ -40,6 +40,7 @@
     fairy: `<svg viewBox="0 0 24 24"><path d="M12 13C8 6 3 6 4 11c1 3 5 3 8 2zm0 0c4-7 9-7 8-2-1 3-5 3-8 2z" fill="#f472b6"/><path d="M12 13c-3 2-5 5-3 7 2 1 3-3 3-7zm0 0c3 2 5 5 3 7-2 1-3-3-3-7z" fill="#fbcfe8"/><polygon points="12,3 13.2,6 16,6.5 13.8,8.5 14.5,11 12,9.5 9.5,11 10.2,8.5 8,6.5 10.8,6" fill="#fef08a"/></svg>`,
     wall: `<svg viewBox="0 0 24 24"><path d="M12 2L4 5.5v6c0 5.2 3.4 9.7 8 10.8 4.6-1.1 8-5.6 8-10.8v-6L12 2z" fill="#475569" stroke="#f7dca1" stroke-width="1.8"/><path d="M7 9h2v2h2V9h2v2h2V9h2v4H7V9z" fill="#cbd5e1"/></svg>`,
     repair: `<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6 2 2 5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z" fill="#fde047"/><path d="M5 6l3-3 3 3-1.5 1.5L19 17l-2 2-9.5-9.5L6 11z" fill="#cbd5e1" opacity="0.85"/></svg>`,
+    speed: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="#f87171" stroke="#fecaca" stroke-width="1.2"/><circle cx="17.5" cy="6.5" r="2.2" fill="#fde047"/></svg>`,
   };
 
   function getArcaneIconHtml(key, extraClass = "") {
@@ -58,6 +59,7 @@
   const WALL_SPECS = GR.WALL_SPECS;
   const BAG_CAPS = GR.BAG_CAPS;
   const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
+  const SPEED_UPGRADE_COST = GR.SPEED_UPGRADE_COST || 100;
   const SKILL_EVOLUTIONS = GR.SKILL_EVOLUTIONS;
   const PHASE_THEMES = GR.PHASE_THEMES;
 
@@ -744,6 +746,7 @@
     ring.rotation.x = -Math.PI * 0.5;
     ring.position.y = 0.07;
     ring.renderOrder = 1;
+    ring.visible = false;
     sceneObjs.hero.root.add(ring);
     runtime.sageAuraRing = ring;
 
@@ -1112,8 +1115,8 @@
     if (!Engine || !Entities) return;
 
     const ent = (window.RenderPools && window.RenderPools.acquireMonster)
-      ? window.RenderPools.acquireMonster(theme.species, phase, isBoss)
-      : Entities.createCuteMonster(theme.species, phase, isBoss);
+      ? window.RenderPools.acquireMonster(theme.species, phase, isBoss, spec.spriteId || null)
+      : Entities.createCuteMonster(theme.species, phase, isBoss, spec.spriteId || null);
     const sx = 34.0 + Math.random() * 2.5;
     const sz = (Math.random() - 0.5) * 5.6;
     ent.root.position.set(sx, 0, sz);
@@ -1350,7 +1353,7 @@
 
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const spd = 8.2;
+    const spd = 8.2 * (state.speedUpgraded ? 1.5 : 1.0);
     player.vx = mx * spd;
     player.vz = mz * spd;
 
@@ -1400,13 +1403,10 @@
     }
 
     if (runtime.philosopherHalo) {
-      runtime.philosopherHalo.visible = state.skillStage >= 4;
-      runtime.philosopherHalo.rotation.y += dt * 2.2;
+      runtime.philosopherHalo.visible = false;
     }
     if (runtime.sageAuraRing) {
-      const colors = [0xffffff, 0x60a5fa, 0xd8b4fe, 0xf5c451, 0xff2e63, 0xc084fc, 0xfef08a];
-      runtime.sageAuraRing.material.color.setHex(colors[state.skillStage] || 0xf5c451);
-      runtime.sageAuraRing.rotation.z += dt * 1.2;
+      runtime.sageAuraRing.visible = false;
     }
     if (runtime.attackRangeRing) {
       runtime.attackRangeRing.visible = runtime.stageActive || player.x >= HERO_COMBAT_X_MIN;
@@ -1931,7 +1931,7 @@
             }
             if (f.bag.length >= carryCap) {
               if (d.role === "ore") {
-                f.state = (d.idx === 2 && state.goldKilnBuilt && gk && gk.inQueue.length < 30)
+                f.state = ((d.idx === 0 || d.idx === 2) && state.goldKilnBuilt && gk && gk.inQueue.length < 30)
                   ? "deliver_kiln"
                   : "deliver_market";
               } else {
@@ -2186,7 +2186,7 @@
         }
       }
       m.entity.root.position.set(m.x, 0, m.z);
-      m.entity.root.rotation.y = -Math.PI * 0.5;
+      if (!m.entity.isHD2D) m.entity.root.rotation.y = -Math.PI * 0.5;
       if (m.hitFlashTimer > 0) {
         m.hitFlashTimer = Math.max(0, m.hitFlashTimer - dt);
         const bounce = 1 + Math.sin((m.hitFlashTimer / 0.14) * Math.PI) * 0.18;
@@ -2486,6 +2486,31 @@
           playTone(880, 0.14, "triangle", 0.08);
           syncHUD(true);
         }, false, "bag_upgrade");
+
+      // Hero Move Speed Upgrade (1.5x, costs 100 dim2)
+      const isSpdMax = Boolean(state.speedUpgraded);
+      const curDim2 = getEnergyAmount(2);
+      const hasDim2 = curDim2 >= SPEED_UPGRADE_COST;
+      let spdMissing = null;
+      if (!isSpdMax && !hasDim2 && !hasObtained("dim2")) {
+        spdMissing = getMissingProducerForEnergyTier(2);
+      }
+      addCard(getArcaneIconHtml("speed"), "영웅 이동 속도 강화", isSpdMax ? "Lv.1/1 (1.5×)" : "Lv.0/1",
+        isSpdMax ? "이동 속도 1.5배 강화 완료!" : "캐릭터 이동 속도를 1.5배로 영구 증가 · 필요: 🔴 2차 차원 에너지 100",
+        isSpdMax ? "MAX" : `🔴 ${SPEED_UPGRADE_COST}`,
+        isSpdMax || !hasDim2,
+        () => {
+          if (spdMissing) {
+            showReqBuildingModal(spdMissing);
+            return;
+          }
+          if (isSpdMax || !hasDim2) return;
+          addEnergyAmount(2, -SPEED_UPGRADE_COST);
+          state.speedUpgraded = true;
+          showToast("⚡ 영웅 이동 속도 1.5배 강화 완료!");
+          playTone(987, 0.16, "triangle", 0.10);
+          syncHUD(true);
+        }, false, "speed_upgrade", Boolean(spdMissing));
 
       const nextWall = state.wallLv + 1;
       const wallSpec = nextWall <= 5 ? WALL_SPECS[nextWall] : null;

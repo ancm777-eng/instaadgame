@@ -269,6 +269,17 @@
       "tileable": true
     },
     {
+      "id": "siege_road_tile",
+      "nameKo": "엘프 숲 몬스터 길 타일 (이음매 없음)",
+      "category": "environment",
+      "path": "assets/environment/siege_road_tile.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "worldSize": { "w": 4.0, "h": 4.0 },
+      "tileable": true
+    },
+    {
       "id": "timber_plank_tile",
       "nameKo": "공방 목재 판자 타일 (이음매 없음)",
       "category": "environment",
@@ -640,6 +651,61 @@
       "height": 512,
       "anchor": { "x": 0.5, "y": 0.96 },
       "worldSize": { "w": 2.45, "h": 2.45 },
+      "tileable": false
+    },
+    {
+      "id": "monster_forest_1",
+      "nameKo": "숲 다람쥐 (P1-S1)",
+      "category": "characters",
+      "path": "assets/characters/monster_forest_1.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_orc_2",
+      "nameKo": "오크 주술사 (P2-S2)",
+      "category": "characters",
+      "path": "assets/characters/monster_orc_2.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_zombie_1",
+      "nameKo": "묘지 좀비 (P3-S1)",
+      "category": "characters",
+      "path": "assets/characters/monster_zombie_1.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_vampire_1",
+      "nameKo": "핏빛 박쥐 사역마 (P4-S1)",
+      "category": "characters",
+      "path": "assets/characters/monster_vampire_1.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
+      "tileable": false
+    },
+    {
+      "id": "monster_demon_1",
+      "nameKo": "심연 임프 (P5-S1)",
+      "category": "characters",
+      "path": "assets/characters/monster_demon_1.png",
+      "width": 512,
+      "height": 512,
+      "anchor": { "x": 0.5, "y": 0.9 },
+      "worldSize": { "w": 2.78, "h": 2.78 },
       "tileable": false
     }
   ]

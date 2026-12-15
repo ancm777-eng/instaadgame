@@ -52,6 +52,7 @@
   let _cocAoMat = null;
   let _sceneryPopulated = false;
   let meadowMesh = null;
+  let eastLaneMesh = null;
   const camPan = { active: false, tx: 0, tz: 0, timer: 0, duration: 1.4 };
   const fireflies = [];
   const swayTrees = [];
@@ -384,22 +385,36 @@
     southPath.receiveShadow = true;
     envGroup.add(southPath);
 
-    // East Monster Siege Lane (x = 18..40) - Forest Earth & Mossy Cobble
-    const eastLane = new THREE.Mesh(
-      new THREE.BoxGeometry(22.0, 0.04, 9.2),
-      new THREE.MeshLambertMaterial({ color: 0x7a6b52 })
-    );
-    eastLane.position.set(29.0, 0.005, 0);
-    eastLane.receiveShadow = true;
-    envGroup.add(eastLane);
-
-    const roadTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(21.0, 0.045, 3.6),
-      new THREE.MeshLambertMaterial({ color: 0x9c8b6e })
-    );
-    roadTrim.position.set(29.0, 0.018, 0);
-    roadTrim.receiveShadow = true;
-    envGroup.add(roadTrim);
+    // East Monster Siege Lane (x = 18..40) - Simple Forest Path with Soft Edge Blend
+    let roadAlphaTex = null;
+    if (typeof document !== "undefined") {
+      const ac = document.createElement("canvas");
+      ac.width = 64;
+      ac.height = 128;
+      const actx = ac.getContext("2d");
+      if (actx) {
+        const g = actx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0.0, "#000000");
+        g.addColorStop(0.16, "#ffffff");
+        g.addColorStop(0.84, "#ffffff");
+        g.addColorStop(1.0, "#000000");
+        actx.fillStyle = g;
+        actx.fillRect(0, 0, 64, 128);
+        roadAlphaTex = new THREE.CanvasTexture(ac);
+        roadAlphaTex.needsUpdate = true;
+      }
+    }
+    const roadMat = new THREE.MeshLambertMaterial({
+      color: 0xdce4d2,
+      alphaMap: roadAlphaTex || null,
+      transparent: Boolean(roadAlphaTex),
+      depthWrite: false,
+    });
+    eastLaneMesh = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 9.2), roadMat);
+    eastLaneMesh.rotation.x = -Math.PI * 0.5;
+    eastLaneMesh.position.set(29.0, 0.02, 0);
+    eastLaneMesh.receiveShadow = true;
+    envGroup.add(eastLaneMesh);
 
     // Transparent Mossy Cobblestone Path Overlay over the Lush Green Grass (NO giant gray slab!)
     const compTex = makeCompoundFloorTexture();
@@ -676,6 +691,18 @@
         meadowMesh.material.map = elvenTex;
         meadowMesh.material.color.setHex(0xeaf2e4);
         meadowMesh.material.needsUpdate = true;
+      }
+    }
+    if (eastLaneMesh && eastLaneMesh.material && typeof window !== "undefined" && window.AssetPreloader) {
+      const roadTex = window.AssetPreloader.getSpriteTexture("siege_road_tile", false);
+      if (roadTex) {
+        roadTex.wrapS = THREE.RepeatWrapping;
+        roadTex.wrapT = THREE.RepeatWrapping;
+        roadTex.repeat.set(3.2, 1.4);
+        roadTex.needsUpdate = true;
+        eastLaneMesh.material.map = roadTex;
+        eastLaneMesh.material.color.setHex(0xe6ecdc);
+        eastLaneMesh.material.needsUpdate = true;
       }
     }
 
