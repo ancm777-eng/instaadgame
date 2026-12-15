@@ -1214,9 +1214,9 @@
     let craftSettled = 0;
     const effectiveSkipped = skipped * resRateMult;
     if (state.goldKilnBuilt && gk) {
-      const c = Math.min(Math.floor(gk.inQueue.length / 10), Math.floor(effectiveSkipped));
+      const c = Math.min(Math.floor(gk.inQueue.length / 20), Math.floor(effectiveSkipped));
       if (c > 0) {
-        gk.inQueue.splice(0, c * 10);
+        gk.inQueue.splice(0, c * 20);
         gk.outCount += c;
         craftSettled += c;
       }
@@ -1522,7 +1522,7 @@
       }
     }
 
-    // Gold Kiln: deposit ore (10 -> 1 gold) via dedicated input pallet or machine
+    // Gold Kiln: deposit ore (20 -> 1 gold) via dedicated input pallet or machine
     const gk = runtime.buildings.gold_kiln;
     const onGkPallet = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.inX, player.z - gk.inZ) < 1.95);
     const nearGk = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.35);
@@ -1532,8 +1532,8 @@
     if (onGkIn) {
       activeTileHint = {
         ico: "⛏️",
-        title: "금 나와라 뚝딱 가마 · 필요 재료: ⛏️ 광석 10개",
-        src: `현재 투입: ⛏️ ${gk.inQueue.length}/10 → 🪙 금 1개 (${RESOURCE_SOURCES.ore})`,
+        title: "금 나와라 뚝딱 가마 · 필요 재료: ⛏️ 광석 20개",
+        src: `현재 투입: ⛏️ ${gk.inQueue.length}/20 → 🪙 금 1개 (${RESOURCE_SOURCES.ore})`,
       };
       if (player.transferCooldown <= 0 && consumeFromHero("ore")) {
         gk.inQueue.push("ore");
@@ -1709,19 +1709,19 @@
     }
 
     if (gk && state.goldKilnBuilt) {
-      const active = gk.inQueue.length >= 10;
+      const active = gk.inQueue.length >= 20;
       window.Entities.animateProductionMachine(gk.entity, active, dt);
       if (active) {
         gk.progress += dt * resRateMult;
         if (gk.progress >= 1.0) {
           gk.progress -= 1.0;
-          gk.inQueue.splice(0, 10);
+          gk.inQueue.splice(0, 20);
           gk.outCount += 1;
           spawnBurstVfx(gk.outX, 1.0, gk.outZ, 0xf5b942, 6);
         }
       } else gk.progress = 0;
       if (gk.banner) {
-        window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (⛏️ ${gk.inQueue.length}/10)`, "#f5b942");
+        window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (⛏️ ${gk.inQueue.length}/20)`, "#f5b942");
       }
       if (gk.outTile) {
         gk.outTile.orb.rotation.y += dt * 1.8;
@@ -2811,23 +2811,23 @@
     },
     dim1: {
       title: "🔮 1차 차원 에너지",
-      obtain: "몽글몽글 연구실 Lv.1~2 생산 (별가루 5 → 20~35개)",
-      use: "요정 1·2기 소환(50/80), 스킬 1~2단계 연성 (Lv.3 승급 시 2차로 2:1 자동 전환)",
+      obtain: "몽글몽글 연구실 Lv.1~2 생산 (별가루 5 → 7~12개)",
+      use: "요정 1·2기 소환(50/80), 스킬 1~2단계 연성 (Lv.3 승급 시 2차로 10:1 자동 전환)",
     },
     dim2: {
       title: "🔴 2차 차원 에너지",
-      obtain: "몽글몽글 연구실 Lv.3~4 생산 (별빛 결정 2 → 30~50개)",
+      obtain: "몽글몽글 연구실 Lv.3~4 생산 (별빛 결정 2 → 10~17개)",
       use: "요정 3·4기 소환(50/120), 이동·자원 속도 강화(100), 스킬 3~4단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
     },
     dim3: {
       title: "🌟 3차 차원 에너지",
-      obtain: "몽글몽글 연구실 Lv.5 생산 (현자의 돌 1 → 50개)",
+      obtain: "몽글몽글 연구실 Lv.5 생산 (현자의 돌 1 → 17개)",
       use: "스킬 5~6단계 최종 창세 연성술 진화",
     },
     ore: {
       title: "⛏️ 광석",
       obtain: "남서쪽 광석 채집장 · 요정 1·3기 자동 채집",
-      use: "원석 교역소 직판(10💵) · 금 나와라 뚝딱 가마 투입(10개 → 금 1개)",
+      use: "원석 교역소 직판(10💵) · 금 나와라 뚝딱 가마 투입(20개 → 금 1개)",
     },
     stardust: {
       title: "✨ 별가루",
@@ -2836,8 +2836,8 @@
     },
     gold: {
       title: "🪙 금",
-      obtain: "🔥 금 나와라 뚝딱 가마 제작 (광석 10 → 금 1)",
-      use: "원석 교역소 판매(300💵), 믹서기 투입(5개), 연구실 Lv.3~5 & 성벽 3~5단계 필수 재료",
+      obtain: "🔥 금 나와라 뚝딱 가마 제작 (광석 20 → 금 1)",
+      use: "원석 교역소 판매(150💵), 믹서기 투입(5개), 연구실 Lv.3~5 & 성벽 3~5단계 필수 재료",
     },
     star_crystal: {
       title: "💠 별빛 결정",
@@ -2847,7 +2847,7 @@
     philosopher_stone: {
       title: "💎 현자의 돌",
       obtain: "⭐ 우주최강 금별 믹서기 제작 (금 5 + 별빛 결정 5 → 1개)",
-      use: "원석 교역소 판매(8,000💵), 연구실 Lv.5 승급 & Lv.5 전용 연료(1개 → 3차 50)",
+      use: "원석 교역소 판매(4,000💵), 연구실 Lv.5 승급 & Lv.5 전용 연료(1개 → 3차 17)",
     },
   };
 
@@ -3539,7 +3539,7 @@
       } else if (pad.id === "gold_kiln") {
         isMax = state.goldKilnBuilt;
         lvTxt = isMax ? "가동 중" : "미건설";
-        subtitleTxt = "필요: 💵 1,000 · 광석10→금1";
+        subtitleTxt = "필요: 💵 1,000 · 광석20→금1";
         priceTxt = isMax ? "완공" : "💵 1,000";
         resourceLines = isMax ? ["완공"] : ["💵 1,000"];
         canAfford = !isMax && state.gems >= 1000;
@@ -3610,13 +3610,13 @@
         };
         if (!isMax && !canAfford) {
           missingTitle = `우주최강 금별 믹서기 · 필요 자원: 💵 캐시 10,000 (보유: 💵 ${state.gems.toLocaleString()})`;
-          missingSrc = "얻는 곳: 원석 교역소(금 300💵 · 광석 10💵 판매) · 몬스터 처치";
+          missingSrc = "얻는 곳: 원석 교역소(금 150💵 · 광석 10💵 판매) · 몬스터 처치";
           if (!hasObtained("gold") && !state.goldKilnBuilt) {
             neverObtainedSpec = {
               guidePos: { x: -14.8, z: BUILDING_POS.gold_kiln.z + 3.4 },
               guideLabel: "🔥 금 나와라 뚝딱 가마 건설 타일",
               title: "💵 캐시 10,000원이 필요합니다!",
-              desc: "큰 자금을 모으려면 먼저 서쪽 [🔥 금 나와라 뚝딱 가마]를 지어 광석을 금(300💵)으로 가공·판매하세요!",
+              desc: "큰 자금을 모으려면 먼저 서쪽 [🔥 금 나와라 뚝딱 가마]를 지어 광석을 금(150💵)으로 가공·판매하세요!",
             };
           }
         }

@@ -25,9 +25,9 @@
   const ITEM_META = {
     ore: { id: "ore", label: "광석", icon: "⛏️", sellValue: 10, canDirectSell: true, color: 0x3b82f6 },
     stardust: { id: "stardust", label: "별가루", icon: "✨", sellValue: 0, canDirectSell: false, color: 0xd8b4fe },
-    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 300, canDirectSell: true, color: 0xf5b942 },
+    gold: { id: "gold", label: "금", icon: "🪙", sellValue: 150, canDirectSell: true, color: 0xf5b942 },
     star_crystal: { id: "star_crystal", label: "별빛 결정", icon: "💠", sellValue: 0, canDirectSell: false, color: 0x38bdf8 },
-    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 8000, canDirectSell: true, color: 0xf43f5e },
+    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 4000, canDirectSell: true, color: 0xf43f5e },
   };
 
   const ENERGY_META = {
@@ -49,11 +49,11 @@
 
   const LAB_LEVELS = [
     null,
-    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 20 }, desc: "별가루 5 → 🔮 1차 20 (즉시)" },
-    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 35 }, desc: "별가루 5 → 🔮 1차 35 (즉시)" },
-    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 30 }, desc: "별빛 결정 2 → 🔴 2차 30 (즉시) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
-    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 50 }, desc: "별빛 결정 2 → 🔴 2차 50 (즉시)" },
-    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 50 }, desc: "현자의 돌 1 → 🌟 3차 50 (즉시) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
+    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 7 }, desc: "별가루 5 → 🔮 1차 7 (즉시)" },
+    { lv: 2, cost: 1600, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 1, reqFairies: 0, inputType: "stardust", inputAmt: 5, out: { 1: 12 }, desc: "별가루 5 → 🔮 1차 12 (즉시)" },
+    { lv: 3, cost: 4500, reqGold: 2, reqCrystal: 0, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시) · 스킬 2단계 Lv.3 + 요정 2기 필요" },
+    { lv: 4, cost: 14000, reqGold: 6, reqCrystal: 3, reqStone: 0, reqSkillStage: 2, reqSkillLv: 3, reqFairies: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 17 }, desc: "별빛 결정 2 → 🔴 2차 17 (즉시)" },
+    { lv: 5, cost: 30000, reqGold: 6, reqCrystal: 5, reqStone: 1, reqSkillStage: 4, reqSkillLv: 3, reqFairies: 4, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 17 }, desc: "현자의 돌 1 → 🌟 3차 17 (즉시) · 스킬 4단계 Lv.3 + 요정 4기 필요" },
   ];
 
   const FAIRY_DEFS = [
