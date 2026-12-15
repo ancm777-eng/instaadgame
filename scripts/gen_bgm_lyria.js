@@ -13,21 +13,20 @@ const BGM_TRACKS = [
     id: "bgm_peace",
     file: "bgm_peace.mp3",
     prompt:
-      "Create a 2-minute calm, warm, gentle fairy-tale RPG village background music piece inspired by cozy nostalgic towns in MapleStory (Ellinia, Ereve) and Ragnarok Online (Payon, Prontera afternoon). " +
-      "Relaxed, comforting tempo around 92 BPM in a warm major key with expressive, non-monotonous melodic flow: " +
-      "soft warm felt piano chords, gentle fingerpicked acoustic guitar, tender breathy wooden flute and sweet oboe melody, delicate concert harp arpeggios, cozy warm cello and soft strings harmony, and occasional sparkling music-box glockenspiel chimes. " +
-      "Minimal very soft brushed percussion only, no loud drums. " +
-      "Structured with a peaceful sunlit intro, heartwarming lyrical A melody, wistful tender B section with soaring warm strings, dreamy music-box bridge, and a gentle soothing return suitable for seamless looping. " +
+      "Create a 2-minute bright, noble, heartwarming medieval-fantasy capital town RPG background music piece in the style of Ragnarok Online's Theme of Prontera. " +
+      "Cheerful, welcoming, sunlit tempo around 108 BPM in a bright major key with a memorable, uplifting melodic flow: " +
+      "crisp classical acoustic guitar and lute arpeggios, singing wooden flute and warm oboe carrying the graceful main melody, warm concert strings and pizzicato bass, delicate harpsichord and concert harp flourishes, and light gentle tambourine and soft snare rhythm. " +
+      "Structured with a sunlit town-square intro, iconic cheerful A melody, sweeping warm strings B section, playful flute-and-lute bridge, and a joyful seamless return for looping. " +
       "Instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
   {
     id: "bgm_battle",
     file: "bgm_battle.mp3",
     prompt:
-      "Create a 2-minute warm, lyrical, moderately lively fairy-tale RPG adventure battle background music piece inspired by melodic nostalgic field themes in Ragnarok Online and MapleStory. " +
-      "Not harsh or aggressive — warm, enchanting, and rhythmic around 114 BPM with rich melodic phrasing and zero monotony: " +
-      "expressive warm solo violin and singing wooden flute duet, flowing acoustic guitar strumming and warm piano accompaniment, sparkling harp arpeggios, gentle baroque harpsichord accents, cozy full strings, and light soft orchestral percussion with gentle timpani and brushed snare. " +
-      "Structured with a graceful adventurous intro, uplifting melodic A theme, heartfelt sweeping B section, magical bell-chime bridge, and a warm inspiring finale suitable for seamless looping. " +
+      "Create a 2-minute heroic, urgent, driving symphonic-rock castle siege RPG battle background music piece in the style of Ragnarok Online's War of Emperium (Siege / Wanna Be Free). " +
+      "Energetic, dramatic, fast-paced tempo around 148 BPM in a passionate minor key: " +
+      "driving melodic electric guitar riffs and punchy bassline fused with soaring solo violin and heroic brass fanfare, urgent staccato strings ostinato, rapid harpsichord and piano arpeggios, and powerful driving drums with crisp snare and crash cymbals. " +
+      "Structured with an intense siege-horn intro, relentless driving A riff, soaring heroic melodic chorus, dramatic violin-and-harpsichord breakdown, and an explosive climax suitable for seamless looping. " +
       "Instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
 ];
