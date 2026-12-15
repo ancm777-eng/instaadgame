@@ -1,5 +1,5 @@
 // =============================================================================
-// src/bgm-classical.js - Fairy-Tale RPG BGM Player (Lyria 3.5 MP3 + WebAudio Fallback)
+// src/bgm-classical.js - Fairy-Tale RPG BGM Player (Lyria 4 MP3 + WebAudio Fallback)
 // Mode 1 ("peace"): Whimsical Fairy-Tale Town Theme (Ragnarok / MapleStory vibe)
 // Mode 2 ("battle"): Energetic Fairy-Tale Adventure Battle Theme
 // =============================================================================
@@ -9,8 +9,8 @@
 
   const MASTER_VOL = 0.48;
   const TRACK_URLS = {
-    peace: "assets/audio/bgm_peace.mp3?v=20261216a",
-    battle: "assets/audio/bgm_battle.mp3?v=20261216a",
+    peace: "assets/audio/bgm_peace.mp3?v=20261216b",
+    battle: "assets/audio/bgm_battle.mp3?v=20261216b",
   };
 
   let isPlaying = false;

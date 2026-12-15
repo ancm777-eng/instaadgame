@@ -736,51 +736,192 @@
   }
 
   function createVillageGate(x = 24.0, z = 0.0, badgeText = "🏰 동쪽 수호 성문") {
-    const SR = sr();
-    if (SR && typeof THREE !== "undefined") {
+    if (typeof THREE !== "undefined") {
       const root = new THREE.Group();
       root.position.set(x, 0, z);
-      addAo(root, { w: 3.2, d: 8.6, yOffset: 0.025 });
+      addAo(root, { w: 3.6, d: 11.6, yOffset: 0.025 });
 
-      const archSprite = SR.createBillboardSprite("arch_gate", {
-        w: 4.5,
-        h: 4.5,
-        anchorY: 0.06,
+      const getTex = (name, rx, ry) => (
+        typeof window !== "undefined" && window.Engine && typeof window.Engine.getCocTexture === "function"
+          ? window.Engine.getCocTexture(name, rx, ry)
+          : null
+      );
+      const stoneBmp = getTex("coc_stone_bump", 1, 1);
+      const ironTex = getTex("coc_forged_iron", 1, 1);
+      const woodPlk = getTex("coc_wood_plank", 1, 1);
+
+      const wallStoneMat = new THREE.MeshStandardMaterial({
+        color: 0x8f8a7c,
+        bumpMap: stoneBmp || null,
+        bumpScale: 0.04,
+        roughness: 0.88,
+        metalness: 0.05,
       });
-      root.add(archSprite);
+      const darkStoneMat = new THREE.MeshStandardMaterial({
+        color: 0x5c6066,
+        bumpMap: stoneBmp || null,
+        bumpScale: 0.045,
+        roughness: 0.90,
+        metalness: 0.06,
+      });
+      const capStoneMat = new THREE.MeshStandardMaterial({
+        color: 0xa69f8a,
+        bumpMap: stoneBmp || null,
+        bumpScale: 0.03,
+        roughness: 0.82,
+        metalness: 0.05,
+      });
+      const ironMat = new THREE.MeshStandardMaterial({
+        color: ironTex ? 0x525866 : 0x353a45,
+        map: ironTex || null,
+        roughness: 0.45,
+        metalness: 0.72,
+      });
+      const timberMat = new THREE.MeshStandardMaterial({
+        color: 0x5c3e26,
+        map: woodPlk || null,
+        roughness: 0.86,
+        metalness: 0.04,
+      });
+      const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
 
-      // Simple straight vertical (north-south) mossy limestone wall wings connecting cleanly to east perimeter wall
-      const wallStoneMat = new THREE.MeshStandardMaterial({ color: 0xa69f8a, roughness: 0.78, metalness: 0.04 });
-      const wallGoldMat = new THREE.MeshStandardMaterial({ color: 0xc4a46b, roughness: 0.32, metalness: 0.55 });
-      const wingBaseGeo = new THREE.BoxGeometry(0.76, 1.05, 3.3);
-      const wingTrimGeo = new THREE.BoxGeometry(0.86, 0.24, 3.34);
-      [-3.75, 3.75].forEach((wz) => {
-        const wing = new THREE.Mesh(wingBaseGeo, wallStoneMat);
-        wing.position.set(0.2, 0.525, wz);
-        wing.castShadow = true;
-        wing.receiveShadow = true;
-        root.add(wing);
-        const cap = new THREE.Mesh(wingTrimGeo, wallGoldMat);
-        cap.position.set(0.2, 1.12, wz);
-        cap.receiveShadow = true;
-        root.add(cap);
+      const addBox = (parent, w, h, d, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(px, py, pz);
+        if (rx || ry || rz) mesh.rotation.set(rx, ry, rz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+
+      // Centerline x_local = 0.2 matches world x = 18.2 (the East perimeter wall)
+      const cx = 0.2;
+
+      // 1) Seamless North & South Curtain Wall Wings connecting top-to-bottom with East Wall
+      // North wing (z = -6.4 .. -3.8)
+      addBox(root, 0.88, 0.28, 2.8, capStoneMat, cx, 0.14, -5.0);
+      addBox(root, 0.76, 1.05, 2.7, wallStoneMat, cx, 0.78, -5.0);
+      addBox(root, 0.86, 0.22, 2.75, darkStoneMat, cx, 1.38, -5.0);
+      // Stepped rampart merlons on North wing
+      addBox(root, 0.34, 0.34, 0.46, darkStoneMat, cx + 0.22, 1.65, -5.55);
+      addBox(root, 0.34, 0.34, 0.46, darkStoneMat, cx + 0.22, 1.65, -4.65);
+
+      // South wing (z = +3.8 .. +5.8)
+      addBox(root, 0.88, 0.28, 2.2, capStoneMat, cx, 0.14, 4.75);
+      addBox(root, 0.76, 1.05, 2.1, wallStoneMat, cx, 0.78, 4.75);
+      addBox(root, 0.86, 0.22, 2.15, darkStoneMat, cx, 1.38, 4.75);
+      addBox(root, 0.34, 0.34, 0.46, darkStoneMat, cx + 0.22, 1.65, 5.25);
+      addBox(root, 0.34, 0.34, 0.46, darkStoneMat, cx + 0.22, 1.65, 4.45);
+
+      // 2) Twin Heavy Square Stone Bastion Towers (z = -3.65 and z = +3.65)
+      [-3.65, 3.65].forEach((tz) => {
+        const tower = new THREE.Group();
+        tower.position.set(cx, 0, tz);
+        // Heavy battered base plinth
+        addBox(tower, 2.05, 0.56, 2.05, darkStoneMat, 0, 0.28, 0);
+        // Main rugged masonry tower shaft
+        addBox(tower, 1.72, 2.65, 1.72, wallStoneMat, 0, 1.88, 0);
+        // Horizontal stone & iron reinforcement bands
+        addBox(tower, 1.82, 0.20, 1.82, darkStoneMat, 0, 1.65, 0);
+        addBox(tower, 1.80, 0.14, 1.80, ironMat, 0, 2.55, 0);
+        // Corbelled parapet ledge & dark oak floor deck
+        addBox(tower, 1.98, 0.36, 1.98, darkStoneMat, 0, 3.36, 0);
+        addBox(tower, 1.56, 0.16, 1.56, timberMat, 0, 3.58, 0);
+        // Chunky castle battlements (8 merlons around tower top)
+        [
+          [-0.82, -0.82], [0, -0.82], [0.82, -0.82],
+          [-0.82, 0],                 [0.82, 0],
+          [-0.82, 0.82],  [0, 0.82],  [0.82, 0.82],
+        ].forEach(([mx, mz]) => {
+          addBox(tower, 0.34, 0.42, 0.34, capStoneMat, mx, 3.74, mz);
+        });
+        // Iron wall torch on the east (outer siege) face
+        addBox(tower, 0.26, 0.12, 0.12, ironMat, 0.96, 2.10, 0);
+        addBox(tower, 0.14, 0.32, 0.14, ironMat, 1.08, 2.22, 0);
+        addBox(tower, 0.16, 0.18, 0.16, emberMat, 1.08, 2.44, 0);
+        root.add(tower);
       });
 
+      // 3) Heavy Timber & Iron Gate Jambs + Threshold Sill
+      addBox(root, 1.32, 0.14, 6.2, darkStoneMat, cx, 0.07, 0);
+      addBox(root, 0.24, 0.16, 5.6, ironMat, cx + 0.32, 0.09, 0);
+      [-2.62, 2.62].forEach((jz) => {
+        addBox(root, 0.84, 2.55, 0.42, timberMat, cx, 1.32, jz);
+        addBox(root, 0.90, 0.18, 0.48, ironMat, cx, 0.72, jz);
+        addBox(root, 0.90, 0.18, 0.48, ironMat, cx, 1.92, jz);
+      });
+
+      // 4) Heavy Overhead Gatehouse Bridge & Battlements spanning z = -3.0 .. +3.0
+      addBox(root, 1.12, 0.36, 5.8, timberMat, cx, 2.68, 0);
+      addBox(root, 1.28, 0.76, 6.0, wallStoneMat, cx, 3.22, 0);
+      addBox(root, 1.44, 0.22, 6.1, darkStoneMat, cx, 3.68, 0);
+      // Front & rear stone merlons along the overhead bridge
+      [-2.1, -1.05, 0, 1.05, 2.1].forEach((mz) => {
+        addBox(root, 0.28, 0.36, 0.46, capStoneMat, cx + 0.56, 3.94, mz);
+        addBox(root, 0.28, 0.36, 0.46, capStoneMat, cx - 0.56, 3.94, mz);
+      });
+      // Center forged-iron fortress crest plate
+      addBox(root, 1.36, 0.62, 0.96, ironMat, cx, 3.22, 0);
+
+      // 5) Rugged Forged-Iron Portcullis Grate (suspended in upper archway so hero passes freely)
+      const portcullis = new THREE.Group();
+      for (let pz = -2.1; pz <= 2.11; pz += 0.6) {
+        addBox(portcullis, 0.10, 0.82, 0.10, ironMat, cx + 0.24, 2.16, pz);
+      }
+      addBox(portcullis, 0.12, 0.10, 5.0, ironMat, cx + 0.24, 2.38, 0);
+      addBox(portcullis, 0.12, 0.10, 5.0, ironMat, cx + 0.24, 1.92, 0);
+      root.add(portcullis);
+
+      // Subtle iron-blue siege energy barrier plane (attack flash feedback + compatibility)
       const barrierMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+        color: 0x64748b,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.12,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
-      const barrierMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 3.0), barrierMat);
-      barrierMesh.position.set(0.45, 1.55, 0);
-      barrierMesh.scale.z = 8.4;
+      const barrierMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 2.5), barrierMat);
+      barrierMesh.position.set(cx + 0.35, 1.30, 0);
+      barrierMesh.scale.z = 5.4;
       barrierMesh.rotation.y = Math.PI * 0.5;
       root.add(barrierMesh);
 
+      // 6) 3-Stage Rugged Fortress Reinforcement Subgroups (Wall Lv.2 / Lv.3 / Lv.4+)
+      const tier1Group = new THREE.Group();
+      tier1Group.visible = false;
+      [-3.65, 3.65].forEach((tz) => {
+        addBox(tier1Group, 1.88, 0.42, 1.88, ironMat, cx, 0.92, tz);
+        addBox(tier1Group, 1.88, 0.28, 1.88, ironMat, cx, 2.95, tz);
+      });
+      addBox(tier1Group, 1.38, 0.16, 5.8, ironMat, cx, 2.86, 0);
+      root.add(tier1Group);
+
+      const tier2Group = new THREE.Group();
+      tier2Group.visible = false;
+      [-3.65, 3.65].forEach((tz) => {
+        const sign = tz < 0 ? -1 : 1;
+        // Heavy stone buttress & iron roof brazier
+        addBox(tier2Group, 1.75, 1.65, 0.48, darkStoneMat, cx, 0.85, tz + sign * 1.18);
+        addBox(tier2Group, 0.54, 0.28, 0.54, ironMat, cx, 3.80, tz);
+        addBox(tier2Group, 0.34, 0.26, 0.34, emberMat, cx, 4.02, tz);
+      });
+      root.add(tier2Group);
+
+      const tier3Group = new THREE.Group();
+      tier3Group.visible = false;
+      [-3.65, 3.65].forEach((tz) => {
+        // Elevated stone watchtower turret crown
+        addBox(tier3Group, 1.24, 0.92, 1.24, darkStoneMat, cx, 4.10, tz);
+        addBox(tier3Group, 1.36, 0.22, 1.36, ironMat, cx, 4.62, tz);
+      });
+      [-1.55, 0, 1.55].forEach((sz) => {
+        addBox(tier3Group, 1.48, 0.42, 0.54, ironMat, cx, 3.55, sz);
+      });
+      root.add(tier3Group);
+
       const hpBarGroup = new THREE.Group();
-      hpBarGroup.position.set(0, 3.9, 0);
+      hpBarGroup.position.set(cx, 4.75, 0);
       const barBg = new THREE.Mesh(
         new THREE.BoxGeometry(5.36, 0.34, 0.36),
         new THREE.MeshBasicMaterial({ color: 0x161224 })
@@ -801,13 +942,13 @@
       if (badgeText) {
         bannerSprite = createOverheadBannerSprite({
           text: badgeText,
-          x: 0,
-          y: 4.75,
+          x: cx,
+          y: 5.55,
           z: 0,
           w: 5.0,
           h: 1.15,
-          accentColor: "#ffe4e6",
-          borderColor: "#38bdf8",
+          accentColor: "#e2e8f0",
+          borderColor: "#94a3b8",
           renderOrder: 999,
         });
         root.add(bannerSprite);
@@ -815,7 +956,10 @@
 
       return {
         root,
-        archSprite,
+        portcullis,
+        tier1Group,
+        tier2Group,
+        tier3Group,
         barrierMesh,
         barrierMat,
         hpFillPivot,
@@ -837,8 +981,8 @@
         z: 0,
         w: 5.0,
         h: 1.15,
-        accentColor: "#ffe4e6",
-        borderColor: "#38bdf8",
+        accentColor: "#e2e8f0",
+        borderColor: "#94a3b8",
         renderOrder: 999,
       });
       gate.root.add(sprite);
@@ -886,14 +1030,13 @@
     if (gate && gate.isHD2D) {
       const t = Math.max(0, Math.min(3, Math.floor(Number(tier) || 0)));
       gate.tier = t;
-      const tierColors = [0x38bdf8, 0xc084fc, 0xfacc15, 0xf43f5e];
+      if (gate.tier1Group) gate.tier1Group.visible = t >= 1;
+      if (gate.tier2Group) gate.tier2Group.visible = t >= 2;
+      if (gate.tier3Group) gate.tier3Group.visible = t >= 3;
+      const tierColors = [0x64748b, 0x94a3b8, 0xd97706, 0xf59e0b];
       if (gate.barrierMat) {
-        gate.barrierMat.color.setHex(tierColors[t] || 0x38bdf8);
-        gate.barrierMat.opacity = 0.16 + t * 0.05;
-      }
-      if (gate.archSprite) {
-        const sc = 4.5 * (1 + t * 0.04);
-        gate.archSprite.scale.set(sc, sc, 1);
+        gate.barrierMat.color.setHex(tierColors[t] || 0x64748b);
+        gate.barrierMat.opacity = 0.10 + t * 0.03;
       }
       return;
     }
@@ -904,7 +1047,7 @@
     if (gate && gate.isHD2D) {
       gate._phase = (gate._phase || 0) + (dt || 0.016);
       if (gate.barrierMat) {
-        gate.barrierMat.opacity = (underAttack ? 0.34 : 0.18) + Math.sin(gate._phase * 4) * 0.05;
+        gate.barrierMat.opacity = (underAttack ? 0.28 : 0.10) + Math.sin(gate._phase * 4) * 0.04;
       }
       return;
     }

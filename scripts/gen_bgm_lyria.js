@@ -13,21 +13,24 @@ const BGM_TRACKS = [
     id: "bgm_peace",
     file: "bgm_peace.mp3",
     prompt:
-      "Create a 2-minute bright, noble, heartwarming medieval-fantasy capital town RPG background music piece in the style of Ragnarok Online's Theme of Prontera. " +
-      "Cheerful, welcoming, sunlit tempo around 108 BPM in a bright major key with a memorable, uplifting melodic flow: " +
-      "crisp classical acoustic guitar and lute arpeggios, singing wooden flute and warm oboe carrying the graceful main melody, warm concert strings and pizzicato bass, delicate harpsichord and concert harp flourishes, and light gentle tambourine and soft snare rhythm. " +
-      "Structured with a sunlit town-square intro, iconic cheerful A melody, sweeping warm strings B section, playful flute-and-lute bridge, and a joyful seamless return for looping. " +
-      "Instrumental only, no vocals, no singing, no lyrics, no spoken words.",
+      "Compose a refined, sophisticated 2-minute concert-hall medieval-fantasy capital town RPG theme inspired by classic orchestral JRPG town scores. " +
+      "Sunlit, noble, heartwarming, and elegant at around 104 BPM in a bright major key with rich harmonic depth and memorable lyrical phrasing: " +
+      "delicate classical nylon-string guitar and concert harp arpeggios, expressive solo wooden flute and warm oboe trading a graceful singing melody, " +
+      "lush layered chamber strings with rich cello countermelodies and warm pizzicato double bass, sparkling celesta and harpsichord filigree, " +
+      "and subtle French horn warmth with gentle brushed percussion and soft tambourine. " +
+      "Structured with a luminous harp-and-strings intro, noble lyrical A theme, sweeping romantic strings B section, delicate woodwind-and-celesta bridge, and an uplifting seamless cadence for looping. " +
+      "Studio-mastered orchestral acoustic clarity, warm natural reverb, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
   {
     id: "bgm_battle",
     file: "bgm_battle.mp3",
     prompt:
-      "Create a 2-minute heroic, urgent, driving symphonic-rock castle siege RPG battle background music piece in the style of Ragnarok Online's War of Emperium (Siege / Wanna Be Free). " +
-      "Energetic, dramatic, fast-paced tempo around 148 BPM in a passionate minor key: " +
-      "driving melodic electric guitar riffs and punchy bassline fused with soaring solo violin and heroic brass fanfare, urgent staccato strings ostinato, rapid harpsichord and piano arpeggios, and powerful driving drums with crisp snare and crash cymbals. " +
-      "Structured with an intense siege-horn intro, relentless driving A riff, soaring heroic melodic chorus, dramatic violin-and-harpsichord breakdown, and an explosive climax suitable for seamless looping. " +
-      "Instrumental only, no vocals, no singing, no lyrics, no spoken words.",
+      "Compose a grand, sophisticated 2-minute symphonic-rock castle siege RPG battle theme blending high-craft chamber orchestra with crisp heroic drive. " +
+      "Urgent, dramatic, and majestic at around 146 BPM in a passionate minor key with intricate counterpoint and dynamic tension: " +
+      "virtuosic solo violin and soaring cello melody answered by noble French horns and heroic brass fanfares, urgent baroque-style harpsichord and grand piano arpeggios, " +
+      "tight staccato string ostinatos, articulate melodic lead electric guitar layered cleanly with orchestral brass, and punchy tight acoustic drums with crisp snare and orchestral timpani. " +
+      "Structured with a dramatic timpani-and-brass siege fanfare intro, relentless driving A theme, soaring heroic symphonic chorus, refined harpsichord-and-strings breakdown, and a breathtaking triumphant climax designed for seamless looping. " +
+      "Crisp studio-mastered symphonic mix with clear separation, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
 ];
 
@@ -82,7 +85,7 @@ async function generateTrack(apiKey, track) {
         "Api-Revision": "2026-05-20",
       },
       body: JSON.stringify({
-        model: "lyria-3.5",
+        model: "lyria-4",
         input: track.prompt,
       }),
       signal: controller.signal,

@@ -107,6 +107,7 @@
     skillCooldown: 0,
     stageActive: false,
     stageTimer: FIRST_STAGE_DELAY,
+    stageSnapshot: null,
     battleElapsed: 0,
     spawnTickTimer: 0,
     finalSpawnDone: false,
@@ -498,14 +499,14 @@
           guidePos: { x: BUILDING_POS.star_gold_mixer.x, z: BUILDING_POS.star_gold_mixer.z + 3.4 },
           guideLabel: "⭐ 우주최강 금별 믹서기 건설 타일",
           title: "💎 현자의 돌을 얻으려면 믹서기가 필요합니다!",
-          desc: "아직 💎 현자의 돌을 얻은 적이 없습니다. 먼저 북동쪽 [⭐ 우주최강 금별 믹서기] 타일에서 믹서기를 지은 뒤 금 5개와 별빛 결정 5개를 넣어 생산하세요!",
+          desc: "아직 💎 현자의 돌을 얻은 적이 없습니다. 먼저 북동쪽 [⭐ 우주최강 금별 믹서기] 타일에서 믹서기를 지은 뒤 금 5개와 별빛 결정 10개를 넣어 생산하세요!",
         };
       }
       return {
         guidePos: { x: BUILDING_POS.star_gold_mixer.x + 1.5, z: BUILDING_POS.star_gold_mixer.z + 3.4 },
         guideLabel: "⭐ 우주최강 금별 믹서기",
         title: "💎 현자의 돌이 필요합니다!",
-        desc: "아직 💎 현자의 돌을 수거한 적이 없습니다. [⭐ 우주최강 금별 믹서기]에 금 5개+별빛 결정 5개를 투입해 회수 타일에서 수거하세요!",
+        desc: "아직 💎 현자의 돌을 수거한 적이 없습니다. [⭐ 우주최강 금별 믹서기]에 금 5개+별빛 결정 10개를 투입해 회수 타일에서 수거하세요!",
       };
     }
     return null;
@@ -901,6 +902,12 @@
       ent.root.position.set(HERO_SPAWN.x + (idx - 1.5) * 1.4, 0, HERO_SPAWN.z + 1.5);
       Engine.unitGroup.add(ent.root);
       runtime.fairies.push({ idx, def, x: ent.root.position.x, z: ent.root.position.z, bag: [], backVisuals: [], sparkleCd: 0, state: "seek", targetNode: null, workCd: 0, entity: ent });
+    }
+    while (runtime.fairies.length > state.fairyCount) {
+      const removed = runtime.fairies.pop();
+      if (removed && removed.entity && removed.entity.root && removed.entity.root.parent) {
+        removed.entity.root.parent.remove(removed.entity.root);
+      }
     }
   }
 
@@ -1320,10 +1327,10 @@
       }
     }
     if (state.mixerBuilt && mx) {
-      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 5), Math.floor(skipped / 2));
+      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 10), Math.floor(skipped / 2));
       if (c > 0) {
         mx.inGold.splice(0, c * 5);
-        mx.inCrystal.splice(0, c * 5);
+        mx.inCrystal.splice(0, c * 10);
         mx.outCount = (mx.outCount || 0) + c;
         craftSettled += c;
       }
@@ -1597,11 +1604,10 @@
       }
     }
 
-    // Gold Kiln: deposit ore (20 -> 1 gold) via dedicated input pallet or machine
+    // Gold Kiln: deposit ore (20 -> 1 gold) via dedicated input pallet ONLY
     const gk = runtime.buildings.gold_kiln;
     const onGkPallet = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.inX, player.z - gk.inZ) < 1.95);
-    const nearGk = Boolean(gk && state.goldKilnBuilt && Math.hypot(player.x - gk.x, player.z - gk.z) < 2.35);
-    const onGkIn = onGkPallet || nearGk;
+    const onGkIn = onGkPallet;
     if (window.Entities && gk && gk.inPallet) window.Entities.updateWoodenPalletZone(gk.inPallet, onGkPallet ? 1 : 0, runtime.time);
     edgeCheckMissingItem("gold_kiln_in", onGkIn, "ore");
     if (onGkIn) {
@@ -1624,14 +1630,13 @@
       playTone(840, 0.08, "triangle", 0.05);
     }
 
-    // Star Crystal Workshop: deposit stardust (10 -> 1 star_crystal) via dedicated input pallet or machine
+    // Star Crystal Workshop: deposit stardust (10 -> 1 star_crystal) via dedicated input pallet ONLY
     const sw = runtime.buildings.star_crystal_workshop;
     if (sw && state.starWorkshopBuilt) {
       const onSwPallet = Math.hypot(player.x - sw.inX, player.z - sw.inZ) < 1.95;
-      const nearSw = Math.hypot(player.x - sw.x, player.z - sw.z) < 2.35;
       if (window.Entities && sw.inPallet) window.Entities.updateWoodenPalletZone(sw.inPallet, onSwPallet ? 1 : 0, runtime.time);
-      edgeCheckMissingItem("star_workshop_in", onSwPallet || nearSw, "stardust");
-      if (onSwPallet || nearSw) {
+      edgeCheckMissingItem("star_workshop_in", onSwPallet, "stardust");
+      if (onSwPallet) {
         activeTileHint = {
           ico: "✨",
           title: "별가루 뭉치기 공방 · 필요 재료: ✨ 별가루 10개",
@@ -1654,11 +1659,10 @@
       runtime.tileEdgeFlags.star_workshop_in = false;
     }
 
-    // Star Gold Mixer: deposit gold & star_crystal (5 + 5 -> 1 philosopher_stone) via dedicated input pallet or machine
+    // Star Gold Mixer: deposit gold & star_crystal (5 + 10 -> 1 philosopher_stone) via dedicated input pallet ONLY
     const mx = runtime.buildings.star_gold_mixer;
     const onMxPallet = Boolean(mx && state.mixerBuilt && Math.hypot(player.x - mx.inX, player.z - mx.inZ) < 1.95);
-    const nearMx = Boolean(mx && state.mixerBuilt && Math.hypot(player.x - mx.x, player.z - mx.z) < 2.35);
-    const onMx = onMxPallet || nearMx;
+    const onMx = onMxPallet;
     if (window.Entities && mx && mx.inPallet) window.Entities.updateWoodenPalletZone(mx.inPallet, onMxPallet ? 1 : 0, runtime.time);
     const wasOnMx = Boolean(runtime.tileEdgeFlags.star_gold_mixer);
     runtime.tileEdgeFlags.star_gold_mixer = onMx;
@@ -1676,23 +1680,24 @@
       }
       const missGoldProd = !hasGold && !state.goldKilnBuilt ? getMissingProducerForItem("gold") : null;
       const missCrystalProd = !hasCrystal && !state.starWorkshopBuilt ? getMissingProducerForItem("star_crystal") : null;
-      let mixerSrc = `현재 투입: 🪙 금 ${mx.inGold.length}/5 · 💠 결정 ${mx.inCrystal.length}/5 → 💎 현자의 돌`;
+      let mixerSrc = `현재 투입: 🪙 금 ${mx.inGold.length}/5 · 💠 결정 ${mx.inCrystal.length}/10 → 💎 현자의 돌`;
       if (missGoldProd) mixerSrc = `⚠️ ${missGoldProd.desc}`;
       else if (missCrystalProd) mixerSrc = `⚠️ ${missCrystalProd.desc}`;
       activeTileHint = {
         ico: "⭐",
-        title: "우주최강 금별 믹서기 · 필요 재료: 🪙 금 5 + 💠 별빛 결정 5",
+        title: "우주최강 금별 믹서기 · 필요 재료: 🪙 금 5 + 💠 별빛 결정 10",
         src: mixerSrc,
       };
       if (player.transferCooldown <= 0) {
+        const maxCrystalAllowed = Math.floor(mx.inGold.length / 5) * 10;
         if (consumeFromHero("gold")) {
           mx.inGold.push("gold");
           spawnFlyingItem("gold", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
           spawnFloatingText(mx.x, 2.2, mx.z, `+🪙 금 (${mx.inGold.length}/5)`, "#f5b942");
-        } else if (consumeFromHero("star_crystal")) {
+        } else if (mx.inCrystal.length < maxCrystalAllowed && consumeFromHero("star_crystal")) {
           mx.inCrystal.push("star_crystal");
           spawnFlyingItem("star_crystal", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
-          spawnFloatingText(mx.x, 2.2, mx.z, `+💠 결정 (${mx.inCrystal.length}/5)`, "#38bdf8");
+          spawnFloatingText(mx.x, 2.2, mx.z, `+💠 결정 (${mx.inCrystal.length}/10)`, "#38bdf8");
         }
       }
     }
@@ -1853,21 +1858,21 @@
     }
 
     if (mx && state.mixerBuilt) {
-      const active = mx.inGold.length >= 5 && mx.inCrystal.length >= 5;
+      const active = mx.inGold.length >= 5 && mx.inCrystal.length >= 10;
       window.Entities.animateProductionMachine(mx.entity, active, dt);
       if (active) {
         mx.progress += dt;
         if (mx.progress >= 2.0) {
           mx.progress -= 2.0;
           mx.inGold.splice(0, 5);
-          mx.inCrystal.splice(0, 5);
+          mx.inCrystal.splice(0, 10);
           mx.outCount = (mx.outCount || 0) + 1;
           spawnFloatingText(mx.outX, 2.2, mx.outZ, `+💎 현자의 돌 완성!`, "#f43f5e");
           spawnBurstVfx(mx.outX, 1.2, mx.outZ, 0xf43f5e, 6);
         }
       } else mx.progress = 0;
       if (mx.banner) {
-        window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/5 · 💠${mx.inCrystal.length}/5)`, "#facc15");
+        window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/5 · 💠${mx.inCrystal.length}/10)`, "#facc15");
       }
       if (mx.outTile) {
         mx.outTile.orb.rotation.y += dt * 1.8;
@@ -2005,14 +2010,7 @@
           f.entity._idle = true;
         }
       } else if (f.state === "seek") {
-        const hasLabStored = [1, 2, 3].some((t) => (state.labStored[t] || 0) > 0);
-        if (d.role === "ore" && state.goldKilnBuilt && gk && f.bag.length === 0 && gk.outCount > 0) {
-          f.state = "collect_kiln_gold";
-        } else if (d.role === "stardust" && state.starWorkshopBuilt && sw && f.bag.length === 0 && sw.outCount > 0) {
-          f.state = "collect_workshop_crystal";
-        } else if (d.role === "stardust" && state.labLv > 0 && LAB_LEVELS[state.labLv].inputType === "stardust" && f.bag.length === 0 && hasLabStored && runtime.labTile && runtime.labTile.root.visible) {
-          f.state = "collect_lab_energy";
-        } else {
+        {
           if (!f.targetNode || f.targetNode.respawnTimer > 0) {
             const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
             if (list.length > 0) f.targetNode = list[(f.idx * 5 + Math.floor(runtime.time * 2)) % list.length];
@@ -2284,6 +2282,8 @@
           } else {
             state.stage = cleared + 1;
             runtime.stageTimer = STAGE_BREAK_INTERVAL;
+            captureStageSnapshot();
+            saveGame(false);
             showToast(`🏆 STAGE ${cleared} 클리어! 60초 휴식 후 STAGE ${state.stage} 시작`);
           }
         }
@@ -2943,9 +2943,113 @@
   // ---------------------------------------------------------------------------
   // Save / Load & DOM Bindings
   // ---------------------------------------------------------------------------
+  function captureStageSnapshot() {
+    const om = runtime.buildings.ore_market;
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
+    const mx = runtime.buildings.star_gold_mixer;
+    runtime.stageSnapshot = {
+      state: JSON.parse(JSON.stringify(state)),
+      bags: {
+        ore: [...player.bags.ore],
+        star: [...player.bags.star],
+      },
+      labInputQueue: [...runtime.labInputQueue],
+      buildings: {
+        ore_market: { cash: om ? om.cash : 0 },
+        gold_kiln: gk ? { inQueue: [...gk.inQueue], outCount: gk.outCount || 0, progress: gk.progress || 0 } : { inQueue: [], outCount: 0, progress: 0 },
+        star_crystal_workshop: sw ? { inQueue: [...sw.inQueue], outCount: sw.outCount || 0, progress: sw.progress || 0 } : { inQueue: [], outCount: 0, progress: 0 },
+        star_gold_mixer: mx ? { inGold: [...mx.inGold], inCrystal: [...mx.inCrystal], outCount: mx.outCount || 0, progress: mx.progress || 0 } : { inGold: [], inCrystal: [], outCount: 0, progress: 0 },
+      },
+      stageTimer: state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL,
+    };
+  }
+
+  function restoreStageSnapshot() {
+    const snap = runtime.stageSnapshot;
+    if (!snap || !snap.state) {
+      state.gateHp = getWallMaxHp();
+      runtime.stageTimer = state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL;
+      return;
+    }
+    const prevMuted = state.muted;
+    const restoredState = JSON.parse(JSON.stringify(snap.state));
+    state = { ...createDefaultState(), ...restoredState };
+    state.muted = prevMuted;
+    state.resources = { ...createDefaultState().resources, ...(restoredState.resources || {}) };
+    state.obtained = { ...createDefaultState().obtained, ...(restoredState.obtained || {}) };
+    state.labStored = { 1: 0, 2: 0, 3: 0, ...(restoredState.labStored || {}) };
+    if (!state.gateHp || state.gateHp <= 0) state.gateHp = getWallMaxHp();
+
+    player.bags = {
+      ore: Array.isArray(snap.bags?.ore) ? [...snap.bags.ore] : [],
+      star: Array.isArray(snap.bags?.star) ? [...snap.bags.star] : [],
+    };
+    runtime.labInputQueue = Array.isArray(snap.labInputQueue) ? [...snap.labInputQueue] : [];
+    runtime.labProgress = 0;
+
+    const bSnap = snap.buildings || {};
+    const om = runtime.buildings.ore_market;
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
+    const mx = runtime.buildings.star_gold_mixer;
+    if (om) om.cash = (bSnap.ore_market && bSnap.ore_market.cash) || 0;
+    if (gk) {
+      gk.inQueue = Array.isArray(bSnap.gold_kiln?.inQueue) ? [...bSnap.gold_kiln.inQueue] : [];
+      gk.outCount = (bSnap.gold_kiln && bSnap.gold_kiln.outCount) || 0;
+      gk.progress = (bSnap.gold_kiln && bSnap.gold_kiln.progress) || 0;
+    }
+    if (sw) {
+      sw.inQueue = Array.isArray(bSnap.star_crystal_workshop?.inQueue) ? [...bSnap.star_crystal_workshop.inQueue] : [];
+      sw.outCount = (bSnap.star_crystal_workshop && bSnap.star_crystal_workshop.outCount) || 0;
+      sw.progress = (bSnap.star_crystal_workshop && bSnap.star_crystal_workshop.progress) || 0;
+    }
+    if (mx) {
+      mx.inGold = Array.isArray(bSnap.star_gold_mixer?.inGold) ? [...bSnap.star_gold_mixer.inGold] : [];
+      mx.inCrystal = Array.isArray(bSnap.star_gold_mixer?.inCrystal) ? [...bSnap.star_gold_mixer.inCrystal] : [];
+      mx.outCount = (bSnap.star_gold_mixer && bSnap.star_gold_mixer.outCount) || 0;
+      mx.progress = (bSnap.star_gold_mixer && bSnap.star_gold_mixer.progress) || 0;
+    }
+
+    for (const fb of runtime.flyingBricks) {
+      if (fb && fb.mesh && fb.mesh.parent) fb.mesh.parent.remove(fb.mesh);
+    }
+    runtime.flyingBricks.length = 0;
+
+    for (const n of runtime.farmNodes) {
+      n.hp = n.maxHp || 3;
+      n.respawnTimer = 0;
+      if (n.entity && n.entity.visualRoot) n.entity.visualRoot.scale.set(1, 1, 1);
+    }
+    for (const p of runtime.stepPads) p.progress = 0;
+
+    syncBuildingVisibility();
+    syncFairiesCount();
+    for (const f of runtime.fairies) {
+      f.bag.length = 0;
+      f.state = "seek";
+      f.targetNode = null;
+      f.workCd = 0;
+      f.x = HERO_SPAWN.x + (f.idx - 1.5) * 1.4;
+      f.z = HERO_SPAWN.z + 1.5;
+      if (f.entity && f.entity.root) f.entity.root.position.set(f.x, 0, f.z);
+      if (f.entity && f.entity.bagAnchor) {
+        syncCrateStack(f.entity.bagAnchor, f.bag, f.backVisuals || (f.backVisuals = []), 5, 1, 0);
+      }
+    }
+    if (window.Entities && sceneObjs.gate) {
+      window.Entities.updateVillageGateTier(sceneObjs.gate, Math.min(3, Math.max(0, state.wallLv - 1)));
+    }
+    if (om) syncCashPedestal(om);
+    if (sceneObjs.hero && sceneObjs.hero.backStackAnchor) {
+      syncCrateStack(sceneObjs.hero.backStackAnchor, [...player.bags.ore, ...player.bags.star], player.backVisuals, 12, 2, 0);
+    }
+    runtime.stageTimer = snap.stageTimer || (state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL);
+  }
+
   function saveGame(toast = false) {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, bags: player.bags }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, bags: player.bags, stageSnapshot: runtime.stageSnapshot }));
       if (toast) showToast("💾 진행 상황이 저장되었습니다!");
     } catch (e) {}
   }
@@ -2955,6 +3059,7 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
+      runtime.stageSnapshot = parsed && parsed.stageSnapshot ? parsed.stageSnapshot : null;
       if (parsed && parsed.state) {
         state = { ...createDefaultState(), ...parsed.state };
         state.stage = Math.max(1, Math.min(TOTAL_STAGES, Number(state.stage) || 1));
@@ -3029,11 +3134,11 @@
     star_crystal: {
       title: "💠 별빛 결정",
       obtain: "✨ 별가루 뭉치기 공방 제작 (별가루 10 → 결정 1)",
-      use: "연구실 Lv.3~4 연료(2개), 믹서기 투입(5개), 연구실 Lv.4~5 & 성벽 4~5단계 재료",
+      use: "연구실 Lv.3~4 연료(2개), 믹서기 투입(10개), 연구실 Lv.4~5 & 성벽 4~5단계 재료",
     },
     philosopher_stone: {
       title: `<svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="#facc15" stroke-width="2.2" fill="none"/><polygon points="12,2.5 14,6 10,6" fill="#fde047"/><circle cx="12" cy="13" r="5" fill="#f43f5e"/><circle cx="10.5" cy="11.5" r="1.7" fill="#ffe4e6" opacity="0.85"/></svg> 현자의 돌`,
-      obtain: "⭐ 우주최강 금별 믹서기 제작 (금 5 + 별빛 결정 5 → 1개)",
+      obtain: "⭐ 우주최강 금별 믹서기 제작 (금 5 + 별빛 결정 10 → 1개)",
       use: "원석 교역소 판매(3,000💵), 연구실 Lv.5 승급 & Lv.5 전용 연료(1개 → 3차 20)",
     },
   };
@@ -3312,17 +3417,17 @@
       runtime.finalSpawnDone = false;
       runtime.bossMobCursor = 0;
       runtime.skillCooldown = 0;
-      runtime.stageTimer = state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL;
-      state.gateHp = getWallMaxHp();
+      restoreStageSnapshot();
       player.x = HERO_SPAWN.x;
       player.z = HERO_SPAWN.z;
       player.vx = 0;
       player.vz = 0;
       if (window.ClassicalBGM) window.ClassicalBGM.setMode("peace");
+      saveGame(false);
       showToast(
         state.stage <= 1
-          ? "⏪ Stage 1 시작 전 대기 시점(02:20)으로 복귀했습니다."
-          : `⏪ Stage ${state.stage - 1} 종료 직후 휴식 시점(01:00)으로 복귀했습니다.`
+          ? "⏪ Stage 1 시작 전 대기 시점(02:20)으로 모든 상태가 롤백되었습니다."
+          : `⏪ Stage ${state.stage - 1} 종료 직후 휴식 시점(01:00)으로 모든 상태가 롤백되었습니다.`
       );
       syncHUD(true);
     });
@@ -3994,6 +4099,9 @@
     }
 
     buildWorld();
+    if (!runtime.stageSnapshot || !runtime.stageSnapshot.state || runtime.stageSnapshot.state.stage !== state.stage) {
+      captureStageSnapshot();
+    }
     bindDOM();
 
     const sigOpt = _domAbortController ? { signal: _domAbortController.signal } : undefined;

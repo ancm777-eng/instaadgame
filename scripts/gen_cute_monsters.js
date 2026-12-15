@@ -17,6 +17,12 @@ const STYLE_RULES =
   "Draw ONE single isolated creature in 3/4 side view facing STRICTLY LEFT (head, nose, and gaze pointing toward the LEFT edge of the canvas). " +
   "Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO tiles, NO ground shadow, NO text, NO UI, NO border.";
 
+const HUMANOID_STYLE_RULES =
+  "2-head-tall adorable chibi anime-storybook RPG monster sprite, clean dark-brown ink outlines, soft cel-shading, crisp pastel-fantasy colors, expressive eyes. " +
+  "Standing upright on TWO legs in a bipedal humanoid monster stance (NEVER four-legged, NEVER quadruped, NO cat/dog/fox/pet body). " +
+  "Draw ONE single isolated character in 3/4 side view facing STRICTLY LEFT (head, body, weapon, and gaze pointing toward the LEFT edge of the canvas). " +
+  "Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO tiles, NO ground shadow, NO text, NO UI, NO border.";
+
 const MONSTER_PROMPTS = {
   // Phase 1: Pure Cute Woodland Animals (NO humanoid body, NO clothes, NO weapons)
   monster_forest_1:
@@ -28,45 +34,46 @@ const MONSTER_PROMPTS = {
   boss_forest:
     "Majestic yet super-cute chubby pastel baby woodland bear king with fluffy moss-and-flower ruff, sparkling cyan rune gem on forehead, wearing a tiny golden sprout-and-crystal crown. Pure animal critter, no clothes. " + STYLE_RULES,
 
-  // Phase 2: Cute Chibi Pastel Orc Critters
+  // Phase 2: Chibi Bipedal Orc Monsters
   monster_orc:
-    "Adorable plump round pastel mint-green baby orc monster critter with big sparkly eyes, tiny cute rounded tusks, wearing a little leaf headband and holding a tiny smooth wooden toy club. " + STYLE_RULES,
+    "Cute 2-head-tall chibi pastel mint-green baby orc scout standing upright on two feet, pointed orc ears, tiny lower tusks, wearing a leather vest and leaf headband, holding a wooden spiked club. " + HUMANOID_STYLE_RULES,
   monster_orc_2:
-    "Cute chubby pastel-emerald baby orc shaman critter wearing a colorful miniature feather charm hat and holding a glowing pastel turquoise crystal rattle staff, rosy cheeks. " + STYLE_RULES,
+    "Cute 2-head-tall chibi pastel-emerald baby orc shaman standing upright on two feet, pointed orc ears, small tusks, wearing a colorful feathered shaman hood and cape, holding a glowing turquoise crystal staff. " + HUMANOID_STYLE_RULES,
   monster_orc_3:
-    "Adorable plump round pastel-peach and moss-green baby war-boar critter with tiny curly ivory tusks, fluffy caramel mane, cute snout, four little hooves. " + STYLE_RULES,
+    "Cute 2-head-tall stocky chibi moss-green baby orc berserker charger standing upright on two feet, spiky dark hair, small tusks, iron-studded shoulder armor and leather belt, wielding twin small orcish hand axes. " + HUMANOID_STYLE_RULES,
   boss_orc:
-    "Grand chubby chibi pastel-emerald baby orc warlord king with shiny miniature horned golden helmet, fluffy cream fur collar, and chunky glowing amber-crystal hammer, cheerful bold expression. " + STYLE_RULES,
+    "Grand 2-head-tall chibi pastel-emerald orc warlord king standing upright on two feet, wearing a shiny horned golden-iron war helmet, spiked shoulder armor with fluffy fur collar, and wielding a huge glowing amber-crystal war hammer. " + HUMANOID_STYLE_RULES,
 
-  // Phase 3: Spooky-Cute Chibi Pastel Undead Critters
+  // Phase 3: Chibi Bipedal Undead / Zombie Monsters
   monster_zombie_1:
-    "Spooky-cute plump round pastel-mint and lavender baby zombie critter neatly wrapped in cozy cream bandages with big glossy pastel-green eyes and a tiny white daisy sprouting on top of its head. " + STYLE_RULES,
+    "Spooky-cute 2-head-tall chibi pastel-mint baby zombie standing upright on two feet with both arms stretched forward, wrapped in loose cream bandages with a purple tattered coat and a tiny white daisy sprouting on its head. " + HUMANOID_STYLE_RULES,
   monster_zombie:
-    "Spooky-cute round marshmallow mini skeleton-ghost critter wearing an oversized pastel indigo-lavender witch hood and holding a tiny glowing cyan star-lantern. " + STYLE_RULES,
+    "Spooky-cute 2-head-tall chibi skeleton mage standing upright on two feet, cute rounded skull face with glowing pastel-cyan eyes, wearing an oversized indigo-violet tattered robe and witch hood, holding a glowing cyan soul-lantern staff. " + HUMANOID_STYLE_RULES,
   monster_zombie_3:
-    "Adorable plump pastel ghostly pumpkin puppy floating with a wispy lavender spirit tail, wearing a cute carved pastel-orange jack-o-lantern beret, big sparkly eyes. " + STYLE_RULES,
+    "Spooky-cute 2-head-tall chibi headless-style jack-o-lantern pumpkin ghost warrior standing upright on two feet, glowing carved pastel-orange pumpkin head, tattered lavender-black cloak, holding a tiny floating cyan spirit flame. " + HUMANOID_STYLE_RULES,
   boss_zombie:
-    "Spooky-cute chubby pastel-violet skeletal king critter wearing a sparkling icy-cyan crystal crown, puffy royal purple cape, and surrounded by two tiny floating pastel blue soul-wisps. " + STYLE_RULES,
+    "Grand spooky-cute 2-head-tall chibi Necro Titan skeleton lich king standing upright on two feet, wearing a jagged icy-cyan crystal crown, dark royal purple tattered necromancer robes and ribcage armor, holding a glowing skull scepter with two floating blue soul-wisps. " + HUMANOID_STYLE_RULES,
 
-  // Phase 4: Cute Pastel Gothic Vampire Critters
+  // Phase 4: Chibi Bipedal Gothic Vampire Monsters
   monster_vampire_1:
-    "Adorable round plush pastel-plum and berry-crimson baby bat critter with soft velvety spread wings, fluffy pink neck ruff, big glossy ruby eyes, and one tiny cute fang. " + STYLE_RULES,
+    "Cute chibi crimson-and-plum winged vampire bat creature hovering midair with two wide spread velvety bat wings and two tiny clawed feet (strictly a flying bat monster, NOT a four-legged animal), big ruby eyes and tiny fangs. " +
+    "Draw ONE single isolated creature in 3/4 side view facing STRICTLY LEFT. Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO ground shadow, NO text, NO border.",
   monster_vampire:
-    "Cute plump marshmallow-chibi vampire kitten noble with tiny bat-wing ears, wearing a ruffled burgundy velvet cape with a pink rose bow, big sparkly crimson eyes and tiny fang. " + STYLE_RULES,
+    "Cute 2-head-tall chibi pale-skinned vampire noble boy standing upright on two feet, sleek dark hair, pointy ears, tiny white fangs, crimson high-collar velvet cape with pink rose brooch and gothic vest, holding a glowing crimson orb. " + HUMANOID_STYLE_RULES,
   monster_vampire_3:
-    "Adorable plump pastel-silver and crimson baby gothic wolf pup with fluffy rose-decorated mane and a shiny heart ruby collar gem, four cute paws. " + STYLE_RULES,
+    "Cute 2-head-tall chibi gothic rose vampire knight standing upright on two feet, pale face with glowing red eyes, silver-and-crimson knight armor, flowing burgundy cape, wielding a slender crimson rapier sword. " + HUMANOID_STYLE_RULES,
   boss_vampire:
-    "Regal plump chibi scarlet-and-gold vampire cat-bat sovereign wearing a miniature ruby crown, rose-petal royal cloak, and accompanied by two tiny heart-winged mini bats. " + STYLE_RULES,
+    "Regal 2-head-tall chibi Blood Lord vampire sovereign standing upright on two feet, pale noble face with ruby eyes and fangs, ornate ruby-gold crown, sweeping high-collar scarlet royal cape, large dark bat wings behind back, wielding a glowing blood-ruby scepter. " + HUMANOID_STYLE_RULES,
 
-  // Phase 5: Cute Pastel Starlight-Abyssal Demon Critters
+  // Phase 5: Chibi Bipedal Abyssal Demon Monsters
   monster_demon_1:
-    "Adorable round pastel-magenta and peach baby imp critter with tiny glowing amber-gold horns, stubby bat wings, and a curled heart-tipped tail, playful smile. " + STYLE_RULES,
+    "Cute 2-head-tall chibi pastel-magenta baby demon imp standing upright on two feet, curved amber-gold horns, small bat wings on back, pointed demon tail, mischievous smile, holding a miniature obsidian trident. " + HUMANOID_STYLE_RULES,
   monster_demon:
-    "Cute plump chibi lilac-and-obsidian baby demon fox-cat mage wearing a starry golden horn-tiara with tiny glowing violet-pink starlight wisps floating beside it. " + STYLE_RULES,
+    "Cute 2-head-tall chibi lilac-skinned abyssal demon mage standing upright on two feet, dark curved demon horns, starry violet-and-obsidian sorcerer cloak, floating violet-pink starfire wisps orbiting its hands. " + HUMANOID_STYLE_RULES,
   monster_demon_3:
-    "Chubby adorable pastel-coral and obsidian baby crystal dragon with sparkling fiery crystal back scales, stubby wings, soft golden belly, and big starry eyes. " + STYLE_RULES,
+    "Cute 2-head-tall chibi upright magma dragonkin warrior standing upright on two strong legs (bipedal dragon humanoid stance, NOT four-legged), obsidian-and-coral scales, glowing fiery back crystals, stubby dragon wings, fiery claws. " + HUMANOID_STYLE_RULES,
   boss_demon:
-    "Grand chubby chibi celestial-abyssal dragon-demon king with curved gold-banded pastel crystal horns, starry violet-crimson wings, and a glowing rainbow star-gem on its chest. " + STYLE_RULES,
+    "Grand 2-head-tall chibi Great Demon King standing upright on two feet, large curved gold-banded obsidian horns, huge starry crimson-violet demon wings, dark obsidian armor with a glowing rainbow star-gem chest core, wielding an abyssal flame greatsword. " + HUMANOID_STYLE_RULES,
 };
 
 // PNG Encoder / Decoder
@@ -428,7 +435,6 @@ async function main() {
   fs.mkdirSync(SCRATCH_RAW_DIR, { recursive: true });
 
   const refB64 = fs.existsSync(STYLE_REF_PATH) ? fs.readFileSync(STYLE_REF_PATH).toString("base64") : "";
-  if (!refB64) throw new Error(`Style reference not found: ${STYLE_REF_PATH}`);
 
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
   const onlySet = onlyArg
@@ -436,6 +442,9 @@ async function main() {
     : null;
 
   const entries = Object.entries(MONSTER_PROMPTS).filter(([id]) => !onlySet || onlySet.has(id));
+  if (entries.some(([id]) => id.includes("forest")) && !refB64) {
+    throw new Error(`Style reference not found: ${STYLE_REF_PATH}`);
+  }
   const failed = [];
   const CONCURRENCY = 4;
   let cursor = 0;
@@ -444,7 +453,8 @@ async function main() {
     while (cursor < entries.length) {
       const [id, prompt] = entries[cursor++];
       try {
-        const rawBuf = await generateCuteMonsterBuffer(apiKey, refB64, prompt);
+        const useRef = id.includes("forest") ? refB64 : "";
+        const rawBuf = await generateCuteMonsterBuffer(apiKey, useRef, prompt);
         const img = decodeBuffer(rawBuf);
         const cleaned = hasTransparentCorners(img.width, img.height, img.rgba)
           ? cleanSparseAlpha(img.width, img.height, img.rgba)

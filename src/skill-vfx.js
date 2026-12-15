@@ -1131,8 +1131,8 @@
     meteorGroup.add(rockMesh, crustMesh, meteorFlare);
 
     // Start high & offset diagonally from a space nebula rift
-    const startPos = new THREE.Vector3(targetPos.x - 4.2, 8.6, targetPos.z - 2.4);
-    const endPos = new THREE.Vector3(targetPos.x, 0.75, targetPos.z);
+    const startPos = new THREE.Vector3(targetPos.x - 4.8, 12.5, targetPos.z - 2.6);
+    const endPos = new THREE.Vector3(targetPos.x, 0.35, targetPos.z);
     const fallDir = new THREE.Vector3().subVectors(endPos, startPos).normalize();
 
     const groundCircle = makeCirclePlane("arcane_circle", 0xe879f9, Math.max(2.4, radius * 0.85), 0);
@@ -1161,7 +1161,8 @@
 
     let impacted = false;
     let trailCd = 0;
-    const fx = registerEffect(0.88, (p, dt) => {
+    const fallRatio = 0.56;
+    const fx = registerEffect(1.28, (p, dt) => {
       riftMat.uniforms.uTime.value = _elapsed;
       tailMat.uniforms.uTime.value = _elapsed;
       heroCircle.rotation.z += dt * 3.0;
@@ -1170,14 +1171,14 @@
       const riftFade = 1 - Math.pow(p, 2.0);
       riftMat.uniforms.uOpacity.value = riftFade * 0.95;
 
-      const fallP = Math.min(1, p / 0.38);
+      const fallP = Math.min(1, p / fallRatio);
       if (fallP < 1) {
-        // Accelerating gravitational meteor drop
-        const accel = fallP * fallP;
-        meteorGroup.position.lerpVectors(startPos, endPos, accel);
-        rockMesh.rotation.x += dt * 7.0;
-        rockMesh.rotation.y += dt * 5.5;
-        crustMesh.rotation.y -= dt * 6.0;
+        // Smooth, visible gravitational meteor drop all the way down to target
+        const ease = Math.pow(fallP, 1.55);
+        meteorGroup.position.lerpVectors(startPos, endPos, ease);
+        rockMesh.rotation.x += dt * 6.5;
+        rockMesh.rotation.y += dt * 5.0;
+        crustMesh.rotation.y -= dt * 5.5;
         tailMat.uniforms.uOpacity.value = 0.92;
         trailCd -= dt;
         if (trailCd <= 0) {
@@ -1186,14 +1187,23 @@
           spawnMicroSpark(meteorGroup.position.x, meteorGroup.position.y, meteorGroup.position.z, 0xf97316, 1, 2.0, 0.24);
         }
       } else {
+        const impP = (p - fallRatio) / (1 - fallRatio);
         if (!impacted) {
           impacted = true;
-          meteorGroup.visible = false;
+          meteorGroup.position.copy(endPos);
           spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xe879f9, 8, 6.2, 0.50);
           spawnMicroSpark(targetPos.x, 1.2, targetPos.z, 0xf43f5e, 6, 5.8, 0.45);
           spawnMicroSpark(targetPos.x, 1.4, targetPos.z, 0xfef08a, 6, 6.6, 0.42);
         }
-        const impP = (p - 0.38) / 0.62;
+        if (impP < 0.14) {
+          const shrinkP = impP / 0.14;
+          meteorGroup.visible = true;
+          meteorGroup.position.set(endPos.x, endPos.y - shrinkP * 0.20, endPos.z);
+          meteorGroup.scale.setScalar(1.0 - shrinkP * 0.85);
+          tailMat.uniforms.uOpacity.value = 0.92 * (1 - shrinkP);
+        } else {
+          meteorGroup.visible = false;
+        }
         const impFade = 1 - Math.pow(impP, 1.55);
 
         groundCircle.rotation.z -= dt * 2.6;
