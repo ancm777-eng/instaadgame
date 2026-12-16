@@ -252,11 +252,11 @@
     const assetId = MACHINE_SPRITE_BY_KIND[kind];
     if (SR && assetId && typeof THREE !== "undefined") {
       const root = new THREE.Group();
-      addAo(root, 1.85, 0.025);
+      addAo(root, 2.35, 0.025);
       const visualRoot = new THREE.Group();
       const sprite = SR.createBillboardSprite(assetId, {
-        w: 3.45,
-        h: 3.45,
+        w: 4.65,
+        h: 4.65,
         anchorY: 0.06,
       });
       visualRoot.add(sprite);
@@ -943,7 +943,7 @@
         bannerSprite = createOverheadBannerSprite({
           text: badgeText,
           x: cx,
-          y: 5.55,
+          y: 5.85,
           z: 0,
           w: 5.0,
           h: 1.15,
@@ -1066,11 +1066,11 @@
       const root = new THREE.Group();
       root.position.set(x, 0, z);
       const isLab = kind === "alchemy_lab";
-      addAo(root, isLab ? 2.2 : 1.9, 0.025);
+      addAo(root, isLab ? 2.7 : 2.4, 0.025);
       const visualRoot = new THREE.Group();
       const sprite = SR.createBillboardSprite(assetId, {
-        w: isLab ? 4.25 : 3.65,
-        h: isLab ? 4.25 : 3.65,
+        w: isLab ? 5.45 : 4.85,
+        h: isLab ? 5.45 : 4.85,
         anchorY: 0.06,
       });
       visualRoot.add(sprite);
@@ -1081,7 +1081,7 @@
         bannerSprite = createOverheadBannerSprite({
           text: badgeText,
           x: 0,
-          y: 4.3,
+          y: 5.75,
           z: 0,
           w: 3.9,
           h: 0.92,
@@ -1102,7 +1102,7 @@
       const sprite = createOverheadBannerSprite({
         text: badgeText,
         x: 0,
-        y: 4.15,
+        y: 5.6,
         z: 0,
         w: 3.9,
         h: 0.92,
@@ -1119,7 +1119,7 @@
   function updateAlchemyLabTier(lab, tier) {
     if (lab && lab.isHD2D && lab.sprite) {
       const t = Math.max(0, Math.min(3, Number(tier) || 0));
-      const sz = 4.25 * (1 + t * 0.03);
+      const sz = 5.45 * (1 + t * 0.03);
       lab.sprite.userData._baseW = sz;
       lab.sprite.userData._baseH = sz;
       return;
@@ -1188,11 +1188,11 @@
     if (SR && typeof THREE !== "undefined") {
       const root = new THREE.Group();
       root.position.set(x, 0, z);
-      addAo(root, 2.0, 0.025);
+      addAo(root, 2.45, 0.025);
       const visualRoot = new THREE.Group();
       const sprite = SR.createBillboardSprite("sales_stall", {
-        w: 3.55,
-        h: 3.55,
+        w: 4.75,
+        h: 4.75,
         anchorY: 0.06,
       });
       visualRoot.add(sprite);
@@ -1207,7 +1207,7 @@
         bannerSprite = createOverheadBannerSprite({
           text: badgeText,
           x: 0,
-          y: 3.9,
+          y: 5.55,
           z: 0,
           w: 3.7,
           h: 0.88,
@@ -1226,7 +1226,7 @@
         const sprite = createOverheadBannerSprite({
           text: badgeText,
           x: 0,
-          y: 3.75,
+          y: 5.4,
           z: 0,
           w: 3.7,
           h: 0.88,

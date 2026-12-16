@@ -12,12 +12,13 @@
   const SAVE_KEY = GR ? GR.SAVE_KEY : "fairy_alchemy_atelier_v2_1";
 
   // Timing Constants (Guide 03 & Guide 08)
-  const STAGES_PER_PHASE = GR && GR.STAGES_PER_PHASE ? GR.STAGES_PER_PHASE : 3;
-  const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 15;
+  const STAGES_PER_PHASE = GR && GR.STAGES_PER_PHASE ? GR.STAGES_PER_PHASE : 4;
+  const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 20;
   const FIRST_STAGE_DELAY = GR ? GR.FIRST_STAGE_DELAY : 140;
   const STAGE_BREAK_INTERVAL = GR ? GR.STAGE_BREAK_INTERVAL : 60;
-  const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 36;
+  const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 30;
   const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 2 / 3;
+  const BOSS_SPAWN_TICK_INTERVAL = GR && GR.BOSS_SPAWN_TICK_INTERVAL ? GR.BOSS_SPAWN_TICK_INTERVAL : 2.0;
   const NORMAL_SPAWN_COUNT = GR ? GR.NORMAL_SPAWN_COUNT : 1;
   const LAB_CYCLE_SEC = GR ? GR.LAB_CYCLE_SEC : 0;
 
@@ -385,7 +386,7 @@
   }
 
   function getMissingProducerForEnergyTier(tier) {
-    const labPad = { x: BUILDING_POS.energy_lab.x + 3.6, z: BUILDING_POS.energy_lab.z };
+    const labPad = { x: BUILDING_POS.energy_lab.x + 4.1, z: BUILDING_POS.energy_lab.z };
     const labIn = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
     if (tier === 1) {
       if (state.labLv < 1) {
@@ -680,7 +681,7 @@
     const gkEnt = Entities.createProductionMachine("cutter");
     gkEnt.root.position.set(gkPos.x, 0, gkPos.z);
     Engine.stationGroup.add(gkEnt.root);
-    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 가마 (미건설)", accentColor: "#f5b942", borderColor: "#f5b942", x: gkPos.x, y: 3.7, z: gkPos.z, w: 3.4, h: 0.78 });
+    const gkBanner = Entities.createOverheadBannerSprite({ text: "🔥 금 가마 (미건설)", accentColor: "#f5b942", borderColor: "#f5b942", x: gkPos.x, y: 5.45, z: gkPos.z, w: 3.4, h: 0.78 });
     Engine.stationGroup.add(gkBanner);
     const gkInX = gkPos.x - 1.5;
     const gkInZ = gkPos.z + 3.4;
@@ -701,7 +702,7 @@
     const swEnt = Entities.createProductionMachine("cauldron");
     swEnt.root.position.set(swPos.x, 0, swPos.z);
     Engine.stationGroup.add(swEnt.root);
-    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 공방 (미건설)", accentColor: "#38bdf8", borderColor: "#38bdf8", x: swPos.x, y: 3.7, z: swPos.z, w: 3.4, h: 0.78 });
+    const swBanner = Entities.createOverheadBannerSprite({ text: "✨ 별가루 공방 (미건설)", accentColor: "#38bdf8", borderColor: "#38bdf8", x: swPos.x, y: 5.45, z: swPos.z, w: 3.4, h: 0.78 });
     Engine.stationGroup.add(swBanner);
     const swPallet = Entities.createWoodenPalletZone({ x: 9.4, z: 7.8, accentColor: "#d8b4fe", badgeText: "📥 별가루 넣는 곳" });
     Engine.stationGroup.add(swPallet.root);
@@ -718,7 +719,7 @@
     const mxEnt = Entities.createProductionMachine("distillery");
     mxEnt.root.position.set(mxPos.x, 0, mxPos.z);
     Engine.stationGroup.add(mxEnt.root);
-    const mxBanner = Entities.createOverheadBannerSprite({ text: "⭐ 금별 믹서기 (미건설)", accentColor: "#facc15", borderColor: "#f59e0b", x: mxPos.x, y: 3.85, z: mxPos.z, w: 3.6, h: 0.80 });
+    const mxBanner = Entities.createOverheadBannerSprite({ text: "⭐ 금별 믹서기 (미건설)", accentColor: "#facc15", borderColor: "#f59e0b", x: mxPos.x, y: 5.55, z: mxPos.z, w: 3.6, h: 0.80 });
     Engine.stationGroup.add(mxBanner);
     const mxInX = mxPos.x - 1.5;
     const mxInZ = mxPos.z + 3.4;
@@ -743,7 +744,7 @@
     const labPos = BUILDING_POS.energy_lab;
     const labEnt = Entities.createCategoryBuilding("alchemy_lab", labPos.x, labPos.z, "", "#c084fc");
     Engine.stationGroup.add(labEnt.root);
-    const labBanner = Entities.createOverheadBannerSprite({ text: "🔮 몽글몽글 연구실 (미건설)", accentColor: "#c084fc", borderColor: "#c084fc", x: labPos.x, y: 4.35, z: labPos.z, w: 4.1, h: 0.92 });
+    const labBanner = Entities.createOverheadBannerSprite({ text: "🔮 몽글몽글 연구실 (미건설)", accentColor: "#c084fc", borderColor: "#c084fc", x: labPos.x, y: 6.25, z: labPos.z, w: 4.1, h: 0.92 });
     Engine.stationGroup.add(labBanner);
     const labPallet = Entities.createWoodenPalletZone({ x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z, accentColor: "#d8b4fe", badgeText: "📥 연구 재료 투입" });
     Engine.stationGroup.add(labPallet.root);
@@ -760,8 +761,8 @@
 
     // Build / Upgrade 3D Step Pads on the floor (widened spacing for clean navigation)
     const padConfigs = [
-      { id: "fairy_shrine", x: fairyPos.x + 3.4, z: fairyPos.z, icon: "🏴‍☠️", title: "동료 소환", accent: "#ff88c2" },
-      { id: "energy_lab", x: labPos.x + 3.6, z: labPos.z, icon: "🔮", title: "몽글몽글 연구실", accent: "#c084fc" },
+      { id: "fairy_shrine", x: fairyPos.x + 3.9, z: fairyPos.z, icon: "🏴‍☠️", title: "동료 소환", accent: "#ff88c2" },
+      { id: "energy_lab", x: labPos.x + 4.1, z: labPos.z, icon: "🔮", title: "몽글몽글 연구실", accent: "#c084fc" },
       { id: "gold_kiln", x: gkPos.x, z: gkPos.z + 3.4, icon: "🔥", title: "금 나와라 뚝딱 가마", accent: "#f5b942" },
       { id: "star_crystal_workshop", x: 9.4, z: 7.8, icon: "✨", title: "별가루 뭉치기 공방", accent: "#38bdf8" },
       { id: "star_gold_mixer", x: mxPos.x, z: mxPos.z + 3.4, icon: "⭐", title: "우주최강 금별 믹서기", accent: "#facc15" },
@@ -1292,7 +1293,7 @@
     // 3. Processing buildings queued work instant settlement
     let craftSettled = 0;
     if (state.goldKilnBuilt && gk) {
-      const c = Math.min(Math.floor(gk.inQueue.length / 20), Math.floor(skipped));
+      const c = Math.floor(gk.inQueue.length / 20);
       if (c > 0) {
         gk.inQueue.splice(0, c * 20);
         gk.outCount += c;
@@ -1305,7 +1306,7 @@
       }
     }
     if (state.starWorkshopBuilt && sw) {
-      const c = Math.min(Math.floor(sw.inQueue.length / 10), Math.floor(skipped));
+      const c = Math.floor(sw.inQueue.length / 10);
       if (c > 0) {
         sw.inQueue.splice(0, c * 10);
         sw.outCount += c;
@@ -1327,7 +1328,7 @@
       }
     }
     if (state.mixerBuilt && mx) {
-      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 10), Math.floor(skipped / 2));
+      const c = Math.min(Math.floor(mx.inGold.length / 5), Math.floor(mx.inCrystal.length / 10));
       if (c > 0) {
         mx.inGold.splice(0, c * 5);
         mx.inCrystal.splice(0, c * 10);
@@ -1385,13 +1386,11 @@
   function spawnStageTick() {
     const phase = getCurrentPhase();
     const theme = PHASE_THEMES[phase];
-    const idxInPhase = (state.stage - 1) % STAGES_PER_PHASE; // 0..2
+    const idxInPhase = (state.stage - 1) % STAGES_PER_PHASE; // 0..3
     if (idxInPhase === STAGES_PER_PHASE - 1) {
-      // Boss stage: spawn NORMAL_SPAWN_COUNT normal monsters cycling through the 2 types
-      for (let i = 0; i < NORMAL_SPAWN_COUNT; i++) {
-        const spec = theme.monsters[runtime.bossMobCursor % theme.monsters.length];
-        runtime.bossMobCursor = (runtime.bossMobCursor + 1) % theme.monsters.length;
-        spawnMonster(theme, spec, false, phase);
+      // Boss stage (4th stage of each phase): spawn all 3 normal monsters of the phase together
+      for (let i = 0; i < theme.monsters.length; i++) {
+        spawnMonster(theme, theme.monsters[i], false, phase);
       }
     } else {
       const spec = theme.monsters[idxInPhase];
@@ -1794,23 +1793,21 @@
     }
 
     if (gk && state.goldKilnBuilt) {
-      const active = gk.inQueue.length >= 20;
-      window.Entities.animateProductionMachine(gk.entity, active, dt);
-      if (active) {
-        gk.progress += dt;
-        if (gk.progress >= 1.0) {
-          gk.progress -= 1.0;
-          gk.inQueue.splice(0, 20);
-          gk.outCount += 1;
-          spawnBurstVfx(gk.outX, 1.0, gk.outZ, 0xf5b942, 6);
-        }
-      } else gk.progress = 0;
+      let produced = 0;
+      while (gk.inQueue.length >= 20) {
+        gk.inQueue.splice(0, 20);
+        gk.outCount += 1;
+        produced += 1;
+      }
+      gk.progress = 0;
+      if (produced > 0) spawnBurstVfx(gk.outX, 1.0, gk.outZ, 0xf5b942, 6);
+      window.Entities.animateProductionMachine(gk.entity, produced > 0 || gk.outCount > 0, dt);
       if (gk.banner) {
         window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (🪨 ${gk.inQueue.length}/20)`, "#f5b942");
       }
       if (gk.outTile) {
         gk.outTile.orb.rotation.y += dt * 1.8;
-        window.Entities.updateOverheadBannerSprite(gk.outTile.topSprite, active ? "🪙 금 제작 중..." : "🪙 금 수거", "#f5b942");
+        window.Entities.updateOverheadBannerSprite(gk.outTile.topSprite, "🪙 금 수거", "#f5b942");
         window.Entities.updateOverheadBannerSprite(gk.outTile.bottomSprite, `보관: ${gk.outCount}`, "#f7dca1");
         if (gk.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(gk.outTile.collectPin, {
@@ -1826,23 +1823,21 @@
     }
 
     if (sw && state.starWorkshopBuilt) {
-      const active = sw.inQueue.length >= 10;
-      window.Entities.animateProductionMachine(sw.entity, active, dt);
-      if (active) {
-        sw.progress += dt;
-        if (sw.progress >= 1.0) {
-          sw.progress -= 1.0;
-          sw.inQueue.splice(0, 10);
-          sw.outCount += 1;
-          spawnBurstVfx(sw.outX, 1.0, sw.outZ, 0x38bdf8, 6);
-        }
-      } else sw.progress = 0;
+      let produced = 0;
+      while (sw.inQueue.length >= 10) {
+        sw.inQueue.splice(0, 10);
+        sw.outCount += 1;
+        produced += 1;
+      }
+      sw.progress = 0;
+      if (produced > 0) spawnBurstVfx(sw.outX, 1.0, sw.outZ, 0x38bdf8, 6);
+      window.Entities.animateProductionMachine(sw.entity, produced > 0 || sw.outCount > 0, dt);
       if (sw.banner) {
         window.Entities.updateOverheadBannerSprite(sw.banner, `✨ 별가루 공방 (✨ ${sw.inQueue.length}/10)`, "#38bdf8");
       }
       if (sw.outTile) {
         sw.outTile.orb.rotation.y += dt * 1.8;
-        window.Entities.updateOverheadBannerSprite(sw.outTile.topSprite, active ? "💠 결정 제작 중..." : "💠 결정 수거", "#38bdf8");
+        window.Entities.updateOverheadBannerSprite(sw.outTile.topSprite, "💠 결정 수거", "#38bdf8");
         window.Entities.updateOverheadBannerSprite(sw.outTile.bottomSprite, `보관: ${sw.outCount}`, "#f7dca1");
         if (sw.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(sw.outTile.collectPin, {
@@ -1858,25 +1853,25 @@
     }
 
     if (mx && state.mixerBuilt) {
-      const active = mx.inGold.length >= 5 && mx.inCrystal.length >= 10;
-      window.Entities.animateProductionMachine(mx.entity, active, dt);
-      if (active) {
-        mx.progress += dt;
-        if (mx.progress >= 2.0) {
-          mx.progress -= 2.0;
-          mx.inGold.splice(0, 5);
-          mx.inCrystal.splice(0, 10);
-          mx.outCount = (mx.outCount || 0) + 1;
-          spawnFloatingText(mx.outX, 2.2, mx.outZ, `+💎 현자의 돌 완성!`, "#f43f5e");
-          spawnBurstVfx(mx.outX, 1.2, mx.outZ, 0xf43f5e, 6);
-        }
-      } else mx.progress = 0;
+      let produced = 0;
+      while (mx.inGold.length >= 5 && mx.inCrystal.length >= 10) {
+        mx.inGold.splice(0, 5);
+        mx.inCrystal.splice(0, 10);
+        mx.outCount = (mx.outCount || 0) + 1;
+        produced += 1;
+      }
+      mx.progress = 0;
+      if (produced > 0) {
+        spawnFloatingText(mx.outX, 2.2, mx.outZ, `+💎 현자의 돌 ${produced > 1 ? produced + "개 " : ""}완성!`, "#f43f5e");
+        spawnBurstVfx(mx.outX, 1.2, mx.outZ, 0xf43f5e, 6);
+      }
+      window.Entities.animateProductionMachine(mx.entity, produced > 0 || (mx.outCount || 0) > 0, dt);
       if (mx.banner) {
         window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/5 · 💠${mx.inCrystal.length}/10)`, "#facc15");
       }
       if (mx.outTile) {
         mx.outTile.orb.rotation.y += dt * 1.8;
-        window.Entities.updateOverheadBannerSprite(mx.outTile.topSprite, active ? "💎 현자의 돌 제작 중..." : "💎 현자의 돌 수거", "#f43f5e");
+        window.Entities.updateOverheadBannerSprite(mx.outTile.topSprite, "💎 현자의 돌 수거", "#f43f5e");
         window.Entities.updateOverheadBannerSprite(mx.outTile.bottomSprite, `보관: ${mx.outCount || 0}`, "#f7dca1");
         if (mx.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(mx.outTile.collectPin, {
@@ -2258,9 +2253,11 @@
     } else if (runtime.stageActive) {
       runtime.battleElapsed += dt;
       if (runtime.battleElapsed < STAGE_BATTLE_DURATION) {
+        const isBossStage = state.stage % STAGES_PER_PHASE === 0;
+        const tickInterval = isBossStage ? BOSS_SPAWN_TICK_INTERVAL : SPAWN_TICK_INTERVAL;
         runtime.spawnTickTimer += dt;
-        while (runtime.spawnTickTimer >= SPAWN_TICK_INTERVAL) {
-          runtime.spawnTickTimer -= SPAWN_TICK_INTERVAL;
+        while (runtime.spawnTickTimer >= tickInterval) {
+          runtime.spawnTickTimer -= tickInterval;
           spawnStageTick();
         }
       } else {
@@ -2789,8 +2786,10 @@
           state.gems -= wallSpec.cost;
           if (wallSpec.reqGold > 0) consumeMultipleResources("gold", wallSpec.reqGold);
           if (wallSpec.reqCrystal > 0) consumeMultipleResources("star_crystal", wallSpec.reqCrystal);
+          const prevMaxHp = getWallMaxHp();
           state.wallLv++;
-          state.gateHp += 1000;
+          const hpGain = Math.max(0, getWallMaxHp() - prevMaxHp);
+          state.gateHp = Math.min(getWallMaxHp(), state.gateHp + hpGain);
           if (window.Entities && sceneObjs.gate) window.Entities.updateVillageGateTier(sceneObjs.gate, Math.min(3, state.wallLv - 1));
           showToast(`🏰 성벽 ${state.wallLv}단계 강화! (최대 HP ${getWallMaxHp().toLocaleString()})`);
           syncHUD(true);

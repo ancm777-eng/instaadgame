@@ -8,12 +8,13 @@
   const SAVE_KEY = "fairy_alchemy_atelier_v2_1";
 
   // Timing Constants (Guide 03 & Guide 08)
-  const STAGES_PER_PHASE = 3;
-  const TOTAL_STAGES = 15;
+  const STAGES_PER_PHASE = 4;
+  const TOTAL_STAGES = 20;
   const FIRST_STAGE_DELAY = 140; // 2 minutes 20 seconds
   const STAGE_BREAK_INTERVAL = 60; // 1 minute rest
-  const STAGE_BATTLE_DURATION = 36; // 36 seconds
+  const STAGE_BATTLE_DURATION = 30; // 30 seconds
   const SPAWN_TICK_INTERVAL = 2 / 3; // 1.5 monsters per second
+  const BOSS_SPAWN_TICK_INTERVAL = 2.0; // 2 seconds per triple-monster spawn on boss stage
   const NORMAL_SPAWN_COUNT = 1; // 1 monster every 2/3s = 1.5/s
   const LAB_CYCLE_SEC = 0;
 
@@ -41,7 +42,7 @@
     gold_kiln: { x: -12.0, z: -4.2 },
     star_crystal_workshop: { x: 13.8, z: 6.4 },
     star_gold_mixer: { x: 12.8, z: -7.8 },
-    fairy_shrine: { x: -12.6, z: -13.0 },
+    fairy_shrine: { x: -12.6, z: -10.5 },
     energy_lab: { x: 0.0, z: -13.0 },
     energy_lab_in: { x: -1.6, z: -9.4 },
     energy_lab_tile: { x: 1.6, z: -9.4 },
@@ -70,9 +71,9 @@
     null,
     { lv: 1, hp: 1000, cost: 0, reqGold: 0, reqCrystal: 0 },
     { lv: 2, hp: 2000, cost: 2000, reqGold: 0, reqCrystal: 0 },
-    { lv: 3, hp: 3000, cost: 4000, reqGold: 4, reqCrystal: 0 },
-    { lv: 4, hp: 4000, cost: 10000, reqGold: 8, reqCrystal: 4 },
-    { lv: 5, hp: 5000, cost: 20000, reqGold: 12, reqCrystal: 10 },
+    { lv: 3, hp: 5000, cost: 4000, reqGold: 4, reqCrystal: 0 },
+    { lv: 4, hp: 7000, cost: 10000, reqGold: 8, reqCrystal: 4 },
+    { lv: 5, hp: 10000, cost: 20000, reqGold: 12, reqCrystal: 10 },
   ];
   const BAG_CAPS = [15, 30, 50];
   const BAG_UPGRADE_COSTS = [500, 1000];
@@ -119,30 +120,30 @@
 
   const PHASE_THEMES = {
     1: { name: "숲속 동물", species: "forest", monsters: [
-      { name: "숲 다람쥐", spriteId: "monster_forest_1", hp: 50, spd: 4.2, atk: 2.85, cash: 8, scale: 0.85 },
-      { name: "아기 꽃사슴", spriteId: "monster_forest", hp: 100, spd: 4.0, atk: 4.75, cash: 14, scale: 1.0 },
-      { name: "도토리 고슴도치", spriteId: "monster_forest_3", hp: 150, spd: 3.8, atk: 5.7, cash: 18, scale: 0.95 },
-    ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 3000, spd: 2.1, atk: 14.25, cash: 250, scale: 2.3 } },
+      { name: "숲 다람쥐", spriteId: "monster_forest_1", hp: 50, spd: 4.2, atk: 2.85, cash: 8, scale: 0.78 },
+      { name: "아기 꽃사슴", spriteId: "monster_forest", hp: 100, spd: 4.0, atk: 4.75, cash: 14, scale: 1.08 },
+      { name: "도토리 고슴도치", spriteId: "monster_forest_3", hp: 150, spd: 3.8, atk: 5.7, cash: 18, scale: 1.30 },
+    ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 3000, spd: 2.1, atk: 14.25, cash: 250, scale: 2.55 } },
     2: { name: "오크", species: "orc", monsters: [
-      { name: "꼬마 오크 정찰병", spriteId: "monster_orc", hp: 200, spd: 3.9, atk: 7.2, cash: 20, scale: 0.92 },
-      { name: "꼬마 오크 주술사", spriteId: "monster_orc_2", hp: 300, spd: 3.3, atk: 10.8, cash: 34, scale: 1.0, ranged: true },
-      { name: "꼬마 오크 돌격병", spriteId: "monster_orc_3", hp: 400, spd: 4.3, atk: 13.5, cash: 44, scale: 1.04 },
-    ], boss: { name: "대족장 오크 킹", spriteId: "boss_orc", hp: 8000, spd: 2.2, atk: 28.8, cash: 800, scale: 2.45 } },
+      { name: "꼬마 오크 정찰병", spriteId: "monster_orc", hp: 200, spd: 3.9, atk: 7.2, cash: 20, scale: 0.86 },
+      { name: "꼬마 오크 주술사", spriteId: "monster_orc_2", hp: 300, spd: 3.3, atk: 10.8, cash: 34, scale: 1.12, ranged: true },
+      { name: "꼬마 오크 돌격병", spriteId: "monster_orc_3", hp: 400, spd: 4.3, atk: 13.5, cash: 44, scale: 1.38 },
+    ], boss: { name: "대족장 오크 킹", spriteId: "boss_orc", hp: 8000, spd: 2.2, atk: 28.8, cash: 800, scale: 2.75 } },
     3: { name: "좀비", species: "zombie", monsters: [
-      { name: "붕대 아기 좀비", spriteId: "monster_zombie_1", hp: 500, spd: 3.0, atk: 13.6, cash: 55, scale: 0.94 },
-      { name: "해골 랜턴 꼬마", spriteId: "monster_zombie", hp: 750, spd: 3.2, atk: 18.7, cash: 90, scale: 1.02, ranged: true },
-      { name: "호박 유령 꼬마", spriteId: "monster_zombie_3", hp: 1000, spd: 3.6, atk: 22.95, cash: 115, scale: 1.0 },
-    ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 20000, spd: 2.0, atk: 63.75, cash: 2000, scale: 2.6 } },
+      { name: "붕대 아기 좀비", spriteId: "monster_zombie_1", hp: 500, spd: 3.0, atk: 13.6, cash: 55, scale: 0.82 },
+      { name: "해골 랜턴 꼬마", spriteId: "monster_zombie", hp: 750, spd: 3.2, atk: 18.7, cash: 90, scale: 1.10, ranged: true },
+      { name: "호박 유령 꼬마", spriteId: "monster_zombie_3", hp: 1000, spd: 3.6, atk: 22.95, cash: 115, scale: 1.34 },
+    ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 20000, spd: 2.0, atk: 63.75, cash: 2000, scale: 2.90 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
-      { name: "핏빛 아기 박쥐", spriteId: "monster_vampire_1", hp: 1500, spd: 4.8, atk: 21.6, cash: 80, scale: 0.9 },
-      { name: "꼬마 뱀파이어 귀족", spriteId: "monster_vampire", hp: 2000, spd: 3.8, atk: 29.6, cash: 130, scale: 1.04, ranged: true },
-      { name: "장미 뱀파이어 기사", spriteId: "monster_vampire_3", hp: 2500, spd: 4.4, atk: 35.2, cash: 165, scale: 1.05 },
-    ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 50000, spd: 2.4, atk: 92, cash: 3500, scale: 2.75 } },
+      { name: "핏빛 아기 박쥐", spriteId: "monster_vampire_1", hp: 1500, spd: 4.8, atk: 21.6, cash: 80, scale: 0.80 },
+      { name: "꼬마 뱀파이어 귀족", spriteId: "monster_vampire", hp: 2000, spd: 3.8, atk: 29.6, cash: 130, scale: 1.14, ranged: true },
+      { name: "장미 뱀파이어 기사", spriteId: "monster_vampire_3", hp: 2500, spd: 4.4, atk: 35.2, cash: 165, scale: 1.42 },
+    ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 50000, spd: 2.4, atk: 92, cash: 3500, scale: 3.05 } },
     5: { name: "악마", species: "demon", monsters: [
-      { name: "심연 아기 임프", spriteId: "monster_demon_1", hp: 5000, spd: 4.7, atk: 33, cash: 150, scale: 0.95 },
-      { name: "별불꽃 꼬마 마도사", spriteId: "monster_demon", hp: 7500, spd: 3.9, atk: 45, cash: 220, scale: 1.08, ranged: true },
-      { name: "용암 아기 드래곤", spriteId: "monster_demon_3", hp: 10000, spd: 4.2, atk: 55.5, cash: 280, scale: 1.12 },
-    ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 100000, spd: 2.2, atk: 157.5, cash: 10000, scale: 3.0 } },
+      { name: "심연 아기 임프", spriteId: "monster_demon_1", hp: 5000, spd: 4.7, atk: 33, cash: 150, scale: 0.84 },
+      { name: "별불꽃 꼬마 마도사", spriteId: "monster_demon", hp: 7500, spd: 3.9, atk: 45, cash: 220, scale: 1.18, ranged: true },
+      { name: "용암 아기 드래곤", spriteId: "monster_demon_3", hp: 10000, spd: 4.2, atk: 55.5, cash: 280, scale: 1.48 },
+    ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 100000, spd: 2.2, atk: 157.5, cash: 10000, scale: 3.30 } },
   };
 
   function createDefaultState() {
@@ -222,6 +223,7 @@
     STAGE_BREAK_INTERVAL,
     STAGE_BATTLE_DURATION,
     SPAWN_TICK_INTERVAL,
+    BOSS_SPAWN_TICK_INTERVAL,
     NORMAL_SPAWN_COUNT,
     LAB_CYCLE_SEC,
     HERO_SPAWN,

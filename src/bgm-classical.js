@@ -9,8 +9,8 @@
 
   const MASTER_VOL = 0.48;
   const TRACK_URLS = {
-    peace: "assets/audio/bgm_peace.mp3?v=20261216b",
-    battle: "assets/audio/bgm_battle.mp3?v=20261216b",
+    peace: "assets/audio/bgm_peace.mp3?v=20261216c",
+    battle: "assets/audio/bgm_battle.mp3?v=20261216c",
   };
 
   let isPlaying = false;

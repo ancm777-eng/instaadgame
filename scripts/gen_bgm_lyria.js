@@ -13,24 +13,24 @@ const BGM_TRACKS = [
     id: "bgm_peace",
     file: "bgm_peace.mp3",
     prompt:
-      "Compose a refined, sophisticated 2-minute concert-hall medieval-fantasy capital town RPG theme inspired by classic orchestral JRPG town scores. " +
-      "Sunlit, noble, heartwarming, and elegant at around 104 BPM in a bright major key with rich harmonic depth and memorable lyrical phrasing: " +
-      "delicate classical nylon-string guitar and concert harp arpeggios, expressive solo wooden flute and warm oboe trading a graceful singing melody, " +
-      "lush layered chamber strings with rich cello countermelodies and warm pizzicato double bass, sparkling celesta and harpsichord filigree, " +
-      "and subtle French horn warmth with gentle brushed percussion and soft tambourine. " +
-      "Structured with a luminous harp-and-strings intro, noble lyrical A theme, sweeping romantic strings B section, delicate woodwind-and-celesta bridge, and an uplifting seamless cadence for looping. " +
-      "Studio-mastered orchestral acoustic clarity, warm natural reverb, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
+      "Compose a refined, deeply nostalgic 2-minute classic 2000s Korean MMORPG fantasy town theme in the spirit of classic Ragnarok Online / SoundTeMP town soundtracks. " +
+      "Sunlit yet wistful, bittersweet, and heartwarming at around 102 BPM in a warm major key with poignant relative-minor turns, gentle maj7/add9 harmonic longing, and memorable lyrical phrasing: " +
+      "sparkling classical nylon-string acoustic guitar and delicate Celtic harp arpeggios, expressive wistful solo wooden flute and airy ocarina/pan-flute trading a tender, slightly melancholic melody, " +
+      "baroque harpsichord and crystalline celesta / music-box filigree, lush emotional chamber strings with tender cello countermelodies and warm pizzicato bass, " +
+      "and soft brushed acoustic percussion with delicate tambourine. " +
+      "Structured with a gentle misty harp-and-flute intro, nostalgic lyrical A theme, bittersweet soaring strings B section, delicate music-box-and-guitar bridge, and a warm yearning cadence for seamless looping. " +
+      "Studio-mastered acoustic fantasy clarity, warm natural hall reverb, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
   {
     id: "bgm_battle",
     file: "bgm_battle.mp3",
     prompt:
-      "Compose a grand, sophisticated 2-minute symphonic-rock castle siege RPG battle theme blending high-craft chamber orchestra with crisp heroic drive. " +
-      "Urgent, dramatic, and majestic at around 146 BPM in a passionate minor key with intricate counterpoint and dynamic tension: " +
-      "virtuosic solo violin and soaring cello melody answered by noble French horns and heroic brass fanfares, urgent baroque-style harpsichord and grand piano arpeggios, " +
-      "tight staccato string ostinatos, articulate melodic lead electric guitar layered cleanly with orchestral brass, and punchy tight acoustic drums with crisp snare and orchestral timpani. " +
-      "Structured with a dramatic timpani-and-brass siege fanfare intro, relentless driving A theme, soaring heroic symphonic chorus, refined harpsichord-and-strings breakdown, and a breathtaking triumphant climax designed for seamless looping. " +
-      "Crisp studio-mastered symphonic mix with clear separation, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
+      "Compose a grand, emotionally evocative 2-minute classic Ragnarok Online-inspired fantasy adventure battle theme blending symphonic JRPG strings with nostalgic melodic drive. " +
+      "Passionate, urgent, yet infused with bittersweet heroic yearning at around 142 BPM in an expressive minor key with soaring nostalgic melodic lifts: " +
+      "virtuosic solo violin and soaring wooden flute answered by warm French horns and emotional chamber strings, cascading baroque harpsichord and grand piano arpeggios, " +
+      "driving melodic rhythm guitar layered cleanly with lush orchestral strings, shimmering celesta accents, and tight punchy acoustic drums with crisp snare and orchestral timpani. " +
+      "Structured with an atmospheric harpsichord-and-strings intro, relentless nostalgic A theme, soaring bittersweet heroic chorus, delicate violin-and-harp breakdown, and a triumphant yet poignant climax for seamless looping. " +
+      "Crisp studio-mastered symphonic mix with clear instrument separation, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
 ];
 
