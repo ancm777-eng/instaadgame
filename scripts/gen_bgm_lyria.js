@@ -13,23 +13,23 @@ const BGM_TRACKS = [
     id: "bgm_peace",
     file: "bgm_peace.mp3",
     prompt:
-      "Compose a refined, deeply nostalgic 2-minute classic 2000s Korean MMORPG fantasy town theme in the spirit of classic Ragnarok Online / SoundTeMP town soundtracks. " +
-      "Sunlit yet wistful, bittersweet, and heartwarming at around 102 BPM in a warm major key with poignant relative-minor turns, gentle maj7/add9 harmonic longing, and memorable lyrical phrasing: " +
-      "sparkling classical nylon-string acoustic guitar and delicate Celtic harp arpeggios, expressive wistful solo wooden flute and airy ocarina/pan-flute trading a tender, slightly melancholic melody, " +
-      "baroque harpsichord and crystalline celesta / music-box filigree, lush emotional chamber strings with tender cello countermelodies and warm pizzicato bass, " +
-      "and soft brushed acoustic percussion with delicate tambourine. " +
-      "Structured with a gentle misty harp-and-flute intro, nostalgic lyrical A theme, bittersweet soaring strings B section, delicate music-box-and-guitar bridge, and a warm yearning cadence for seamless looping. " +
+      "Compose a bright, joyful, sunlit 2-minute classic 2000s Korean MMORPG fantasy capital town theme in the spirit of Ragnarok Online's Prontera town theme / SoundTeMP soundtracks. " +
+      "Upbeat, cheerful, lively, and welcoming medieval-fantasy capital plaza atmosphere at around 124 BPM in a radiant major key with a crisp 4/4 bouncy march/stroll groove—explicitly joyful and energetic, avoiding wistful, bittersweet, or melancholic mood: " +
+      "bright acoustic steel-string and nylon-string guitar strums and arpeggios, cheerful accordion and concertina chords, crisp wooden flute, recorder, and bright oboe trading a catchy bouncy melody, " +
+      "warm French horn and light brass fanfare accents, sparkling glockenspiel, celesta, harpsichord, and mandolin plucks, lively chamber violins with bouncy pizzicato strings and walking acoustic bass, " +
+      "and crisp tambourine, light marching snare rim taps, triangle, and soft shakers. " +
+      "Structured with a short sunlit fanfare-and-guitar intro, catchy bouncy flute-and-oboe A theme, joyful soaring strings-and-brass B theme with glockenspiel filigree, playful woodwind-and-mandolin bridge, and an uplifting full-ensemble reprise resolving cleanly for seamless looping. " +
       "Studio-mastered acoustic fantasy clarity, warm natural hall reverb, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
   {
     id: "bgm_battle",
     file: "bgm_battle.mp3",
     prompt:
-      "Compose a grand, emotionally evocative 2-minute classic Ragnarok Online-inspired fantasy adventure battle theme blending symphonic JRPG strings with nostalgic melodic drive. " +
-      "Passionate, urgent, yet infused with bittersweet heroic yearning at around 142 BPM in an expressive minor key with soaring nostalgic melodic lifts: " +
-      "virtuosic solo violin and soaring wooden flute answered by warm French horns and emotional chamber strings, cascading baroque harpsichord and grand piano arpeggios, " +
-      "driving melodic rhythm guitar layered cleanly with lush orchestral strings, shimmering celesta accents, and tight punchy acoustic drums with crisp snare and orchestral timpani. " +
-      "Structured with an atmospheric harpsichord-and-strings intro, relentless nostalgic A theme, soaring bittersweet heroic chorus, delicate violin-and-harp breakdown, and a triumphant yet poignant climax for seamless looping. " +
+      "Compose a bright, spirited, heroic 2-minute classic Ragnarok Online / SoundTeMP-inspired fantasy adventure battle theme full of upbeat momentum and catchy melodic energy. " +
+      "Upbeat, exciting, and triumphant at around 144 BPM in a bright heroic major/dorian-inflected key—energetic and exhilarating rather than brooding or bittersweet: " +
+      "spirited solo violin, bright flute, and oboe trading fast catchy heroic lines, bold French horn and brass fanfare stabs, rapid harpsichord, acoustic guitar, and mandolin arpeggios, " +
+      "sparkling glockenspiel accents, soaring bright strings, and driving acoustic drums with crisp marching snare, tambourine, and punchy timpani. " +
+      "Structured with an energetic fanfare intro, driving upbeat A theme, soaring heroic brass-and-strings chorus, lively flute-and-harpsichord breakdown, and a triumphant seamless-loop finale. " +
       "Crisp studio-mastered symphonic mix with clear instrument separation, instrumental only, no vocals, no singing, no lyrics, no spoken words.",
   },
 ];
