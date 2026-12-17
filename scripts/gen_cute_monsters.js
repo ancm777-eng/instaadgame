@@ -8,72 +8,75 @@ const { execFileSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const DOTENV_PATH = path.join(ROOT, ".env");
-const STYLE_REF_PATH = "C:/Users/ancm7/.gemini/antigravity/brain/99cbcd9e-4a03-4bed-82db-5ef2f5903c4c/.user_uploaded/media_1797343043390_1d5d4882.jpg";
+const REF_KILN_PATH = path.join(ROOT, "assets", "buildings", "gold_kiln.png");
+const REF_LAB_PATH = path.join(ROOT, "assets", "buildings", "energy_lab.png");
 const OUT_DIR = path.join(ROOT, "assets", "characters");
-const SCRATCH_RAW_DIR = "C:/Users/ancm7/.gemini/antigravity/brain/99cbcd9e-4a03-4bed-82db-5ef2f5903c4c/scratch/cute_monsters_raw";
 
 const STYLE_RULES =
-  "Match ONLY the adorable cute round plush chibi pastel storybook creature style, clean dark-brown ink outlines, big glossy sparkly eyes, rosy cheeks, and soft cel-shading of the reference image. " +
-  "Draw ONE single isolated creature in 3/4 side view facing STRICTLY LEFT (head, nose, and gaze pointing toward the LEFT edge of the canvas). " +
+  "Match the EXACT cozy fairytale storybook 2D hand-painted mobile game art style of the two attached building reference images: " +
+  "chunky rounded toy-like proportions, soft warm-brown painted outlines (NO harsh black ink, NO realistic fur, NO realistic skin pores, NO photorealism, NO gritty textures), " +
+  "soft creamy pastel & warm watercolor cel-shading, smooth rounded shapes, and subtle magical glowing crystal/starlight accents. " +
+  "Draw ONE single isolated whimsical fantasy creature in 3/4 side view facing STRICTLY LEFT (head, nose, and gaze pointing toward the LEFT edge of the canvas). " +
   "Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO tiles, NO ground shadow, NO text, NO UI, NO border.";
 
 const HUMANOID_STYLE_RULES =
-  "2-head-tall adorable chibi anime-storybook RPG monster sprite, clean dark-brown ink outlines, soft cel-shading, crisp pastel-fantasy colors, expressive eyes. " +
-  "Standing upright on TWO legs in a bipedal humanoid monster stance (NEVER four-legged, NEVER quadruped, NO cat/dog/fox/pet body). " +
-  "Draw ONE single isolated character in 3/4 side view facing STRICTLY LEFT (head, body, weapon, and gaze pointing toward the LEFT edge of the canvas). " +
+  "Match the EXACT cozy fairytale storybook 2D hand-painted mobile game art style of the two attached building reference images: " +
+  "2-head-tall chunky rounded whimsical chibi proportions, soft warm-brown painted outlines (NO harsh black ink, NO realistic anatomy, NO photorealism, NO gritty textures), " +
+  "smooth soft pastel & warm cel-shading, toy-like magical gear, and glowing starlight/crystal accents. " +
+  "Standing upright on TWO short stubby legs in a cute bipedal fantasy character stance (NEVER four-legged, NEVER quadruped). " +
+  "Draw ONE single isolated character in 3/4 side view facing STRICTLY LEFT (head, body, prop, and gaze pointing toward the LEFT edge of the canvas). " +
   "Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO tiles, NO ground shadow, NO text, NO UI, NO border.";
 
 const MONSTER_PROMPTS = {
-  // Phase 1: Pure Cute Woodland Animals (NO humanoid body, NO clothes, NO weapons)
+  // Phase 1: Cozy Storybook Woodland Critters (matching gold_kiln / energy_lab painted style)
   monster_forest_1:
-    "Adorable plump round chibi baby woodland squirrel with a huge fluffy pastel chestnut tail, tiny stubby paws, holding a cute glossy golden acorn, rosy cheeks. Pure animal critter, no clothes, no weapons. " + STYLE_RULES,
+    "Whimsical storybook chibi baby squirrel spirit with smooth rounded caramel-orange shapes, big fluffy cream-swirl tail, tiny mittens paws, holding a glowing golden honey-acorn, rosy cheeks, NO realistic fur strands. " + STYLE_RULES,
   monster_forest:
-    "Adorable chubby pastel baby woodland fawn deer standing on four tiny hooves, creamy caramel fur with white spots, big glossy eyes, and tiny sakura-pink budding antlers with two little leaves. Pure animal critter, NO humanoid body, NO cloak, NO spear. " + STYLE_RULES,
+    "Whimsical storybook chibi baby starlight fawn deer with smooth warm cream-and-apricot painted coat, soft pastel spots, tiny glowing amber-leaf budding antlers, rosy cheeks, standing on four stubby little hooves, NO realistic fur. " + STYLE_RULES,
   monster_forest_3:
-    "Cute plump round pastel baby forest hedgehog with soft mint-crystal and berry-tinted spines, cream tummy, rosy cheeks, tiny paws. Pure animal critter, no clothes, no weapons. " + STYLE_RULES,
+    "Whimsical storybook chibi round pastel forest hedgehog with smooth rounded mint-crystal and berry-shaped candy spines, warm cream belly, rosy cheeks, tiny stubby paws, NO realistic quills. " + STYLE_RULES,
   boss_forest:
-    "Majestic yet super-cute chubby pastel baby woodland bear king with fluffy moss-and-flower ruff, sparkling cyan rune gem on forehead, wearing a tiny golden sprout-and-crystal crown. Pure animal critter, no clothes. " + STYLE_RULES,
+    "Grand yet cozy fairytale storybook chibi Forest Bear Guardian with smooth rounded warm-cinnamon painted silhouette, soft moss-and-blossom cloak, golden star-crystal crown, and a glowing wooden sun-rune lantern staff, NO realistic bear fur or scary teeth. " + STYLE_RULES,
 
-  // Phase 2: Chibi Bipedal Orc Monsters
+  // Phase 2: Whimsical Storybook Chibi Orcs
   monster_orc:
-    "Cute 2-head-tall chibi pastel mint-green baby orc scout standing upright on two feet, pointed orc ears, tiny lower tusks, wearing a leather vest and leaf headband, holding a wooden spiked club. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi pastel-sage baby orc scout standing upright on two stubby feet, smooth rounded painted features, tiny cute ivory tusks, cozy leather vest and leaf cap, holding a rounded wooden star-studded toy club. " + HUMANOID_STYLE_RULES,
   monster_orc_2:
-    "Cute 2-head-tall chibi pastel-emerald baby orc shaman standing upright on two feet, pointed orc ears, small tusks, wearing a colorful feathered shaman hood and cape, holding a glowing turquoise crystal staff. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi pastel-mint baby orc shaman standing upright on two stubby feet, cute tiny tusks, colorful patchwork wizard hood and cozy cape, holding a glowing turquoise crystal orb wand. " + HUMANOID_STYLE_RULES,
   monster_orc_3:
-    "Cute 2-head-tall stocky chibi moss-green baby orc berserker charger standing upright on two feet, spiky dark hair, small tusks, iron-studded shoulder armor and leather belt, wielding twin small orcish hand axes. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chunky chibi moss-green baby orc knight standing upright on two stubby feet, round friendly snout, smooth rounded copper-gold shoulder pads and leather belt, holding twin rounded wooden-and-gold toy axes. " + HUMANOID_STYLE_RULES,
   boss_orc:
-    "Grand 2-head-tall chibi pastel-emerald orc warlord king standing upright on two feet, wearing a shiny horned golden-iron war helmet, spiked shoulder armor with fluffy fur collar, and wielding a huge glowing amber-crystal war hammer. " + HUMANOID_STYLE_RULES,
+    "Grand whimsical storybook 2-head-tall chibi Orc Warlord King standing upright on two sturdy feet, smooth rounded emerald-sage skin, ornate golden-bronze horned helmet, cozy fur-trimmed royal cape, wielding a giant glowing amber-crystal star hammer. " + HUMANOID_STYLE_RULES,
 
-  // Phase 3: Chibi Bipedal Undead / Zombie Monsters
+  // Phase 3: Whimsical Storybook Spooky-Cute Undead
   monster_zombie_1:
-    "Spooky-cute 2-head-tall chibi pastel-mint baby zombie standing upright on two feet with both arms stretched forward, wrapped in loose cream bandages with a purple tattered coat and a tiny white daisy sprouting on its head. " + HUMANOID_STYLE_RULES,
+    "Spooky-cute whimsical storybook 2-head-tall chibi pastel-mint mummy-zombie standing upright on two stubby feet with both arms stretched forward, wrapped in neat warm cream ribbon bandages with a plum patchwork coat and a glowing daisy sprout on its head. " + HUMANOID_STYLE_RULES,
   monster_zombie:
-    "Spooky-cute 2-head-tall chibi skeleton mage standing upright on two feet, cute rounded skull face with glowing pastel-cyan eyes, wearing an oversized indigo-violet tattered robe and witch hood, holding a glowing cyan soul-lantern staff. " + HUMANOID_STYLE_RULES,
+    "Spooky-cute whimsical storybook 2-head-tall chibi rounded skull mage standing upright on two feet, smooth creamy cartoon skull with big glowing sky-blue eyes, wearing an oversized lavender-purple star-patterned wizard robe and pointed hat, holding a warm golden-cyan lantern staff. " + HUMANOID_STYLE_RULES,
   monster_zombie_3:
-    "Spooky-cute 2-head-tall chibi headless-style jack-o-lantern pumpkin ghost warrior standing upright on two feet, glowing carved pastel-orange pumpkin head, tattered lavender-black cloak, holding a tiny floating cyan spirit flame. " + HUMANOID_STYLE_RULES,
+    "Spooky-cute whimsical storybook 2-head-tall chibi pumpkin-lantern spirit knight standing upright on two feet, smooth glowing pastel-orange jack-o-lantern head with friendly smile, cozy lavender cloak, holding a cute floating cyan star-wisp. " + HUMANOID_STYLE_RULES,
   boss_zombie:
-    "Grand spooky-cute 2-head-tall chibi Necro Titan skeleton lich king standing upright on two feet, wearing a jagged icy-cyan crystal crown, dark royal purple tattered necromancer robes and ribcage armor, holding a glowing skull scepter with two floating blue soul-wisps. " + HUMANOID_STYLE_RULES,
+    "Grand spooky-cute whimsical storybook 2-head-tall chibi Necro Lich King standing upright on two feet, smooth rounded cartoon skull face, faceted icy-cyan crystal crown, royal purple star-trimmed wizard robes, holding a golden-and-cyan starlight skull scepter. " + HUMANOID_STYLE_RULES,
 
-  // Phase 4: Chibi Bipedal Gothic Vampire Monsters
+  // Phase 4: Whimsical Storybook Gothic Vampires
   monster_vampire_1:
-    "Cute chibi crimson-and-plum winged vampire bat creature hovering midair with two wide spread velvety bat wings and two tiny clawed feet (strictly a flying bat monster, NOT a four-legged animal), big ruby eyes and tiny fangs. " +
-    "Draw ONE single isolated creature in 3/4 side view facing STRICTLY LEFT. Pure transparent background, NO diorama base, NO pedestal, NO floor slab, NO ground shadow, NO text, NO border.",
+    "Whimsical storybook chibi plum-and-berry winged starlight bat creature hovering midair with two smooth scalloped velvet bat wings and two tiny feet (flying bat creature, NOT four-legged), big glossy ruby eyes, tiny cute fangs, little gold bell collar. " + STYLE_RULES,
   monster_vampire:
-    "Cute 2-head-tall chibi pale-skinned vampire noble boy standing upright on two feet, sleek dark hair, pointy ears, tiny white fangs, crimson high-collar velvet cape with pink rose brooch and gothic vest, holding a glowing crimson orb. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi vampire noble boy standing upright on two feet, smooth porcelain-pastel face, neat dark hair, tiny cute fangs, cozy crimson-and-gold velvet cape with pink rose clasp, holding a glowing ruby-crystal orb. " + HUMANOID_STYLE_RULES,
   monster_vampire_3:
-    "Cute 2-head-tall chibi gothic rose vampire knight standing upright on two feet, pale face with glowing red eyes, silver-and-crimson knight armor, flowing burgundy cape, wielding a slender crimson rapier sword. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi rose vampire knight standing upright on two feet, smooth pastel face with glossy ruby eyes, rounded silver-and-burgundy storybook armor, flowing plum cape, holding a shiny gold-hilted crimson crystal rapier. " + HUMANOID_STYLE_RULES,
   boss_vampire:
-    "Regal 2-head-tall chibi Blood Lord vampire sovereign standing upright on two feet, pale noble face with ruby eyes and fangs, ornate ruby-gold crown, sweeping high-collar scarlet royal cape, large dark bat wings behind back, wielding a glowing blood-ruby scepter. " + HUMANOID_STYLE_RULES,
+    "Grand whimsical storybook 2-head-tall chibi Blood Lord Vampire King standing upright on two feet, smooth pale-lavender face, ornate ruby-and-gold crown, sweeping scarlet star-trimmed royal cape, rounded plum bat wings, holding a glowing heart-ruby crystal scepter. " + HUMANOID_STYLE_RULES,
 
-  // Phase 5: Chibi Bipedal Abyssal Demon Monsters
+  // Phase 5: Whimsical Storybook Abyssal Demons
   monster_demon_1:
-    "Cute 2-head-tall chibi pastel-magenta baby demon imp standing upright on two feet, curved amber-gold horns, small bat wings on back, pointed demon tail, mischievous smile, holding a miniature obsidian trident. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi pastel-magenta baby demon imp standing upright on two stubby feet, smooth curved honey-gold horns, cute rounded bat wings, heart-tipped tail, playful grin, holding a tiny golden star-trident. " + HUMANOID_STYLE_RULES,
   monster_demon:
-    "Cute 2-head-tall chibi lilac-skinned abyssal demon mage standing upright on two feet, dark curved demon horns, starry violet-and-obsidian sorcerer cloak, floating violet-pink starfire wisps orbiting its hands. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi lavender-lilac demon star-mage standing upright on two feet, smooth rounded golden-banded horns, starry plum-and-violet wizard cloak, floating pastel-pink and cyan starlight wisps orbiting its hands. " + HUMANOID_STYLE_RULES,
   monster_demon_3:
-    "Cute 2-head-tall chibi upright magma dragonkin warrior standing upright on two strong legs (bipedal dragon humanoid stance, NOT four-legged), obsidian-and-coral scales, glowing fiery back crystals, stubby dragon wings, fiery claws. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chunky chibi upright magma dragonkin standing upright on two stubby legs (bipedal dragon character, NOT four-legged), smooth coral-and-plum rounded scales, glowing amber-crystal back spikes, cute stubby wings, glowing golden fire paws. " + HUMANOID_STYLE_RULES,
   boss_demon:
-    "Grand 2-head-tall chibi Great Demon King standing upright on two feet, large curved gold-banded obsidian horns, huge starry crimson-violet demon wings, dark obsidian armor with a glowing rainbow star-gem chest core, wielding an abyssal flame greatsword. " + HUMANOID_STYLE_RULES,
+    "Grand whimsical storybook 2-head-tall chibi Great Demon King standing upright on two sturdy feet, smooth curved gold-banded plum horns, starry violet-crimson wings, ornate dark-plum-and-gold fantasy armor with a glowing rainbow star-crystal chest gem, wielding a glowing golden-magenta starblade. " + HUMANOID_STYLE_RULES,
 };
 
 // PNG Encoder / Decoder
@@ -366,10 +369,10 @@ function readDotEnvKey() {
   return "";
 }
 
-async function generateCuteMonsterBuffer(apiKey, refB64, prompt) {
-  const inputPayload = refB64
+async function generateCuteMonsterBuffer(apiKey, refB64List, prompt) {
+  const inputPayload = Array.isArray(refB64List) && refB64List.length > 0
     ? [
-        { type: "image", mime_type: "image/jpeg", data: refB64 },
+        ...refB64List.map((data) => ({ type: "image", mime_type: "image/png", data })),
         { type: "text", text: prompt },
       ]
     : prompt;
@@ -432,9 +435,13 @@ async function main() {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || readDotEnvKey();
   if (!apiKey) throw new Error("Missing GEMINI_API_KEY");
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.mkdirSync(SCRATCH_RAW_DIR, { recursive: true });
 
-  const refB64 = fs.existsSync(STYLE_REF_PATH) ? fs.readFileSync(STYLE_REF_PATH).toString("base64") : "";
+  const refB64List = [REF_KILN_PATH, REF_LAB_PATH]
+    .filter((p) => fs.existsSync(p))
+    .map((p) => fs.readFileSync(p).toString("base64"));
+  if (refB64List.length === 0) {
+    throw new Error(`Building style references not found: ${REF_KILN_PATH}, ${REF_LAB_PATH}`);
+  }
 
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
   const onlySet = onlyArg
@@ -442,9 +449,6 @@ async function main() {
     : null;
 
   const entries = Object.entries(MONSTER_PROMPTS).filter(([id]) => !onlySet || onlySet.has(id));
-  if (entries.some(([id]) => id.includes("forest")) && !refB64) {
-    throw new Error(`Style reference not found: ${STYLE_REF_PATH}`);
-  }
   const failed = [];
   const CONCURRENCY = 4;
   let cursor = 0;
@@ -453,8 +457,7 @@ async function main() {
     while (cursor < entries.length) {
       const [id, prompt] = entries[cursor++];
       try {
-        const useRef = id.includes("forest") ? refB64 : "";
-        const rawBuf = await generateCuteMonsterBuffer(apiKey, useRef, prompt);
+        const rawBuf = await generateCuteMonsterBuffer(apiKey, refB64List, prompt);
         const img = decodeBuffer(rawBuf);
         const cleaned = hasTransparentCorners(img.width, img.height, img.rgba)
           ? cleanSparseAlpha(img.width, img.height, img.rgba)

@@ -39,7 +39,7 @@
 
   const BUILDING_POS = {
     ore_market: { x: -14.8, z: 6.4 },
-    gold_kiln: { x: -12.0, z: -4.2 },
+    gold_kiln: { x: -6.8, z: -4.2 },
     star_crystal_workshop: { x: 13.8, z: 6.4 },
     star_gold_mixer: { x: 12.8, z: -7.8 },
     fairy_shrine: { x: -12.6, z: -10.5 },
@@ -65,7 +65,17 @@
   ];
 
   const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.5배
+  const FAIRY_SPEED_UPGRADE_COSTS = [
+    null,
+    { tier: 2, amt: 100, mult: 1.15 },
+    { tier: 3, amt: 100, mult: 1.3225 },
+  ];
   const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 광석/별가루 리젠 속도 2배
+  const RESOURCE_SPEED_UPGRADE_COSTS = [
+    null,
+    { tier: 2, amt: 100, mult: 2.0, secText: "2초" },
+    { tier: 3, amt: 100, mult: 4.0, secText: "1초" },
+  ];
 
   const WALL_SPECS = [
     null,
@@ -78,43 +88,61 @@
   const BAG_CAPS = [15, 30, 50];
   const BAG_UPGRADE_COSTS = [500, 1000];
 
+  const SKILL_LEVEL_NAMES = ["", "일반", "강화"];
+
+  function getSkillLevelLabel(lv) {
+    return SKILL_LEVEL_NAMES[lv >= 2 ? 2 : 1] || "일반";
+  }
+
   const SKILL_EVOLUTIONS = [
     null,
     {
       stage: 1, name: "홍련의 불씨", element: "화염 · 순수 불꽃", icon: "🔥", reqLabLv: 0,
       vfxDesc: "작지만 고밀도로 응축된 순수 불꽃의 씨앗을 쏘아 보내는 기초 술식.",
-      maxLv: 3, cooldowns: [0, 0.70, 0.54, 0.40], radius: HERO_ATTACK_RANGE, damages: [0, 35, 54, 60],
-      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }, { tier: 1, amt: 60 }],
+      maxLv: 2, cooldowns: [0, 0.60, 0.50], radius: HERO_ATTACK_RANGE, damages: [0, 30, 50],
+      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }],
     },
     {
-      stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 2,
+      stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 1,
       vfxDesc: "고밀도로 응축된 차크라 회전 구체(나선환)를 적에게 돌진시켜 갈아낸 뒤 충격파로 터뜨리는 기술.",
-      maxLv: 3, cooldowns: [0, 0.65, 0.49, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 130, 147, 144],
-      costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 100 }, { tier: 1, amt: 120 }],
+      maxLv: 2, cooldowns: [0, 0.55, 0.45], radius: HERO_ATTACK_RANGE, damages: [0, 110, 135],
+      costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 120 }],
     },
     {
-      stage: 3, name: "심연의 수룡", element: "심해 · 격류의 수룡", icon: "🐉", reqLabLv: 3,
+      stage: 3, name: "심연의 수룡", element: "심해 · 격류의 수룡", icon: "🐉", reqLabLv: 2,
       vfxDesc: "깊은 바다의 격류가 거대한 용의 형상을 이루며 적을 집어삼키는 중급 오의.",
-      maxLv: 3, cooldowns: [0, 0.60, 0.44, 0.33], radius: HERO_ATTACK_RANGE, damages: [0, 300, 330, 330],
-      costs: [null, { tier: 2, amt: 60 }, { tier: 2, amt: 80 }, { tier: 2, amt: 100 }],
+      maxLv: 2, cooldowns: [0, 0.50, 0.40], radius: HERO_ATTACK_RANGE, damages: [0, 250, 300],
+      costs: [null, { tier: 1, amt: 150 }, { tier: 1, amt: 200 }],
     },
     {
-      stage: 4, name: "천공의 뇌전선풍", element: "폭풍 + 뇌전 · 진화 나선", icon: "⚡", reqLabLv: 4,
+      stage: 4, name: "천공의 뇌전선풍", element: "폭풍 + 뇌전 · 진화 나선", icon: "⚡", reqLabLv: 3,
       vfxDesc: "2단계의 '나선(회오리)'이 하늘의 뇌전과 결합해, 거대한 번개 폭풍의 소용돌이로 진화한 상위 술식.",
-      maxLv: 3, cooldowns: [0, 0.55, 0.42, 0.30], radius: HERO_ATTACK_RANGE, damages: [0, 825, 840, 750],
-      costs: [null, { tier: 2, amt: 120 }, { tier: 2, amt: 140 }, { tier: 2, amt: 160 }],
+      maxLv: 2, cooldowns: [0, 0.45, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 450, 540],
+      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 75 }],
     },
     {
-      stage: 5, name: "성운의 붕괴", element: "천체 · 우주 운석 강하", icon: "☄️", reqLabLv: 5,
+      stage: 5, name: "성운의 붕괴", element: "천체 · 우주 운석 강하", icon: "☄️", reqLabLv: 4,
       vfxDesc: "대기의 원소를 넘어 우주(천체)의 운석을 끌어내려 전장을 초토화.",
-      maxLv: 3, cooldowns: [0, 0.50, 0.38, 0.27], radius: HERO_ATTACK_RANGE, damages: [0, 2500, 2850, 2700],
-      costs: [null, { tier: 3, amt: 60 }, { tier: 3, amt: 80 }, { tier: 3, amt: 100 }],
+      maxLv: 2, cooldowns: [0, 0.40, 0.32], radius: HERO_ATTACK_RANGE, damages: [0, 1000, 1280],
+      costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 150 }],
     },
     {
-      stage: 6, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠", reqLabLv: 5,
-      vfxDesc: "은하수 빛 전장 + 3축 입체 마법진 + 작은 우주 탄생 초신성 폭발",
-      maxLv: 3, cooldowns: [0, 0.24, 0.20, 0.16], radius: HERO_ATTACK_RANGE, damages: [0, 4800, 6000, 6400],
-      costs: [null, { tier: 3, amt: 200 }, { tier: 3, amt: 250 }, { tier: 3, amt: 300 }],
+      stage: 6, name: "성좌의 심판", element: "성좌 · 황금 별빛 광선창", icon: "✨", reqLabLv: 4,
+      vfxDesc: "하늘에 열린 황금 성좌진에서 순수한 별빛 광선창이 연달아 강하해 적을 관통하는 천체 비술.",
+      maxLv: 2, cooldowns: [0, 0.36, 0.28], radius: HERO_ATTACK_RANGE, damages: [0, 2700, 2800],
+      costs: [null, { tier: 2, amt: 200 }, { tier: 2, amt: 250 }],
+    },
+    {
+      stage: 7, name: "은하의 소용돌이", element: "차원 · 시공 은하 소용돌이", icon: "🌌", reqLabLv: 5,
+      vfxDesc: "보랏빛 은하 차원문이 열리며 별빛 소용돌이가 적을 감싸고 성간 파동을 일으키는 초월 오의.",
+      maxLv: 2, cooldowns: [0, 0.30, 0.24], radius: HERO_ATTACK_RANGE, damages: [0, 4500, 4800],
+      costs: [null, { tier: 3, amt: 100 }, { tier: 3, amt: 150 }],
+    },
+    {
+      stage: 8, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠", reqLabLv: 5,
+      vfxDesc: "은하수 빛 전장 + 3축 입체 마법진 + 성스러운 별빛 정화 광휘",
+      maxLv: 2, cooldowns: [0, 0.22, 0.18], radius: HERO_ATTACK_RANGE, damages: [0, 6600, 7200],
+      costs: [null, { tier: 3, amt: 200 }, { tier: 3, amt: 300 }],
     },
   ];
 
@@ -154,6 +182,8 @@
       dim3: 0,
       bagLv: 0,
       speedUpgraded: false,
+      fairySpeedLv: 0,
+      resourceSpeedLv: 0,
       resourceSpeedUpgraded: false,
       goldKilnBuilt: false,
       starWorkshopBuilt: false,
@@ -200,12 +230,13 @@
   }
 
   function getActiveSkillSpec(skillStage, skillLv) {
-    const st = SKILL_EVOLUTIONS[Math.max(1, Math.min(6, skillStage || 1))];
+    const st = SKILL_EVOLUTIONS[Math.max(1, Math.min(SKILL_EVOLUTIONS.length - 1, skillStage || 1))];
     if (!st) return null;
     const lv = Math.max(1, Math.min(st.maxLv, skillLv || 1));
     return {
       stage: st.stage,
       lv,
+      lvLabel: getSkillLevelLabel(lv),
       name: st.name,
       element: st.element,
       icon: st.icon,
@@ -239,12 +270,16 @@
     BAG_CAPS,
     BAG_UPGRADE_COSTS,
     SPEED_UPGRADE_COST,
+    FAIRY_SPEED_UPGRADE_COSTS,
     RESOURCE_SPEED_UPGRADE_COST,
+    RESOURCE_SPEED_UPGRADE_COSTS,
+    SKILL_LEVEL_NAMES,
     SKILL_EVOLUTIONS,
     PHASE_THEMES,
     createDefaultState,
     getWallMaxHp,
     getHeroBagCap,
+    getSkillLevelLabel,
     getActiveSkillSpec,
   };
 })();

@@ -574,7 +574,7 @@
     ctx.textBaseline = "middle";
     const hasSub = Boolean(opts.subtitle);
     const maxTextW = boxW - (shieldBadge ? 176 : 64);
-    const fontSize = hasSub ? 56 : (rawText.length > 14 ? 52 : 62);
+    const fontSize = hasSub ? 64 : (rawText.length > 14 ? 60 : 72);
     ctx.font = `900 ${fontSize}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
     ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
     ctx.shadowBlur = 7;
@@ -584,7 +584,7 @@
     drawCanvasTextWithResourceIcons(ctx, rawText, textCenterX, titleY, fontSize, accentColor, "rgba(10, 8, 22, 0.95)", 7, maxTextW);
 
     if (hasSub) {
-      ctx.font = '800 38px "Pretendard", "Malgun Gothic", sans-serif';
+      ctx.font = '800 44px "Pretendard", "Malgun Gothic", sans-serif';
       ctx.lineWidth = 5;
       ctx.strokeText(opts.subtitle, textCenterX, pad + boxH * 0.74, maxTextW);
       ctx.fillStyle = "#e2e8f0";
@@ -1402,8 +1402,8 @@
       x: 0,
       y: 1.32,
       z: 0,
-      w: 2.65,
-      h: 0.62,
+      w: 3.1,
+      h: 0.74,
       renderOrder: 998,
     });
     root.add(labelSprite);
@@ -1416,8 +1416,8 @@
       x: 0,
       y: 2.05,
       z: 0,
-      w: 2.35,
-      h: 0.60,
+      w: 2.7,
+      h: 0.70,
       renderOrder: 999,
     });
     amountSprite.visible = false;
@@ -1881,8 +1881,8 @@
         x: 0,
         y: opts.overheadY != null ? opts.overheadY : 1.55,
         z: 0,
-        w: opts.overheadW || 2.65,
-        h: opts.overheadH || 0.62,
+        w: opts.overheadW || 3.1,
+        h: opts.overheadH || 0.74,
         accentColor: accentHex,
         borderColor: accentHex,
         renderOrder: 998,
@@ -2428,8 +2428,8 @@
       text: "대기 중",
       accentColor: accentHex,
       borderColor: accentHex,
-      w: 3.1,
-      h: 0.78,
+      w: 3.55,
+      h: 0.90,
     });
     topSprite.position.set(0, 2.35, 0);
     root.add(topSprite);
@@ -2438,8 +2438,8 @@
       text: "보관: 0",
       accentColor: "#f7dca1",
       borderColor: accentHex,
-      w: 2.5,
-      h: 0.66,
+      w: 2.9,
+      h: 0.78,
     });
     bottomSprite.position.set(0, 0.45, 1.35);
     root.add(bottomSprite);

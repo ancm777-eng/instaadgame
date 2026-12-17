@@ -62,8 +62,11 @@
   const BAG_CAPS = GR.BAG_CAPS;
   const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
   const SPEED_UPGRADE_COST = GR.SPEED_UPGRADE_COST || 100;
+  const FAIRY_SPEED_UPGRADE_COSTS = GR.FAIRY_SPEED_UPGRADE_COSTS || [null, { tier: 2, amt: 100, mult: 1.15 }, { tier: 3, amt: 100, mult: 1.3225 }];
   const RESOURCE_SPEED_UPGRADE_COST = GR.RESOURCE_SPEED_UPGRADE_COST || 100;
+  const RESOURCE_SPEED_UPGRADE_COSTS = GR.RESOURCE_SPEED_UPGRADE_COSTS || [null, { tier: 2, amt: 100, mult: 2.0, secText: "2초" }, { tier: 3, amt: 100, mult: 4.0, secText: "1초" }];
   const SKILL_EVOLUTIONS = GR.SKILL_EVOLUTIONS;
+  const getSkillLevelLabel = GR.getSkillLevelLabel || ((lv) => (lv >= 2 ? "강화" : "일반"));
   const PHASE_THEMES = GR.PHASE_THEMES;
 
   function createDefaultState() {
@@ -364,9 +367,9 @@
     if (state.skillLv < cur.maxLv) {
       const nextLv = state.skillLv + 1;
       const cost = cur.costs[nextLv];
-      return { action: "levelup", targetStage: state.skillStage, targetLv: nextLv, cost, title: `${cur.stage}단계 Lv.${nextLv} 강화` };
+      return { action: "levelup", targetStage: state.skillStage, targetLv: nextLv, cost, title: `${cur.stage}단계 [${cur.name}] ${getSkillLevelLabel(nextLv)}` };
     }
-    if (state.skillStage < 6) {
+    if (state.skillStage < SKILL_EVOLUTIONS.length - 1) {
       const nextDef = SKILL_EVOLUTIONS[state.skillStage + 1];
       const cost = nextDef.costs[1];
       return { action: "evolve", targetStage: nextDef.stage, targetLv: 1, cost, title: `${nextDef.stage}단계 [${nextDef.name}] 스킬 진화!` };
@@ -1111,7 +1114,9 @@
     3: "#38bdf8",
     4: "#fde047",
     5: "#e879f9",
-    6: "#fef08a",
+    6: "#38bdf8",
+    7: "#c084fc",
+    8: "#fef08a",
   };
 
   function damageMonster(m, rawDmg) {
@@ -1127,6 +1132,7 @@
         return;
       }
     }
+    m.lastHitStage = state.skillStage;
     m.hp -= rawDmg;
     m.hitFlashTimer = 0.14;
     if (runtime._dmgFloatCountThisCast < 6) {
@@ -1157,7 +1163,7 @@
       window.RenderPools.spawnSlashArc(tx, 1.05, tz, tx - player.x, 2.2);
     }
     if (window.SkillVFX) {
-      window.SkillVFX.castStageSkill(st, { x: player.x, z: player.z }, { x: tx, z: tz }, def.radius, [{ x: tx, z: tz }]);
+      window.SkillVFX.castStageSkill(st, { x: player.x, z: player.z }, { x: tx, z: tz }, def.radius, [{ x: tx, z: tz }], state.skillLv);
     }
 
     if (st === 1) {
@@ -1183,9 +1189,20 @@
       playTone(170, 0.20, "sawtooth", 0.06);
       playTone(360, 0.14, "triangle", 0.045);
     } else if (st === 6) {
-      runtime.genesisTimer = 0.7;
-      if (window.Engine) window.Engine.addShake(0.36);
-      playTone(260, 0.22, "triangle", 0.06);
+      // Constellation Judgment celestial lances
+      if (window.Engine) window.Engine.addShake(0.14);
+      playTone(760, 0.14, "sine", 0.055);
+      playTone(1040, 0.10, "triangle", 0.04);
+    } else if (st === 7) {
+      // Galaxy Vortex cosmic swirl
+      if (window.Engine) window.Engine.addShake(0.18);
+      playTone(440, 0.16, "sine", 0.055);
+      playTone(660, 0.14, "triangle", 0.045);
+    } else if (st === 8) {
+      runtime.genesisTimer = 0.55;
+      if (window.Engine) window.Engine.addShake(0.06);
+      playTone(528, 0.18, "sine", 0.05);
+      playTone(792, 0.16, "triangle", 0.035);
     }
   }
 
@@ -1491,7 +1508,8 @@
   }
 
   function updateHarvestAndLogistics(dt) {
-    const resRateMult = state.resourceSpeedUpgraded ? 2.0 : 1.0;
+    const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
+    const resRateMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
     // 1. Node respawn, hit wobble & hero harvest with parabolic flying item juice
     for (const node of runtime.farmNodes) {
       if (node.respawnTimer > 0) {
@@ -1967,9 +1985,12 @@
     const labInX = lab && lab.inX !== undefined ? lab.inX : BUILDING_POS.energy_lab_in.x;
     const labInZ = lab && lab.inZ !== undefined ? lab.inZ : BUILDING_POS.energy_lab_in.z;
 
+    const fairySpeedMult = Math.pow(1.15, Math.max(0, Math.min(2, state.fairySpeedLv || 0)));
+
     for (const f of runtime.fairies) {
       if (f.workCd > 0) f.workCd -= dt;
       const d = f.def;
+      const moveSpd = d.speed * fairySpeedMult;
       if (f.entity) f.entity._idle = false;
 
       // Stardust allies (Nami, Chopper): if Lab is Lv.3+ and Crystal Workshop is NOT built, wait at village center
@@ -1998,8 +2019,8 @@
         const dz = cz - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.35) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else if (f.entity) {
           f.entity._idle = true;
@@ -2015,8 +2036,8 @@
             const dz = f.targetNode.z - f.z;
             const dist = Math.hypot(dx, dz);
             if (dist > 1.0) {
-              f.x += (dx / dist) * d.speed * dt;
-              f.z += (dz / dist) * d.speed * dt;
+              f.x += (dx / dist) * moveSpd * dt;
+              f.z += (dz / dist) * moveSpd * dt;
               if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
             } else if (f.workCd <= 0) {
               f.workCd = 0.45;
@@ -2050,8 +2071,8 @@
         const dz = gz - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 1.8) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
@@ -2071,8 +2092,8 @@
           const dz = gk.outZ - f.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 1.4) {
-            f.x += (dx / dist) * d.speed * dt;
-            f.z += (dz / dist) * d.speed * dt;
+            f.x += (dx / dist) * moveSpd * dt;
+            f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
           } else if (gk.outCount > 0) {
             const amt = gk.outCount;
@@ -2094,8 +2115,8 @@
           const dz = sw.outZ - f.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 1.4) {
-            f.x += (dx / dist) * d.speed * dt;
-            f.z += (dz / dist) * d.speed * dt;
+            f.x += (dx / dist) * moveSpd * dt;
+            f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
           } else if (sw.outCount > 0) {
             const amt = sw.outCount;
@@ -2118,8 +2139,8 @@
           const dz = uniTile.z - f.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 1.4) {
-            f.x += (dx / dist) * d.speed * dt;
-            f.z += (dz / dist) * d.speed * dt;
+            f.x += (dx / dist) * moveSpd * dt;
+            f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
           } else {
             let pickedAny = false;
@@ -2143,8 +2164,8 @@
         const dz = tz - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 1.2) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
@@ -2165,8 +2186,8 @@
         const dz = cz - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 1.2) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           if (om && om.cash > 0) {
@@ -2186,8 +2207,8 @@
         const dz = sz - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 1.4) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
@@ -2205,8 +2226,8 @@
         const dz = labInZ - f.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 1.3) {
-          f.x += (dx / dist) * d.speed * dt;
-          f.z += (dz / dist) * d.speed * dt;
+          f.x += (dx / dist) * moveSpd * dt;
+          f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
         } else {
           const count = f.bag.length;
@@ -2324,7 +2345,11 @@
           Engine.unitGroup.remove(m.entity.root);
         }
         state.gems += m.cash;
-        spawnBurstVfx(m.x, 0.8, m.z, 0x4ade80, 5);
+        if (m.lastHitStage === 8) {
+          spawnShockwaveRing(m.x, 0.25, m.z, 0xfef08a, 1.8, 0.45);
+        } else {
+          spawnBurstVfx(m.x, 0.8, m.z, 0x4ade80, 5);
+        }
         spawnFloatingText(m.x, 1.8, m.z, `+💵 ${m.cash}`, "#4ade80");
         runtime.monsters.splice(i, 1);
         continue;
@@ -2548,7 +2573,7 @@
     const curSkill = SKILL_EVOLUTIONS[state.skillStage];
     const curCd = getSkillCooldown(curSkill);
     setText("ui-skill-ico", curSkill.icon);
-    setText("ui-skill-stage", `${curSkill.stage}단계 · Lv.${state.skillLv}`);
+    setText("ui-skill-stage", `${curSkill.stage}단계 · ${getSkillLevelLabel(state.skillLv)}`);
     setText("ui-skill-name", curSkill.name);
     const cdEl = document.getElementById("ui-skill-cd");
     if (cdEl) cdEl.style.height = `${Math.max(0, Math.min(100, (runtime.skillCooldown / Math.max(0.01, curCd)) * 100))}%`;
@@ -2601,7 +2626,7 @@
       skDot.style.display = canSk ? "block" : "none";
     }
     const bossNeedSkill = !state.allCleared && state.stage % STAGES_PER_PHASE === 0 && state.skillStage < (getCurrentPhase() + 1);
-    const guideSkillReady = (state.tutStep || 1) === 4 && state.dim1 >= 40;
+    const guideSkillReady = (state.tutStep || 1) === 5 && state.dim1 >= 40;
     const skillBtn = document.getElementById("btn-open-skills");
     if (skillBtn) skillBtn.classList.toggle("qa-highlight", bossNeedSkill || guideSkillReady);
 
@@ -2609,7 +2634,7 @@
       const shopKey = [
         runtime.shopTab, state.gems, state.dim1, state.dim2, state.dim3,
         res.gold || 0, res.star_crystal || 0, res.philosopher_stone || 0,
-        state.bagLv, state.speedUpgraded ? 1 : 0, state.resourceSpeedUpgraded ? 1 : 0,
+        state.bagLv, state.speedUpgraded ? 1 : 0, state.fairySpeedLv || 0, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0),
         state.wallLv, Math.ceil(state.gateHp), state.labLv,
         state.skillStage, state.skillLv, state.stage, state.fairyCount,
         runtime.highlightCardId || "", state.tutStep || 1,
@@ -2716,26 +2741,71 @@
           syncHUD(true);
         }, false, "speed_upgrade", Boolean(spdMissing));
 
-      // Resource Production / Harvest Speed 2x Upgrade (costs 100 dim2)
-      const isResSpdMax = Boolean(state.resourceSpeedUpgraded);
-      const hasResDim2 = curDim2 >= RESOURCE_SPEED_UPGRADE_COST;
-      let resSpdMissing = null;
-      if (!isResSpdMax && !hasResDim2 && !hasObtained("dim2")) {
-        resSpdMissing = getMissingProducerForEnergyTier(2);
+      // Fairy Move Speed 2-Stage Upgrade (Lv.1: 1.15x @ 100 dim2, Lv.2: 1.3225x @ 100 dim3)
+      const fairySpdLv = Math.max(0, Math.min(2, state.fairySpeedLv || 0));
+      const isFairySpdMax = fairySpdLv >= 2;
+      const nextFairySpd = !isFairySpdMax ? FAIRY_SPEED_UPGRADE_COSTS[fairySpdLv + 1] : null;
+      const hasFairySpdEnergy = Boolean(nextFairySpd && getEnergyAmount(nextFairySpd.tier) >= nextFairySpd.amt);
+      let fairySpdMissing = null;
+      if (nextFairySpd && !hasFairySpdEnergy && !hasObtained(`dim${nextFairySpd.tier}`)) {
+        fairySpdMissing = getMissingProducerForEnergyTier(nextFairySpd.tier);
       }
-      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 리젠 속도 2배 강화", isResSpdMax ? "Lv.1/1 (2.0×)" : "Lv.0/1",
-        isResSpdMax ? "광석·별가루 리젠 속도 2배 강화 완료!" : "광석·별가루 채집장 리젠 속도 2배 (4초 → 2초) · 필요: 🔴 2차 차원 에너지 100",
-        isResSpdMax ? "MAX" : `🔴 ${RESOURCE_SPEED_UPGRADE_COST}`,
-        isResSpdMax || !hasResDim2,
+      const curFairyMult = Math.pow(1.15, fairySpdLv);
+      const curFairyPct = Math.round(curFairyMult * 100);
+      const nextFairyPct = nextFairySpd ? Math.round(nextFairySpd.mult * 100) : curFairyPct;
+      const fairySpdBadge = fairySpdLv === 0
+        ? "Lv.0/2"
+        : `Lv.${fairySpdLv}/2 (${curFairyMult.toFixed(2)}×)`;
+      const fairySpdDesc = isFairySpdMax
+        ? `동료 이동 속도 2단계 강화 완료! (누적 ${curFairyPct}% · +15% × 2단계)`
+        : `동료 이동 속도 1.15배 증가 (${curFairyPct}% → ${nextFairyPct}%) · 필요: ${ENERGY_META[nextFairySpd.tier].icon} ${ENERGY_META[nextFairySpd.tier].name} ${nextFairySpd.amt}`;
+      addCard(getArcaneIconHtml("speed"), "동료 이동 속도 강화", fairySpdBadge,
+        fairySpdDesc,
+        isFairySpdMax ? "MAX" : `${ENERGY_META[nextFairySpd.tier].icon} ${nextFairySpd.amt}`,
+        isFairySpdMax || !hasFairySpdEnergy,
+        () => {
+          if (fairySpdMissing) {
+            showReqBuildingModal(fairySpdMissing);
+            return;
+          }
+          if (isFairySpdMax || !nextFairySpd || !hasFairySpdEnergy) return;
+          addEnergyAmount(nextFairySpd.tier, -nextFairySpd.amt);
+          state.fairySpeedLv = fairySpdLv + 1;
+          const multNow = Math.pow(1.15, state.fairySpeedLv);
+          showToast(`⚡ 동료 이동 속도 ${state.fairySpeedLv}단계 (${multNow.toFixed(2)}배) 강화 완료!`);
+          playTone(1010, 0.16, "triangle", 0.10);
+          syncHUD(true);
+        }, false, "fairy_speed_upgrade", Boolean(fairySpdMissing));
+
+      // Resource Production / Harvest Speed 2-Stage Upgrade (Lv.1: 2x @ 100 dim2, Lv.2: 4x @ 100 dim3)
+      const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
+      const isResSpdMax = resSpdLv >= 2;
+      const nextResSpd = !isResSpdMax ? RESOURCE_SPEED_UPGRADE_COSTS[resSpdLv + 1] : null;
+      const hasResSpdEnergy = Boolean(nextResSpd && getEnergyAmount(nextResSpd.tier) >= nextResSpd.amt);
+      let resSpdMissing = null;
+      if (nextResSpd && !hasResSpdEnergy && !hasObtained(`dim${nextResSpd.tier}`)) {
+        resSpdMissing = getMissingProducerForEnergyTier(nextResSpd.tier);
+      }
+      const curResMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
+      const curResSec = resSpdLv >= 2 ? "1초" : resSpdLv === 1 ? "2초" : "4초";
+      const resSpdBadge = resSpdLv === 0 ? "Lv.0/2" : `Lv.${resSpdLv}/2 (${curResMult.toFixed(1)}×)`;
+      const resSpdDesc = isResSpdMax
+        ? "광석·별가루 리젠 속도 4배 (1초) 강화 완료!"
+        : `광석·별가루 채집장 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${curResSec} → ${nextResSpd.secText}) · 필요: ${ENERGY_META[nextResSpd.tier].icon} ${ENERGY_META[nextResSpd.tier].name} ${nextResSpd.amt}`;
+      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 리젠 속도 강화", resSpdBadge,
+        resSpdDesc,
+        isResSpdMax ? "MAX" : `${ENERGY_META[nextResSpd.tier].icon} ${nextResSpd.amt}`,
+        isResSpdMax || !hasResSpdEnergy,
         () => {
           if (resSpdMissing) {
             showReqBuildingModal(resSpdMissing);
             return;
           }
-          if (isResSpdMax || !hasResDim2) return;
-          addEnergyAmount(2, -RESOURCE_SPEED_UPGRADE_COST);
+          if (isResSpdMax || !nextResSpd || !hasResSpdEnergy) return;
+          addEnergyAmount(nextResSpd.tier, -nextResSpd.amt);
+          state.resourceSpeedLv = resSpdLv + 1;
           state.resourceSpeedUpgraded = true;
-          showToast("⚡ 광석·별가루 리젠 속도 2배 강화 완료!");
+          showToast(`⚡ 광석·별가루 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) 강화 완료!`);
           playTone(1046, 0.16, "triangle", 0.10);
           syncHUD(true);
         }, false, "resource_speed_upgrade", Boolean(resSpdMissing));
@@ -2832,19 +2902,20 @@
         } : null);
     } else if (runtime.shopTab === "skills") {
       const nextSpec = getNextSkillUpgradeSpec();
+      const maxStage = SKILL_EVOLUTIONS.length - 1;
       const calcDps = (d, lv) => Math.round((d.damages[lv] || 0) / Math.max(0.01, d.cooldowns[lv] || 1));
-      for (let s = 1; s <= 6; s++) {
+      for (let s = 1; s <= maxStage; s++) {
         const def = SKILL_EVOLUTIONS[s];
         const isCurrent = state.skillStage === s;
         const isDone = state.skillStage > s;
         const isNextEvo = nextSpec && nextSpec.action === "evolve" && nextSpec.targetStage === s;
         const isCurLvUp = isCurrent && nextSpec && nextSpec.action === "levelup";
 
-        let btnTxt = isDone ? "진화 완료" : isCurrent ? (s === 6 ? "최종 완성" : "MAX") : "잠김";
+        let btnTxt = isDone ? "진화 완료" : isCurrent ? (s === maxStage ? "최종 완성" : "MAX") : "잠김";
         let canClick = false;
         let missingProd = null;
         if (isCurLvUp) {
-          btnTxt = `Lv.${nextSpec.targetLv} (${ENERGY_META[nextSpec.cost.tier].icon} ${nextSpec.cost.amt})`;
+          btnTxt = `${getSkillLevelLabel(nextSpec.targetLv)} (${ENERGY_META[nextSpec.cost.tier].icon} ${nextSpec.cost.amt})`;
           canClick = getEnergyAmount(nextSpec.cost.tier) >= nextSpec.cost.amt;
           if (!canClick) missingProd = getMissingProducerForEnergyTier(nextSpec.cost.tier);
         } else if (isNextEvo) {
@@ -2876,10 +2947,10 @@
         } else if (isDone) {
           dpsLine = `<br>최대 초당 공격력: ${calcDps(def, def.maxLv).toLocaleString()}`;
         } else {
-          dpsLine = `<br>진화 시 초당 공격력: <b>${calcDps(def, 1).toLocaleString()}</b>${def.maxLv > 1 ? ` (최대 ${calcDps(def, def.maxLv).toLocaleString()})` : ""}${reqLabNote}`;
+          dpsLine = `<br>진화 시 초당 공격력: <b>${calcDps(def, 1).toLocaleString()}</b>${def.maxLv > 1 ? ` (강화 시 ${calcDps(def, def.maxLv).toLocaleString()})` : ""}${reqLabNote}`;
         }
 
-        addCard(def.icon, `${s}단계 · ${def.name}`, isCurrent ? `Lv.${state.skillLv}/${def.maxLv}` : (isDone ? "완료" : ""),
+        addCard(def.icon, `${s}단계 · ${def.name}`, isCurrent ? getSkillLevelLabel(state.skillLv) : (isDone ? "완료" : ""),
           `<b>${def.element}</b>${dpsLine}<br>${def.vfxDesc}`,
           btnTxt, !canClick,
           () => {
@@ -2890,7 +2961,7 @@
             addEnergyAmount(nextSpec.cost.tier, -nextSpec.cost.amt);
             state.skillStage = nextSpec.targetStage;
             state.skillLv = nextSpec.targetLv;
-            showToast(`✨ ${def.name} ${nextSpec.action === "evolve" ? "스킬 진화!" : `Lv.${state.skillLv} 달성!`}`);
+            showToast(`✨ ${def.name} ${nextSpec.action === "evolve" ? "스킬 진화!" : `${getSkillLevelLabel(state.skillLv)} 달성!`}`);
             playTone(880, 0.14, "triangle", 0.06);
             syncHUD(true);
           }, isCurrent, null, Boolean(missingProd));
@@ -3062,6 +3133,11 @@
       if (parsed && parsed.state) {
         state = { ...createDefaultState(), ...parsed.state };
         state.stage = Math.max(1, Math.min(TOTAL_STAGES, Number(state.stage) || 1));
+        state.skillStage = Math.max(1, Math.min(SKILL_EVOLUTIONS.length - 1, Number(state.skillStage) || 1));
+        state.skillLv = Math.max(1, Math.min(2, Number(state.skillLv) || 1));
+        state.fairySpeedLv = Math.max(0, Math.min(2, Number(state.fairySpeedLv) || 0));
+        state.resourceSpeedLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? (Number(state.resourceSpeedLv) || 0) : (state.resourceSpeedUpgraded ? 1 : 0)));
+        if (state.resourceSpeedLv > 0) state.resourceSpeedUpgraded = true;
         state.resources = { ...createDefaultState().resources, ...(parsed.state.resources || {}) };
         if (parsed.state.storages) {
           state.resources.ore += (parsed.state.storages.storage_ore || []).length;
@@ -3089,8 +3165,8 @@
       if ((state.resources.star_crystal || 0) > 0 || countInBags("star_crystal") > 0) state.obtained.star_crystal = true;
       if ((state.resources.philosopher_stone || 0) > 0 || countInBags("philosopher_stone") > 0) state.obtained.philosopher_stone = true;
       if (state.dim1 > 0 || state.fairyCount > 0 || state.skillStage > 1 || state.skillLv > 1) state.obtained.dim1 = true;
-      if (state.dim2 > 0 || state.fairyCount >= 3 || state.skillStage >= 3) state.obtained.dim2 = true;
-      if (state.dim3 > 0 || state.skillStage >= 5) state.obtained.dim3 = true;
+      if (state.dim2 > 0 || state.fairyCount >= 3 || state.skillStage >= 4 || state.fairySpeedLv >= 1 || state.resourceSpeedLv >= 1) state.obtained.dim2 = true;
+      if (state.dim3 > 0 || state.skillStage >= 7 || state.fairySpeedLv >= 2 || state.resourceSpeedLv >= 2) state.obtained.dim3 = true;
     } catch (e) {}
   }
 
@@ -3103,17 +3179,17 @@
     dim1: {
       title: "🔮 1차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.1~2 생산 (별가루 5 → 10~15개)",
-      use: "동료 1·2명 소환(50/80), 스킬 1~2단계 연성 (Lv.3 승급 시 2차로 10:1 자동 전환)",
+      use: "동료 1·2명 소환(50/80), 스킬 1~3단계 연성 (Lv.3 승급 시 2차로 10:1 자동 전환)",
     },
     dim2: {
       title: "🔴 2차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.3~4 생산 (별빛 결정 2 → 10~20개)",
-      use: "동료 3·4명 소환(50/120), 이동·자원 속도 강화(100), 스킬 3~4단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
+      use: "동료 3·4명 소환(50/120), 이동·동료1차·자원 속도 강화(100), 스킬 4~6단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
     },
     dim3: {
       title: "🌟 3차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.5 생산 (현자의 돌 1 → 20개)",
-      use: "스킬 5~6단계 최종 창세 연성술 진화",
+      use: "동료 이동·자원 속도 2차 강화(100), 스킬 7~8단계 최종 창세 연성술 진화",
     },
     ore: {
       title: `<svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg> 광석`,
@@ -3169,7 +3245,22 @@
     _domAbortController = typeof AbortController === "function" ? new AbortController() : null;
     const sigOpt = _domAbortController ? { signal: _domAbortController.signal } : undefined;
 
-    window.addEventListener("keydown", (e) => input.keys.add(e.code), sigOpt);
+    window.addEventListener("keydown", (e) => {
+      input.keys.add(e.code);
+      if (!e.repeat && !runtime.shopOpen && window.SkillVFX) {
+        const m = /^Digit([1-8])$/.exec(e.code);
+        if (m) {
+          const st = Number(m[1]);
+          const previewLv = e.shiftKey ? 2 : 1;
+          const def = SKILL_EVOLUTIONS[st];
+          const alive = runtime.monsters.find((mob) => mob && mob.hp > 0);
+          const tx = alive ? alive.x : player.x + 5.0;
+          const tz = alive ? alive.z : player.z;
+          window.SkillVFX.castStageSkill(st, { x: player.x, z: player.z }, { x: tx, z: tz }, def ? def.radius : 4.5, [{ x: tx, z: tz }], previewLv);
+          if (def) showToast(`✨ ${st}단계 · ${def.name} [${getSkillLevelLabel(previewLv)}] 미리보기`);
+        }
+      }
+    }, sigOpt);
     window.addEventListener("keyup", (e) => input.keys.delete(e.code), sigOpt);
 
     const joyZone = document.getElementById("joystick-zone");
@@ -3440,8 +3531,8 @@
     1: { title: "1. 광석 캐서 가방 업그레이드", desc: "광석을 캐서 원석 교역소에 팔아 💵 500원을 모은 뒤, 하단 [🏰 성장·성벽] 메뉴에서 [🎒 가방 확장]을 구매하세요!" },
     2: { title: "2. 연구실 Lv.1 지어보기", desc: "💵 400원을 모아 북쪽 [🔮 몽글몽글 연구실] 건설 타일 위로 올라가세요!" },
     3: { title: "3. 별가루 캐서 1차 에너지 만들기", desc: "남동쪽에서 별가루 5개를 캐서 북쪽 연구실 투입구에 넣고 우측 타일에서 🔮 1차 에너지를 수거하세요!" },
-    4: { title: "4. 스킬 레벨업 해보기", desc: "🔮 1차 에너지 40개를 모아 [✨ 스킬 진화] 버튼에서 1단계 Lv.2로 강화하세요!" },
-    5: { title: "5. 1번째 동료(광석) 소환하기", desc: "🔮 1차 에너지 50개를 모아 북서쪽 [🏴‍☠️ 동료 소환] 타일에서 1번째 동료를 소환하세요!" },
+    4: { title: "4. 1번째 동료(광석) 소환하기", desc: "🔮 1차 에너지 50개를 모아 북서쪽 [🏴‍☠️ 동료 소환] 타일에서 1번째 동료를 소환하세요!" },
+    5: { title: "5. 스킬 강화 해보기", desc: "🔮 1차 에너지 40개를 모아 [✨ 스킬 진화] 버튼에서 1단계 [강화]로 업그레이드하세요!" },
     6: { title: "6. 금 나와라 뚝딱 가마 지어보기", desc: "💵 1,000원을 모아 서쪽 [🔥 금 나와라 뚝딱 가마] 건설 타일 위로 올라가세요!" },
   };
 
@@ -3615,28 +3706,9 @@
         msg = `남동쪽 별빛 채집지에서 별가루 5개를 캐세요! (${runtime.labInputQueue.length}/5)`;
       }
     } else if (stepNum === 4) {
-      if (state.skillStage > 1 || state.skillLv >= 2) {
+      if (state.fairyCount >= 1) {
         state.tutStep = 5;
         triggerTutorialStepPopup(5);
-        return;
-      }
-      if (state.dim1 >= 40) {
-        target = { x: player.x, z: player.z };
-        msg = "🔮 40 달성! 우측 하단 [✨ 스킬 진화]에서 Lv.2로 레벨업하세요!";
-      } else if (state.labStored[1] > 0) {
-        target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
-        msg = `🔮 연구소 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/40)`;
-      } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
-        target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
-        msg = `연구실에 별가루를 넣어 🔮 40개를 모으세요! (${state.dim1}/40)`;
-      } else {
-        target = { x: 7.8, z: 14.2 };
-        msg = `별가루를 캐서 연구실에 넣고 🔮 40개를 모으세요! (${state.dim1}/40)`;
-      }
-    } else if (stepNum === 5) {
-      if (state.fairyCount >= 1) {
-        state.tutStep = 6;
-        triggerTutorialStepPopup(6);
         return;
       }
       if (state.dim1 >= 50) {
@@ -3651,6 +3723,25 @@
       } else {
         target = { x: 7.8, z: 14.2 };
         msg = `별가루를 캐서 연구실에 넣고 🔮 50개를 모으세요! (${state.dim1}/50)`;
+      }
+    } else if (stepNum === 5) {
+      if (state.skillStage > 1 || state.skillLv >= 2) {
+        state.tutStep = 6;
+        triggerTutorialStepPopup(6);
+        return;
+      }
+      if (state.dim1 >= 40) {
+        target = { x: player.x, z: player.z };
+        msg = "🔮 40 달성! 우측 하단 [✨ 스킬 진화]에서 1단계 [강화]로 업그레이드하세요!";
+      } else if (state.labStored[1] > 0) {
+        target = { x: BUILDING_POS.energy_lab_tile.x, z: BUILDING_POS.energy_lab_tile.z };
+        msg = `🔮 연구소 에너지 타일에서 1차 에너지를 수거하세요! (${state.dim1}/40)`;
+      } else if (starCount > 0 || (state.resources && state.resources.stardust > 0)) {
+        target = { x: BUILDING_POS.energy_lab_in.x, z: BUILDING_POS.energy_lab_in.z };
+        msg = `연구실에 별가루를 넣어 🔮 40개를 모으세요! (${state.dim1}/40)`;
+      } else {
+        target = { x: 7.8, z: 14.2 };
+        msg = `별가루를 캐서 연구실에 넣고 🔮 40개를 모으세요! (${state.dim1}/40)`;
       }
     } else if (stepNum === 6) {
       if (state.goldKilnBuilt) {
