@@ -52,8 +52,8 @@
     null,
     { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 0, reqSkillLv: 0, inputType: "stardust", inputAmt: 5, out: { 1: 10 }, desc: "별가루 5 → 🔮 1차 10 (즉시)" },
     { lv: 2, cost: 1500, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 2, inputType: "stardust", inputAmt: 5, out: { 1: 15 }, desc: "별가루 5 → 🔮 1차 15 (즉시)" },
-    { lv: 3, cost: 3000, reqGold: 5, reqCrystal: 0, reqStone: 0, reqSkillStage: 3, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시)" },
-    { lv: 4, cost: 5000, reqGold: 10, reqCrystal: 10, reqStone: 0, reqSkillStage: 4, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 20 }, desc: "별빛 결정 2 → 🔴 2차 20 (즉시)" },
+    { lv: 3, cost: 3000, reqGold: 10, reqCrystal: 0, reqStone: 0, reqSkillStage: 3, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시)" },
+    { lv: 4, cost: 5000, reqGold: 20, reqCrystal: 10, reqStone: 0, reqSkillStage: 4, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 20 }, desc: "별빛 결정 2 → 🔴 2차 20 (즉시)" },
     { lv: 5, cost: 20000, reqGold: 0, reqCrystal: 0, reqStone: 5, reqSkillStage: 6, reqSkillLv: 2, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 20 }, desc: "현자의 돌 1 → 🌟 3차 20 (즉시)" },
   ];
 
@@ -81,9 +81,9 @@
     null,
     { lv: 1, hp: 1000, cost: 0, reqGold: 0, reqCrystal: 0 },
     { lv: 2, hp: 2000, cost: 2000, reqGold: 0, reqCrystal: 0 },
-    { lv: 3, hp: 5000, cost: 4000, reqGold: 4, reqCrystal: 0 },
-    { lv: 4, hp: 7000, cost: 10000, reqGold: 8, reqCrystal: 4 },
-    { lv: 5, hp: 10000, cost: 20000, reqGold: 12, reqCrystal: 10 },
+    { lv: 3, hp: 5000, cost: 4000, reqGold: 5, reqCrystal: 0 },
+    { lv: 4, hp: 7000, cost: 10000, reqGold: 10, reqCrystal: 4 },
+    { lv: 5, hp: 10000, cost: 20000, reqGold: 15, reqCrystal: 10 },
   ];
   const BAG_CAPS = [15, 30, 50];
   const BAG_UPGRADE_COSTS = [500, 1000];
@@ -118,31 +118,31 @@
       stage: 4, name: "천공의 벼락", element: "뇌전 · 천둥 벼락", icon: "⚡", reqLabLv: 3,
       vfxDesc: "검푸른 뇌운에서 강렬한 천둥 벼락이 내리꽂혀 적을 강타하는 상위 뇌전 술식.",
       maxLv: 2, cooldowns: [0, 0.45, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 450, 540],
-      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 75 }],
+      costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 100 }],
     },
     {
       stage: 5, name: "성운의 붕괴", element: "천체 · 우주 운석 강하", icon: "☄️", reqLabLv: 4,
       vfxDesc: "대기의 원소를 넘어 우주(천체)의 운석을 끌어내려 전장을 초토화.",
       maxLv: 2, cooldowns: [0, 0.40, 0.32], radius: HERO_ATTACK_RANGE, damages: [0, 1000, 1280],
-      costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 150 }],
+      costs: [null, { tier: 2, amt: 150 }, { tier: 2, amt: 200 }],
     },
     {
       stage: 6, name: "성좌의 심판", element: "성좌 · 신성한 홀리크로스", icon: "✝️", reqLabLv: 4,
       vfxDesc: "하늘의 성좌에서 거대한 황금빛 홀리크로스가 강하해 신성한 빛의 십자가로 심판하는 천체 비술.",
       maxLv: 2, cooldowns: [0, 0.36, 0.28], radius: HERO_ATTACK_RANGE, damages: [0, 2700, 2800],
-      costs: [null, { tier: 2, amt: 200 }, { tier: 2, amt: 250 }],
+      costs: [null, { tier: 2, amt: 250 }, { tier: 2, amt: 300 }],
     },
     {
       stage: 7, name: "은하의 소용돌이", element: "차원 · 시공 은하 소용돌이", icon: "🌌", reqLabLv: 5,
       vfxDesc: "보랏빛 은하 차원문이 열리며 별빛 소용돌이가 적을 감싸고 성간 파동을 일으키는 초월 오의.",
       maxLv: 2, cooldowns: [0, 0.30, 0.24], radius: HERO_ATTACK_RANGE, damages: [0, 4500, 4800],
-      costs: [null, { tier: 3, amt: 50 }, { tier: 3, amt: 100 }],
+      costs: [null, { tier: 3, amt: 100 }, { tier: 3, amt: 150 }],
     },
     {
       stage: 8, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠", reqLabLv: 5,
       vfxDesc: "찬란한 일곱 빛깔 무지개 아치와 쏟아지는 별빛 결정이 전장을 정화하는 궁극의 창세 비술.",
       maxLv: 2, cooldowns: [0, 0.22, 0.18], radius: HERO_ATTACK_RANGE, damages: [0, 6600, 7200],
-      costs: [null, { tier: 3, amt: 150 }, { tier: 3, amt: 200 }],
+      costs: [null, { tier: 3, amt: 200 }, { tier: 3, amt: 250 }],
     },
   ];
 
