@@ -68,13 +68,13 @@ const MONSTER_PROMPTS = {
   boss_vampire:
     "Grand whimsical storybook 2-head-tall chibi Blood Lord Vampire King standing upright on two feet, smooth pale-lavender face, ornate ruby-and-gold crown, sweeping scarlet star-trimmed royal cape, rounded plum bat wings, holding a glowing heart-ruby crystal scepter. " + HUMANOID_STYLE_RULES,
 
-  // Phase 5: Whimsical Storybook Abyssal Demons
+  // Phase 5: Whimsical Storybook Abyssal Demons (Gargoyle, Evil Spirit Shaman, Death Knight)
   monster_demon_1:
-    "Whimsical storybook 2-head-tall chibi pastel-magenta baby demon imp standing upright on two stubby feet, smooth curved honey-gold horns, cute rounded bat wings, heart-tipped tail, playful grin, holding a tiny golden star-trident. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chibi dark stone Gargoyle creature hovering/perching upright on two stubby clawed feet, smooth rounded slate-violet carved stone skin, curved obsidian-gold horns, sculpted scalloped stone bat wings, glowing amber-ruby eyes, cute fangs, tiny purple mana-crystal runes glowing on its chest. " + HUMANOID_STYLE_RULES,
   monster_demon:
-    "Whimsical storybook 2-head-tall chibi lavender-lilac demon star-mage standing upright on two feet, smooth rounded golden-banded horns, starry plum-and-violet wizard cloak, floating pastel-pink and cyan starlight wisps orbiting its hands. " + HUMANOID_STYLE_RULES,
+    "Spooky-cute whimsical storybook 2-head-tall chibi Evil Spirit Shaman standing upright on two stubby feet, wearing a tattered dark-plum-and-indigo hooded shaman cloak with glowing gold-rune trim and cute miniature bone-charm necklace, glowing cyan-violet eyes peeking from under the hood, holding a gnarled wooden skull-lantern totem staff with orbiting ghostly cyan and lilac spirit wisps. " + HUMANOID_STYLE_RULES,
   monster_demon_3:
-    "Whimsical storybook 2-head-tall chunky chibi upright magma dragonkin standing upright on two stubby legs (bipedal dragon character, NOT four-legged), smooth coral-and-plum rounded scales, glowing amber-crystal back spikes, cute stubby wings, glowing golden fire paws. " + HUMANOID_STYLE_RULES,
+    "Whimsical storybook 2-head-tall chunky chibi Death Knight standing upright on two sturdy armored boots, smooth rounded dark obsidian-and-crimson fantasy plate armor with curved horned knight helm, glowing icy-violet eyes inside the helmet visor, flowing tattered dark-purple cape, wielding a large glowing runed obsidian-and-magenta greatsword. " + HUMANOID_STYLE_RULES,
   boss_demon:
     "Grand whimsical storybook 2-head-tall chibi Great Demon King standing upright on two sturdy feet, smooth curved gold-banded plum horns, starry violet-crimson wings, ornate dark-plum-and-gold fantasy armor with a glowing rainbow star-crystal chest gem, wielding a glowing golden-magenta starblade. " + HUMANOID_STYLE_RULES,
 };

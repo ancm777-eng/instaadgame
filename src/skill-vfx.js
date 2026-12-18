@@ -1136,10 +1136,10 @@
   // Stage 4: 천공의 벼락 (Heavenly Thunderbolt - Multi-Branched Sky-to-Ground Lightning Strike)
   // ---------------------------------------------------------------------------
   function playStage4(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, isEnhanced ? 1.95 : 1.65, 0.85);
+    const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, (isEnhanced ? 1.95 : 1.65) * 0.25, 0.85);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
-    const groundReticle = makeCirclePlane("elem_circle", 0xfde047, Math.max(2.1, radius * (isEnhanced ? 0.95 : 0.78)), 0.88);
+    const groundReticle = makeCirclePlane("elem_circle", 0xfde047, Math.max(2.1, radius * (isEnhanced ? 0.95 : 0.78)) * 0.2, 0.78);
     groundReticle.position.set(targetPos.x, 0.10, targetPos.z);
 
     const strikeSpecs = isEnhanced
@@ -1209,7 +1209,7 @@
     const strikes = strikeSpecs.map((sp) => {
       const boltGroup = new THREE.Group();
       boltGroup.visible = false;
-      const flare = makeFlareSprite(0xfef08a, 2.4 * sp.scale, 0.98);
+      const flare = makeFlareSprite(0xfef08a, 0.6 * sp.scale, 0.98);
       flare.position.set(targetPos.x + sp.ox, 0.55, targetPos.z + sp.oz);
       flare.visible = false;
       const ring = new THREE.Mesh(
@@ -1243,7 +1243,7 @@
       const fade = p < 0.72 ? Math.min(1, p * 5.0) : Math.max(0, 1 - (p - 0.72) / 0.28);
       skyVortexMat.uniforms.uOpacity.value = fade * 0.92;
       groundReticle.rotation.z -= dt * 3.0;
-      groundReticle.material.opacity = fade * 0.88;
+      groundReticle.material.opacity = fade * 0.78;
 
       strikes.forEach((st) => {
         const localP = p - st.delay;
@@ -1264,7 +1264,7 @@
           boltMatGold.opacity = bFade * 0.88 * strobe;
           boltMatCyan.opacity = bFade * 0.85;
           st.flare.material.opacity = bFade;
-          st.flare.scale.setScalar((2.4 + Math.sin(_elapsed * 50) * 0.35) * st.scale);
+          st.flare.scale.setScalar((0.6 + Math.sin(_elapsed * 50) * 0.1) * st.scale);
 
           if (!st.hit) {
             st.hit = true;
@@ -1275,7 +1275,7 @@
 
         const rp = Math.max(0, Math.min(1, localP / 0.65));
         if (localP > 0 && rp < 1) {
-          const rSc = 0.6 + rp * Math.max(2.4, radius * (isEnhanced ? 0.90 : 0.75));
+          const rSc = (0.6 + rp * Math.max(2.4, radius * (isEnhanced ? 0.90 : 0.75))) * 0.2;
           st.ring.scale.set(rSc, rSc, 1);
           st.ring.material.opacity = (1 - rp) * 0.95;
         } else {
@@ -1284,7 +1284,7 @@
       });
 
       const sp = Math.max(0, (p - 0.12) / 0.88);
-      const cSc = 0.5 + sp * Math.max(2.6, radius * (isEnhanced ? 0.95 : 0.78));
+      const cSc = (0.5 + sp * Math.max(2.6, radius * (isEnhanced ? 0.95 : 0.78))) * 0.2;
       cyanSurge.scale.set(cSc, cSc, 1);
       cyanSurge.material.opacity = p > 0.12 ? (1 - sp) * 0.85 : 0;
     });
@@ -1303,24 +1303,25 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 5: 성운의 붕괴 (Nebula Collapse - Pure 3D Tumbling Meteor + Plasma Tail)
+  // Stage 5: 성운의 붕괴 (Nebula Collapse - Single Faceted Alchemy Meteor + Arcane Rings)
   // ---------------------------------------------------------------------------
   function playStage5(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("arcane_circle", 0xc084fc, isEnhanced ? 2.2 : 1.9, 0.85);
+    const heroCircle = makeCirclePlane("arcane_circle", 0xc084fc, (isEnhanced ? 2.2 : 1.9) * 0.5, 0.82);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
     const meteorGroup = new THREE.Group();
     const rockMat = new THREE.MeshStandardMaterial({
-      color: 0x2a1814,
-      emissive: 0xc2410c,
-      emissiveIntensity: 0.42,
-      roughness: 0.85,
+      color: 0x221030,
+      emissive: 0x9333ea,
+      emissiveIntensity: 0.75,
+      roughness: 0.45,
+      metalness: 0.35,
       flatShading: true,
       transparent: true,
       opacity: 1,
     });
     const outlineMat = new THREE.MeshBasicMaterial({
-      color: 0x120806,
+      color: 0x12061e,
       side: THREE.BackSide,
       transparent: true,
       opacity: 1,
@@ -1328,45 +1329,105 @@
     const coreMat = new THREE.MeshBasicMaterial({
       color: 0xfde047,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0.82,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const chunkMat = new THREE.MeshStandardMaterial({
-      color: 0x5c3426,
-      emissive: 0xf97316,
-      emissiveIntensity: 0.75,
-      roughness: 0.65,
+    const goldSpikeMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.9,
+      roughness: 0.25,
+      metalness: 0.65,
       flatShading: true,
       transparent: true,
       opacity: 1,
     });
+    const violetSpikeMat = new THREE.MeshStandardMaterial({
+      color: 0xe879f9,
+      emissive: 0xc084fc,
+      emissiveIntensity: 0.9,
+      roughness: 0.25,
+      metalness: 0.55,
+      flatShading: true,
+      transparent: true,
+      opacity: 1,
+    });
+    const goldRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+    });
+    const violetRingMat = new THREE.MeshBasicMaterial({
+      color: 0xe879f9,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+    });
 
-    const meteorRock = new THREE.Mesh(
-      cachedGeo("vfx_s5_meteor_rock", () => new THREE.DodecahedronGeometry(0.95, 1)),
-      rockMat
-    );
-    const meteorOutline = new THREE.Mesh(
-      cachedGeo("vfx_s5_meteor_rock", () => new THREE.DodecahedronGeometry(0.95, 1)),
-      outlineMat
-    );
-    meteorOutline.scale.setScalar(1.09);
+    // Angular faceted obsidian-amethyst core
+    const meteorGeo = cachedGeo("vfx_s5_alchemy_core_v3", () => new THREE.OctahedronGeometry(0.95, 0));
+    const meteorRock = new THREE.Mesh(meteorGeo, rockMat);
+    meteorRock.scale.set(0.95, 1.25, 0.95);
+    const meteorOutline = new THREE.Mesh(meteorGeo, outlineMat);
+    meteorOutline.scale.set(1.04, 1.36, 1.04);
     const meteorCore = new THREE.Mesh(
-      cachedGeo("vfx_s5_meteor_core", () => new THREE.IcosahedronGeometry(0.62, 0)),
+      cachedGeo("vfx_s5_alchemy_inner_v3", () => new THREE.OctahedronGeometry(0.58, 0)),
       coreMat
     );
+    meteorCore.scale.set(0.95, 1.2, 0.95);
+
     const rockCluster = new THREE.Group();
     rockCluster.add(meteorRock, meteorOutline, meteorCore);
 
-    const chunkGeo = cachedGeo("vfx_s5_meteor_chunk", () => new THREE.DodecahedronGeometry(0.24, 0));
+    // Enhanced: extra glowing golden core flare inside the single meteor
+    const enhCoreFlare = isEnhanced ? makeFlareSprite(0xfef08a, 2.2, 0.92) : null;
+    if (enhCoreFlare) rockCluster.add(enhCoreFlare);
+
+    // 6 protruding glowing alchemy crystal spikes
+    const spikeGeo = cachedGeo("vfx_s5_crystal_spike_v3", () => new THREE.ConeGeometry(0.24, 0.95, 5));
+    const spikeDirs = [
+      [1, 0.25, 0],
+      [-1, -0.25, 0],
+      [0, 0.3, 1],
+      [0, -0.3, -1],
+      [0.65, 0.72, -0.55],
+      [-0.65, -0.72, 0.55],
+    ];
+    spikeDirs.forEach(([dx, dy, dz], idx) => {
+      const dir = new THREE.Vector3(dx, dy, dz).normalize();
+      const sp = new THREE.Mesh(spikeGeo, idx % 2 === 0 ? goldSpikeMat : violetSpikeMat);
+      sp.position.copy(dir).multiplyScalar(0.96);
+      if (UP_VEC) sp.quaternion.setFromUnitVectors(UP_VEC, dir);
+      rockCluster.add(sp);
+    });
+
+    // 2 intersecting tilted golden-arcane alchemy rings
+    const alchemyRing1 = new THREE.Mesh(
+      cachedGeo("vfx_s5_alc_ring1_v3", () => new THREE.TorusGeometry(1.38, 0.055, 8, 32)),
+      goldRingMat
+    );
+    alchemyRing1.rotation.set(Math.PI * 0.32, 0.2, 0);
+    const alchemyRing2 = new THREE.Mesh(
+      cachedGeo("vfx_s5_alc_ring2_v3", () => new THREE.TorusGeometry(1.58, 0.045, 8, 32)),
+      violetRingMat
+    );
+    alchemyRing2.rotation.set(-Math.PI * 0.28, 0, Math.PI * 0.36);
+
+    const ringGroup = new THREE.Group();
+    ringGroup.add(alchemyRing1, alchemyRing2);
+
+    // Faceted glowing gold/amethyst crystal shards orbiting and shattering on impact
+    const chunkGeo = cachedGeo("vfx_s5_crystal_shard_v3", () => new THREE.OctahedronGeometry(0.22, 0));
     const chunkOffsets = [
       [1.25, 0.35, 0.25],
       [-1.15, 0.45, -0.35],
       [0.35, 1.15, -0.85],
       [-0.45, -0.75, 1.05],
     ];
-    const chunks = chunkOffsets.map(([ox, oy, oz]) => {
-      const ch = new THREE.Mesh(chunkGeo, chunkMat);
+    const chunks = chunkOffsets.map(([ox, oy, oz], idx) => {
+      const ch = new THREE.Mesh(chunkGeo, idx % 2 === 0 ? goldSpikeMat : violetSpikeMat);
       ch.position.set(ox, oy, oz);
       rockCluster.add(ch);
       return ch;
@@ -1378,40 +1439,16 @@
 
     const tailPivot = new THREE.Group();
     if (UP_VEC) tailPivot.quaternion.setFromUnitVectors(UP_VEC, flightBackDir);
-    meteorGroup.add(tailPivot, rockCluster);
 
-    // Enhanced: 2 flanking smaller flaming satellite meteors
-    const satOffsets = isEnhanced
-      ? [
-          { ox: -1.65, oy: 0.95, oz: 1.35, delay: 0.08 },
-          { ox: 1.55, oy: 1.15, oz: -1.40, delay: 0.16 },
-        ]
-      : [];
-    const satMeteors = satOffsets.map((so) => {
-      const sg = new THREE.Group();
-      const sRock = new THREE.Mesh(
-        cachedGeo("vfx_s5_sat_rock", () => new THREE.DodecahedronGeometry(0.46, 1)),
-        rockMat
-      );
-      const sOut = new THREE.Mesh(
-        cachedGeo("vfx_s5_sat_rock", () => new THREE.DodecahedronGeometry(0.46, 1)),
-        outlineMat
-      );
-      sOut.scale.setScalar(1.10);
-      const sTailPivot = new THREE.Group();
-      if (UP_VEC) sTailPivot.quaternion.setFromUnitVectors(UP_VEC, flightBackDir);
-      sg.add(sTailPivot, sRock, sOut);
-      return {
-        group: sg,
-        rock: sRock,
-        tailPivot: sTailPivot,
-        start: startPos.clone().add(new THREE.Vector3(so.ox, so.oy, so.oz)),
-        end: endPos.clone().add(new THREE.Vector3(so.ox * 0.72, 0, so.oz * 0.72)),
-        delay: so.delay,
-      };
-    });
+    // Mid-air rotating alchemy rune circle riding down perpendicular to flight direction
+    const riderRune = makeCirclePlane("arcane_circle", 0xfacc15, 1.35, 0.82);
+    riderRune.position.set(0, 0.65, 0);
+    tailPivot.add(riderRune);
 
-    const groundCircle = makeCirclePlane("arcane_circle", 0xe879f9, Math.max(2.4, radius * (isEnhanced ? 1.02 : 0.85)), 0);
+    meteorGroup.add(tailPivot, rockCluster, ringGroup);
+
+    const groundCircleSize = Math.max(1.5, radius * 0.52);
+    const groundCircle = makeCirclePlane("arcane_circle", 0xe879f9, groundCircleSize, 0);
     groundCircle.position.set(targetPos.x, 0.10, targetPos.z);
 
     const shockColors = isEnhanced ? [0xe879f9, 0xf43f5e, 0xfacc15, 0xc084fc] : [0xe879f9, 0xf43f5e, 0xfacc15];
@@ -1435,84 +1472,87 @@
     let impacted = false;
     let trailCd = 0;
     const fallRatio = 0.58;
-    const fx = registerEffect(2.36, (p, dt) => {
+    const fx = registerEffect(2.15, (p, dt) => {
       riftMat.uniforms.uTime.value = _elapsed;
       innerTailMat.uniforms.uTime.value = _elapsed * 1.4;
       outerTailMat.uniforms.uTime.value = _elapsed * 1.1;
       heroCircle.rotation.z += dt * 1.6;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 2.2) * 0.85;
+      heroCircle.material.opacity = Math.max(0, 1 - p * 2.2) * 0.82;
 
       const riftFade = 1 - Math.pow(p, 2.0);
       riftMat.uniforms.uOpacity.value = riftFade * 0.90;
+
+      // Counter-rotate alchemy rings around the meteor
+      alchemyRing1.rotation.z += dt * 3.8;
+      alchemyRing1.rotation.x += dt * 1.2;
+      alchemyRing2.rotation.z -= dt * 3.2;
+      alchemyRing2.rotation.y += dt * 1.8;
+      riderRune.rotation.z += dt * 3.4;
 
       const fallP = Math.min(1, p / fallRatio);
       if (fallP < 1) {
         const ease = Math.pow(fallP, 1.35);
         meteorGroup.position.lerpVectors(startPos, endPos, ease);
-        const emergeScale = (fallP < 0.15 ? 0.15 + (fallP / 0.15) * 0.85 : 1.0 + (fallP - 0.15) * 0.15) * (isEnhanced ? 1.12 : 1.0);
+        const emergeScale = (fallP < 0.15 ? 0.18 + (fallP / 0.15) * 0.82 : 1.0 + (fallP - 0.15) * 0.15) * (isEnhanced ? 1.22 : 1.0);
         meteorGroup.scale.setScalar(emergeScale);
         rockCluster.rotation.x += dt * 2.2;
         rockCluster.rotation.y += dt * 1.8;
-        innerTailMat.uniforms.uOpacity.value = 0.95;
-        outerTailMat.uniforms.uOpacity.value = 0.65;
-        satMeteors.forEach((sm) => {
-          const sp = Math.max(0, Math.min(1, (fallP - sm.delay) / (1 - sm.delay)));
-          sm.group.visible = sp > 0;
-          if (sp > 0) {
-            sm.group.position.lerpVectors(sm.start, sm.end, Math.pow(sp, 1.3));
-            sm.group.scale.setScalar(sp < 0.18 ? 0.2 + (sp / 0.18) * 0.8 : 1.0);
-            sm.rock.rotation.x += dt * 3.0;
-            sm.rock.rotation.y += dt * 2.4;
-          }
-        });
+        innerTailMat.uniforms.uOpacity.value = 0.92;
+        outerTailMat.uniforms.uOpacity.value = 0.60;
+        riderRune.material.opacity = 0.82;
         trailCd -= dt;
         if (trailCd <= 0) {
-          trailCd = 0.065;
-          spawnMicroSpark(meteorGroup.position.x, meteorGroup.position.y + 0.3, meteorGroup.position.z, 0xe879f9, 2, 1.8, 0.36);
-          spawnMicroSpark(meteorGroup.position.x, meteorGroup.position.y + 0.3, meteorGroup.position.z, 0xf97316, 1, 1.6, 0.32);
+          trailCd = 0.06;
+          spawnMicroSpark(meteorGroup.position.x, meteorGroup.position.y + 0.3, meteorGroup.position.z, 0xfacc15, isEnhanced ? 3 : 2, 1.9, 0.36);
+          spawnMicroSpark(meteorGroup.position.x, meteorGroup.position.y + 0.3, meteorGroup.position.z, 0xe879f9, isEnhanced ? 2 : 1, 1.7, 0.34);
         }
       } else {
         const impP = (p - fallRatio) / (1 - fallRatio);
         if (!impacted) {
           impacted = true;
           meteorGroup.position.copy(endPos);
-          spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xe879f9, isEnhanced ? 9 : 7, 4.8, 0.60);
-          spawnMicroSpark(targetPos.x, 1.2, targetPos.z, 0xf43f5e, isEnhanced ? 8 : 6, 4.4, 0.55);
-          spawnMicroSpark(targetPos.x, 1.4, targetPos.z, 0xfef08a, isEnhanced ? 8 : 6, 5.0, 0.50);
+          spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xe879f9, isEnhanced ? 10 : 7, 4.8, 0.58);
+          spawnMicroSpark(targetPos.x, 1.2, targetPos.z, 0xfacc15, isEnhanced ? 10 : 6, 4.6, 0.54);
+          spawnMicroSpark(targetPos.x, 1.4, targetPos.z, 0xfef08a, isEnhanced ? 8 : 5, 5.0, 0.50);
         }
         const impFade = 1 - Math.pow(impP, 1.4);
         rockCluster.scale.setScalar(Math.max(0.05, 1.0 - impP * 0.85));
         rockCluster.rotation.x += dt * 3.0;
-        satMeteors.forEach((sm) => {
-          sm.group.scale.setScalar(Math.max(0.05, 1.0 - impP * 0.9));
-        });
+        ringGroup.scale.setScalar(1.0 + impP * 0.65);
         rockMat.opacity = impFade;
         outlineMat.opacity = impFade;
-        chunkMat.opacity = impFade;
-        coreMat.opacity = impFade * 0.75;
-        innerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.4) * 0.95;
-        outerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.4) * 0.65;
+        goldSpikeMat.opacity = impFade;
+        violetSpikeMat.opacity = impFade;
+        goldRingMat.opacity = impFade * 0.92;
+        violetRingMat.opacity = impFade * 0.88;
+        coreMat.opacity = impFade * 0.82;
+        if (enhCoreFlare) enhCoreFlare.material.opacity = impFade * 0.92;
+        riderRune.material.opacity = Math.max(0, 1 - impP * 2.2) * 0.82;
+        innerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.4) * 0.92;
+        outerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.4) * 0.60;
         chunks.forEach((ch) => {
-          ch.position.multiplyScalar(1 + dt * 1.4);
+          ch.position.multiplyScalar(1 + dt * 1.6);
+          ch.rotation.x += dt * 5.0;
+          ch.rotation.y += dt * 4.0;
         });
 
         groundCircle.rotation.z -= dt * 1.4;
-        groundCircle.material.opacity = impFade * 0.95;
-        const gcScale = (0.75 + Math.min(1, impP * 2.2) * 0.45) * Math.max(2.4, radius * (isEnhanced ? 1.02 : 0.85));
+        groundCircle.material.opacity = impFade * 0.90;
+        const gcScale = (0.75 + Math.min(1, impP * 2.2) * 0.45) * groundCircleSize;
         groundCircle.scale.set(gcScale, gcScale, 1);
 
         shocks.forEach((sh, idx) => {
           const sp = Math.max(0, impP - idx * 0.08) / (1 - idx * 0.08);
-          const s = 0.6 + sp * (radius * (0.95 + idx * 0.22));
+          const s = (0.5 + sp * (radius * (0.65 + idx * 0.16)));
           sh.scale.set(s, s, 1);
-          sh.material.opacity = impP > idx * 0.08 ? (1 - sp) * 0.95 : 0;
+          sh.material.opacity = impP > idx * 0.08 ? (1 - sp) * 0.88 : 0;
         });
       }
     });
     if (!fx) return;
 
-    const innerTailMat = acquirePlasmaMat(0xf97316, 0xfef08a, fx);
-    const outerTailMat = acquirePlasmaMat(0xc084fc, 0xe879f9, fx);
+    const innerTailMat = acquirePlasmaMat(0xfacc15, 0xfef08a, fx);
+    const outerTailMat = acquirePlasmaMat(0x9333ea, 0xe879f9, fx);
     const innerTail = new THREE.Mesh(
       cachedGeo("vfx_s5_inner_tail_v2", () => new THREE.ConeGeometry(0.76, 4.2, 14, 1, true)),
       innerTailMat
@@ -1525,17 +1565,7 @@
     outerTail.position.y = 2.95;
     tailPivot.add(outerTail, innerTail);
 
-    satMeteors.forEach((sm) => {
-      const sTail = new THREE.Mesh(
-        cachedGeo("vfx_s5_sat_tail", () => new THREE.ConeGeometry(0.42, 2.4, 10, 1, true)),
-        innerTailMat
-      );
-      sTail.position.y = 1.45;
-      sm.tailPivot.add(sTail);
-      fx.root.add(sm.group);
-    });
-
-    const riftMat = acquireVortexMat(0x4c1d95, 0xf43f5e, fx);
+    const riftMat = acquireVortexMat(0x4c1d95, 0xfacc15, fx);
     const riftDisk = new THREE.Mesh(
       cachedGeo("vfx_s5_rift", () => new THREE.CircleGeometry(isEnhanced ? 3.5 : 2.9, 32)),
       riftMat
@@ -1551,13 +1581,13 @@
   // Stage 6: 성좌의 심판 (Constellation Judgment - Radiant 3D Holy Cross & Sacred Seal)
   // ---------------------------------------------------------------------------
   function playStage6(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("holy_cross_seal", 0xfacc15, isEnhanced ? 2.4 : 2.0, 0.88);
+    const heroCircle = makeCirclePlane("holy_cross_seal", 0xfacc15, (isEnhanced ? 2.4 : 2.0) * 0.25, 0.88);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
     const skySeal = makeCirclePlane("holy_cross_seal", 0xfef08a, isEnhanced ? 4.0 : 3.2, 0.92);
     skySeal.position.set(targetPos.x, 6.8, targetPos.z);
 
-    const groundSeal = makeCirclePlane("holy_cross_seal", 0xfacc15, Math.max(2.6, radius * (isEnhanced ? 1.12 : 0.92)), 0);
+    const groundSeal = makeCirclePlane("holy_cross_seal", 0xfacc15, Math.max(2.6, radius * (isEnhanced ? 1.12 : 0.92)) * 0.2, 0);
     groundSeal.position.set(targetPos.x, 0.11, targetPos.z);
 
     const coreCrossMat = new THREE.MeshBasicMaterial({
@@ -1689,12 +1719,12 @@
         const gFade = 1 - Math.pow(gp, 1.5);
         groundSeal.rotation.z -= dt * 1.1;
         groundSeal.material.opacity = gFade * 0.92;
-        groundCrossGroup.scale.setScalar(0.75 + gp * (isEnhanced ? 0.55 : 0.38));
-        const rSc = 0.6 + gp * Math.max(2.4, radius * (isEnhanced ? 1.0 : 0.82));
+        groundCrossGroup.scale.setScalar((0.75 + gp * (isEnhanced ? 0.55 : 0.38)) * 0.2);
+        const rSc = (0.6 + gp * Math.max(2.4, radius * (isEnhanced ? 1.0 : 0.82))) * 0.2;
         ringA.scale.set(rSc, rSc, 1);
         ringA.material.opacity = gFade * 0.95;
         if (ringB) {
-          const rbSc = 0.4 + gp * Math.max(3.0, radius * 1.18);
+          const rbSc = (0.4 + gp * Math.max(3.0, radius * 1.18)) * 0.2;
           ringB.scale.set(rbSc, rbSc, 1);
           ringB.material.opacity = gFade * 0.85;
         }
@@ -1848,34 +1878,43 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 8: 창세 연성술 (Genesis Alchemy - 7-Color 3D Rainbow Prism Arches & Falling Starlight, Non-Violent)
+  // Stage 8: 창세 연성술 (Genesis Alchemy - Crisp Shooting Star & 7-Color Rainbow Burst, Zero Whiteout)
   // ---------------------------------------------------------------------------
   function playStage8(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("rainbow_star_seal", 0xfacc15, isEnhanced ? 2.8 : 2.5, 0.92);
-    heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
-    const heroFlare = makeFlareSprite(0xfef08a, isEnhanced ? 2.8 : 2.4, 0.92);
-    heroFlare.position.set(heroPos.x, 1.8, heroPos.z);
+    // Cap concurrent Stage 8 effects at 3 so rapid casts never pile up
+    const Engine = window.Engine;
+    let s8Count = 0;
+    for (let i = 0; i < activeEffects.length; i++) {
+      if (activeEffects[i].tag === "stage8") s8Count++;
+    }
+    while (s8Count >= 3) {
+      const oldestIdx = activeEffects.findIndex((e) => e.tag === "stage8");
+      if (oldestIdx < 0) break;
+      const oldest = activeEffects.splice(oldestIdx, 1)[0];
+      if (Engine && Engine.vfxGroup && oldest.root) Engine.vfxGroup.remove(oldest.root);
+      releaseEffectResources(oldest);
+      s8Count--;
+    }
 
-    const groundSeal = makeCirclePlane("rainbow_star_seal", 0xffffff, Math.max(3.8, radius * (isEnhanced ? 1.32 : 1.12)), 0.90);
-    groundSeal.position.set(targetPos.x, 0.11, targetPos.z);
+    const rainbowColors = [0xff3b5c, 0xff8c24, 0xffd93d, 0x22c55e, 0x0ea5e9, 0x6366f1, 0xd946ef];
+    const baseRotY = (Math.random() - 0.5) * 0.9;
 
-    const rainbowColors = [0xff4d6d, 0xff9e2c, 0xffe047, 0x4ade80, 0x38bdf8, 0x818cf8, 0xe879f9];
-
-    function buildRainbowArch(rotY) {
+    // 1. Sleek 7-color rainbow prism arc (NormalBlending -> vivid colors, never clips white)
+    function buildRainbowArc(rotY, tiltX) {
       const archGroup = new THREE.Group();
-      archGroup.position.set(targetPos.x, 0.15, targetPos.z);
-      archGroup.rotation.y = rotY;
+      archGroup.position.set(targetPos.x, 0.12, targetPos.z);
+      archGroup.rotation.set(tiltX, rotY, 0);
       const bands = rainbowColors.map((col, idx) => {
-        const r = (isEnhanced ? 2.05 : 1.80) + idx * 0.19;
+        const r = 1.45 + idx * 0.14;
         const mat = new THREE.MeshBasicMaterial({
           color: col,
           transparent: true,
-          opacity: 0.90,
-          blending: THREE.AdditiveBlending,
+          opacity: 0.92,
+          blending: THREE.NormalBlending,
           depthWrite: false,
         });
         const mesh = new THREE.Mesh(
-          cachedGeo(`vfx_s8_rb_${isEnhanced ? "e" : "n"}_${idx}`, () => new THREE.TorusGeometry(r, 0.085, 8, 40, Math.PI)),
+          cachedGeo(`vfx_s8_crisp_rb_${idx}`, () => new THREE.TorusGeometry(r, 0.055, 8, 36, Math.PI)),
           mat
         );
         archGroup.add(mesh);
@@ -1884,113 +1923,155 @@
       return { archGroup, bands };
     }
 
-    const arch1 = buildRainbowArch(0.15);
-    const arch2 = isEnhanced ? buildRainbowArch(0.15 + Math.PI * 0.5) : null;
+    const arch1 = buildRainbowArc(baseRotY, 0);
+    const arch2 = isEnhanced ? buildRainbowArc(baseRotY + Math.PI * 0.5, (42 * Math.PI) / 180) : null;
 
-    // Twinkling 3D 5-point stars + flares cascading from above and orbiting the rainbow arch
-    const starGeo = getStarGeometry(0.34, 0.15, 0.08);
-    const starCount = isEnhanced ? 22 : 12;
-    const stars = Array.from({ length: starCount }, (_, idx) => {
-      const col = idx % 3 === 0 ? 0xfef08a : rainbowColors[idx % rainbowColors.length];
-      const mat = new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(starGeo, mat);
-      const glint = makeFlareSprite(col, isEnhanced ? 1.15 : 0.95, 0.85);
-      mesh.add(glint);
-      const ang = (idx / starCount) * Math.PI * 2;
-      const rad = 1.2 + (idx % 4) * (isEnhanced ? 0.68 : 0.56);
-      const startY = 5.4 + (idx % 3) * 0.9;
-      const endY = 0.7 + (idx % 5) * 0.65;
-      return { mesh, mat, glint, ang, rad, startY, endY, idx };
-    });
+    // 2. Falling Golden Shooting Star + 3 tapered rainbow streak ribbons
+    const starStart = new THREE.Vector3(targetPos.x - 2.6, 5.2, targetPos.z - 1.2);
+    const starEnd = new THREE.Vector3(targetPos.x, 0.85, targetPos.z);
+    const backDir = new THREE.Vector3().subVectors(starStart, starEnd).normalize();
 
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
+    const shootingStarGroup = new THREE.Group();
+    const leadStarMat = new THREE.MeshBasicMaterial({
+      color: 0xffe047,
       transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
+      opacity: 1.0,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const sanctumBeam = new THREE.Mesh(
-      cachedGeo("vfx_s8_sanctum_beam", () => new THREE.CylinderGeometry(1.1, 1.5, 6.5, 20, 1, true)),
-      beamMat
-    );
-    sanctumBeam.position.set(targetPos.x, 3.3, targetPos.z);
+    const leadStar = new THREE.Mesh(getStarGeometry(0.46, 0.21, 0.10), leadStarMat);
+    shootingStarGroup.add(leadStar);
 
-    const haloColors = isEnhanced ? [0xff9e2c, 0x4ade80, 0xe879f9] : [0xffe047, 0x38bdf8];
-    const halos = haloColors.map((col, idx) => {
-      const m = new THREE.Mesh(
-        cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 36)),
-        new THREE.MeshBasicMaterial({
-          color: col,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
+    const streakPivot = new THREE.Group();
+    if (UP_VEC) streakPivot.quaternion.setFromUnitVectors(UP_VEC, backDir);
+    const streakSpecs = [
+      { col: 0xff4d6d, ox: -0.14, oz: 0.0, len: 2.8, rTop: 0.015, rBot: 0.08 },
+      { col: 0xffe047, ox: 0.0, oz: 0.0, len: 3.4, rTop: 0.018, rBot: 0.10 },
+      { col: 0x38bdf8, ox: 0.14, oz: 0.0, len: 2.6, rTop: 0.015, rBot: 0.08 },
+    ];
+    const streakMats = [];
+    streakSpecs.forEach((ss, idx) => {
+      const sm = new THREE.MeshBasicMaterial({
+        color: ss.col,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+      });
+      streakMats.push(sm);
+      const cyl = new THREE.Mesh(
+        cachedGeo(`vfx_s8_streak_${idx}`, () => new THREE.CylinderGeometry(ss.rTop, ss.rBot, ss.len, 6, 1, true)),
+        sm
       );
-      m.rotation.x = -Math.PI * 0.5;
-      m.position.set(targetPos.x, 0.14 + idx * 0.06, targetPos.z);
-      return m;
+      cyl.position.set(ss.ox, ss.len * 0.5 + 0.18, ss.oz);
+      streakPivot.add(cyl);
+    });
+    shootingStarGroup.add(streakPivot);
+    shootingStarGroup.position.copy(starStart);
+
+    // 3. Crisp Radial 3D Starburst on impact
+    const burstGeo = getStarGeometry(0.28, 0.12, 0.06);
+    const burstCount = isEnhanced ? 11 : 7;
+    const burstStars = Array.from({ length: burstCount }, (_, idx) => {
+      const col = idx % 2 === 0 ? 0xffe047 : rainbowColors[idx % rainbowColors.length];
+      const mat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.NormalBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(burstGeo, mat);
+      mesh.visible = false;
+      const ang = (idx / burstCount) * Math.PI * 2 + baseRotY;
+      const horizDist = (isEnhanced ? 2.1 : 1.7) + (idx % 3) * 0.35;
+      const peakY = 1.65 + (idx % 4) * 0.42;
+      return { mesh, mat, ang, horizDist, peakY, idx };
     });
 
-    const fx = registerEffect(2.10, (p, dt) => {
-      heroCircle.rotation.z += dt * 1.5;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 2.0) * 0.88;
-      heroFlare.material.opacity = Math.max(0, 1 - p * 2.2);
+    // 4. Small crisp target impact ring (NormalBlending, compact)
+    const impactRingMat = new THREE.MeshBasicMaterial({
+      color: isEnhanced ? 0xd946ef : 0x38bdf8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+    });
+    const impactRing = new THREE.Mesh(
+      cachedGeo("vfx_s8_impact_ring", () => new THREE.RingGeometry(0.75, 0.92, 32)),
+      impactRingMat
+    );
+    impactRing.rotation.x = -Math.PI * 0.5;
+    impactRing.position.set(targetPos.x, 0.14, targetPos.z);
 
-      const fade = p < 0.72 ? Math.min(1, p * 4.0) : Math.max(0, 1 - Math.pow((p - 0.72) / 0.28, 1.6));
-      groundSeal.rotation.z -= dt * 0.85;
-      groundSeal.material.opacity = fade * 0.90;
-
-      const archGrow = Math.min(1, p / 0.30);
-      const easeArch = 1 - Math.pow(1 - archGrow, 2);
-      arch1.archGroup.scale.set(easeArch, easeArch, easeArch);
-      arch1.archGroup.rotation.y += dt * 0.35;
-      arch1.bands.forEach((b) => { b.mat.opacity = fade * 0.90; });
-      if (arch2) {
-        arch2.archGroup.scale.set(easeArch, easeArch, easeArch);
-        arch2.archGroup.rotation.y += dt * 0.35;
-        arch2.bands.forEach((b) => { b.mat.opacity = fade * 0.88; });
+    let burstTriggered = false;
+    const fx = registerEffect(0.72, (p, dt) => {
+      // Shooting star descends over first 32%
+      const dropP = Math.min(1, p / 0.32);
+      if (dropP < 1) {
+        const easeDrop = Math.pow(dropP, 1.15);
+        shootingStarGroup.position.lerpVectors(starStart, starEnd, easeDrop);
+        leadStar.rotation.z += dt * 10.0;
+        leadStar.rotation.y += dt * 6.0;
+        leadStarMat.opacity = 1.0;
+        streakMats.forEach((m) => { m.opacity = 0.88; });
+      } else {
+        const postP = Math.min(1, (p - 0.32) / 0.18);
+        const fOut = Math.max(0, 1 - postP);
+        leadStarMat.opacity = fOut;
+        streakMats.forEach((m) => { m.opacity = fOut * 0.85; });
+        shootingStarGroup.visible = fOut > 0.02;
       }
 
-      stars.forEach((st) => {
-        const dropP = Math.min(1, p / 0.65);
-        const easeDrop = 1 - Math.pow(1 - dropP, 1.8);
-        const a = st.ang + p * Math.PI * 2.2;
-        const yNow = st.startY + (st.endY - st.startY) * easeDrop + Math.sin(p * 8 + st.idx) * 0.18;
-        st.mesh.position.set(targetPos.x + Math.cos(a) * st.rad, yNow, targetPos.z + Math.sin(a) * st.rad);
-        st.mesh.rotation.y += dt * 2.8;
-        st.mesh.rotation.z += dt * 1.4;
-        const tw = 0.82 + Math.sin(_elapsed * 12 + st.idx) * 0.25;
-        st.mesh.scale.setScalar(tw);
-        st.mat.opacity = fade * 0.95;
-        st.glint.material.opacity = fade * 0.82;
-      });
+      // Rainbow arch blooms cleanly from impact and fades crisply
+      const archIn = Math.min(1, Math.max(0, (p - 0.10) / 0.24));
+      const archOut = p < 0.58 ? 1.0 : Math.max(0, 1 - (p - 0.58) / 0.42);
+      const archScale = 0.25 + (1 - Math.pow(1 - archIn, 2.2)) * 0.75;
+      arch1.archGroup.scale.setScalar(archScale);
+      arch1.archGroup.rotation.y += dt * 0.45;
+      arch1.bands.forEach((b) => { b.mat.opacity = archIn * archOut * 0.92; });
+      if (arch2) {
+        arch2.archGroup.scale.setScalar(archScale * 0.95);
+        arch2.archGroup.rotation.y -= dt * 0.45;
+        arch2.bands.forEach((b) => { b.mat.opacity = archIn * archOut * 0.86; });
+      }
 
-      beamMat.opacity = fade * 0.28;
-      sanctumBeam.rotation.y += dt * 0.5;
+      // Trigger starburst & micro sparks at p >= 0.28
+      if (p >= 0.28 && !burstTriggered) {
+        burstTriggered = true;
+        spawnMicroSpark(targetPos.x, 0.9, targetPos.z, 0xffe047, 4, 3.6, 0.36);
+        spawnMicroSpark(targetPos.x, 0.9, targetPos.z, isEnhanced ? 0xd946ef : 0x38bdf8, 4, 3.2, 0.34);
+      }
 
-      halos.forEach((h, idx) => {
-        const hp = Math.max(0, Math.min(1, (p - idx * 0.14) / (1 - idx * 0.14)));
-        const hScale = 0.7 + hp * Math.max(3.2, radius * (isEnhanced ? 1.18 : 0.95));
-        h.scale.set(hScale, hScale, 1);
-        h.material.opacity = p > idx * 0.14 ? (1 - hp) * 0.70 : 0;
-      });
+      if (p >= 0.28) {
+        const bp = Math.min(1, (p - 0.28) / 0.72);
+        const bEase = 1 - Math.pow(1 - bp, 2.0);
+        const bFade = 1 - Math.pow(bp, 1.5);
+        burstStars.forEach((bs) => {
+          bs.mesh.visible = true;
+          const r = bEase * bs.horizDist;
+          const y = 0.8 + Math.sin(bp * Math.PI) * (bs.peakY - 0.8);
+          bs.mesh.position.set(targetPos.x + Math.cos(bs.ang) * r, y, targetPos.z + Math.sin(bs.ang) * r);
+          bs.mesh.rotation.y += dt * 7.0;
+          bs.mesh.rotation.z += dt * 5.0;
+          bs.mesh.scale.setScalar(Math.max(0.15, (1.15 - bp * 0.85)));
+          bs.mat.opacity = bFade * 0.96;
+        });
+
+        const ringScale = 0.4 + bEase * 1.4;
+        impactRing.scale.set(ringScale, ringScale, 1);
+        impactRingMat.opacity = (1 - bp) * 0.65;
+      }
     });
     if (!fx) return;
+    fx.tag = "stage8";
 
-    fx.root.add(heroCircle, heroFlare, sanctumBeam, groundSeal, arch1.archGroup);
+    fx.root.add(arch1.archGroup, shootingStarGroup, impactRing);
     if (arch2) fx.root.add(arch2.archGroup);
-    stars.forEach((st) => fx.root.add(st.mesh));
-    halos.forEach((h) => fx.root.add(h));
+    burstStars.forEach((bs) => fx.root.add(bs.mesh));
   }
 
   // ---------------------------------------------------------------------------

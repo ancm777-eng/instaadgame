@@ -1226,7 +1226,7 @@
   // ---------------------------------------------------------------------------
   // Stage & Monster Spawner (25 Stages / 5 Phases)
   // ---------------------------------------------------------------------------
-  function spawnMonster(theme, spec, isBoss, phase) {
+  function spawnMonster(theme, spec, isBoss, phase, hpMult = 1.0) {
     const Engine = window.Engine;
     const Entities = window.Entities;
     if (!Engine || !Entities) return;
@@ -1236,6 +1236,7 @@
       : Entities.createCuteMonster(theme.species, phase, isBoss, spec.spriteId || null);
     const sx = 34.0 + Math.random() * 2.5;
     const sz = (Math.random() - 0.5) * 5.6;
+    const scaledHp = Math.round(spec.hp * hpMult);
     ent.root.position.set(sx, 0, sz);
     ent.root.scale.setScalar(spec.scale || 1.0);
     Engine.unitGroup.add(ent.root);
@@ -1247,8 +1248,8 @@
       ranged: !!spec.ranged,
       x: sx,
       z: sz,
-      hp: spec.hp,
-      maxHp: spec.hp,
+      hp: scaledHp,
+      maxHp: scaledHp,
       atk: spec.atk,
       speed: spec.spd,
       cash: spec.cash,
@@ -1422,9 +1423,9 @@
     const theme = PHASE_THEMES[phase];
     const idxInPhase = (state.stage - 1) % STAGES_PER_PHASE; // 0..3
     if (idxInPhase === STAGES_PER_PHASE - 1) {
-      // Boss stage (4th stage of each phase): spawn all 3 normal monsters of the phase together
+      // Boss stage (4th stage of each phase): spawn all 3 normal monsters of the phase together (1.5x HP)
       for (let i = 0; i < theme.monsters.length; i++) {
-        spawnMonster(theme, theme.monsters[i], false, phase);
+        spawnMonster(theme, theme.monsters[i], false, phase, 1.5);
       }
     } else {
       const spec = theme.monsters[idxInPhase];
@@ -2028,6 +2029,7 @@
           if (f.entity && f.entity.speechBubble) f.entity.speechBubble.visible = false;
           if (d.idx === 1) f.namiWarnedWorkshop = false;
           f.state = f.bag.length >= carryCap ? "deliver_workshop" : "seek";
+          if (f.state === "seek") f.targetNode = null;
         }
       }
 
@@ -2045,44 +2047,55 @@
           f.entity._idle = true;
         }
       } else if (f.state === "seek") {
-        if (f.bag.length === 0 && d.role === "ore" && state.goldKilnBuilt && gk && gk.outCount > 0) {
-          f.state = "collect_kiln_gold";
-        } else if (f.bag.length === 0 && d.role === "stardust" && state.starWorkshopBuilt && sw && sw.outCount > 0) {
-          f.state = "collect_workshop_crystal";
-        } else {
-          if (!f.targetNode || f.targetNode.respawnTimer > 0) {
-            const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
-            if (list.length > 0) f.targetNode = list[(f.idx * 5 + Math.floor(runtime.time * 2)) % list.length];
+        if (!f.targetNode || f.targetNode.respawnTimer > 0) {
+          const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
+          if (list.length > 0) {
+            const claimed = new Set();
+            for (const other of runtime.fairies) {
+              if (other !== f && other.targetNode) claimed.add(other.targetNode);
+            }
+            const unclaimed = list.filter((n) => !claimed.has(n));
+            const pool = unclaimed.length > 0 ? unclaimed : list;
+            let bestNode = pool[0];
+            let bestDist = Math.hypot(bestNode.x - f.x, bestNode.z - f.z);
+            for (let i = 1; i < pool.length; i++) {
+              const distToNode = Math.hypot(pool[i].x - f.x, pool[i].z - f.z);
+              if (distToNode < bestDist) {
+                bestDist = distToNode;
+                bestNode = pool[i];
+              }
+            }
+            f.targetNode = bestNode;
           }
-          if (f.targetNode) {
-            const dx = f.targetNode.x - f.x;
-            const dz = f.targetNode.z - f.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist > 1.0) {
-              f.x += (dx / dist) * moveSpd * dt;
-              f.z += (dz / dist) * moveSpd * dt;
-              if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
-            } else if (f.workCd <= 0) {
-              f.workCd = 0.45 / resRateMult;
-              for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
-                f.bag.push(d.role);
-              }
-              f.targetNode.hp -= 1;
-              if (f.targetNode.hp <= 0) {
-                f.targetNode.respawnTimer = 4.0;
-                if (f.targetNode.entity && f.targetNode.entity.visualRoot) f.targetNode.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
-                f.targetNode = null;
-              }
-              if (f.bag.length >= carryCap) {
-                if (d.role === "ore") {
-                  f.state = ((d.idx === 0 || d.idx === 2) && state.goldKilnBuilt && gk)
-                    ? "deliver_kiln"
-                    : "deliver_market";
-                } else {
-                  f.state = (state.labLv >= 3 && state.starWorkshopBuilt && sw)
-                    ? "deliver_workshop"
-                    : "deliver_lab";
-                }
+        }
+        if (f.targetNode) {
+          const dx = f.targetNode.x - f.x;
+          const dz = f.targetNode.z - f.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.0) {
+            f.x += (dx / dist) * moveSpd * dt;
+            f.z += (dz / dist) * moveSpd * dt;
+            if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
+          } else if (f.workCd <= 0) {
+            f.workCd = 0.45 / resRateMult;
+            for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
+              f.bag.push(d.role);
+            }
+            f.targetNode.hp -= 1;
+            if (f.targetNode.hp <= 0) {
+              f.targetNode.respawnTimer = 4.0;
+              if (f.targetNode.entity && f.targetNode.entity.visualRoot) f.targetNode.entity.visualRoot.scale.set(0.01, 0.01, 0.01);
+              f.targetNode = null;
+            }
+            if (f.bag.length >= carryCap) {
+              if (d.role === "ore") {
+                f.state = ((d.idx === 0 || d.idx === 2) && state.goldKilnBuilt && gk)
+                  ? "deliver_kiln"
+                  : "deliver_market";
+              } else {
+                f.state = (state.labLv >= 3 && state.starWorkshopBuilt && sw)
+                  ? "deliver_workshop"
+                  : "deliver_lab";
               }
             }
           }
@@ -2115,11 +2128,17 @@
             }
             spawnFloatingText(f.x, 1.7, f.z, `+🪨 ${count} → 금 가마!`, "#f5b942");
           }
-          f.state = (gk && gk.outCount > 0) ? "collect_kiln_gold" : "seek";
+          if (gk && gk.outCount > 0) {
+            f.state = "collect_kiln_gold";
+          } else {
+            f.state = "seek";
+            f.targetNode = null;
+          }
         }
       } else if (f.state === "collect_kiln_gold") {
         if (!gk || !state.goldKilnBuilt) {
           f.state = "seek";
+          f.targetNode = null;
         } else {
           const dx = gk.outX - f.x;
           const dz = gk.outZ - f.z;
@@ -2136,13 +2155,16 @@
             spawnFloatingText(gk.outX, 2.0, gk.outZ, `+🪙 금 ${amt} 회수`, "#f5b942");
             playTone(840, 0.06, "triangle", 0.04);
             f.state = "seek";
+            f.targetNode = null;
           } else {
             f.state = "seek";
+            f.targetNode = null;
           }
         }
       } else if (f.state === "collect_workshop_crystal") {
         if (!sw || !state.starWorkshopBuilt) {
           f.state = "seek";
+          f.targetNode = null;
         } else {
           const dx = sw.outX - f.x;
           const dz = sw.outZ - f.z;
@@ -2159,14 +2181,17 @@
             spawnFloatingText(sw.outX, 2.0, sw.outZ, `+💠 결정 ${amt} 회수`, "#38bdf8");
             playTone(840, 0.06, "triangle", 0.04);
             f.state = "seek";
+            f.targetNode = null;
           } else {
             f.state = "seek";
+            f.targetNode = null;
           }
         }
       } else if (f.state === "collect_lab_energy") {
         const uniTile = runtime.labTile;
         if (!uniTile || !uniTile.root.visible || state.labLv <= 0) {
           f.state = "seek";
+          f.targetNode = null;
         } else {
           const dx = uniTile.x - f.x;
           const dz = uniTile.z - f.z;
@@ -2188,6 +2213,7 @@
             }
             if (pickedAny) playTone(880, 0.08, "triangle", 0.05);
             f.state = "seek";
+            f.targetNode = null;
           }
         }
       } else if (f.state === "deliver_market") {
@@ -2232,6 +2258,7 @@
             playTone(740, 0.07, "sine", 0.04);
           }
           f.state = "seek";
+          f.targetNode = null;
         }
       } else if (f.state === "deliver_workshop") {
         const sx = sw ? sw.inX : BUILDING_POS.star_crystal_workshop.x;
@@ -2261,7 +2288,12 @@
             }
             spawnFloatingText(f.x, 1.7, f.z, `+✨ ${count} → 별가루 공방!`, "#38bdf8");
           }
-          f.state = (sw && sw.outCount > 0) ? "collect_workshop_crystal" : "seek";
+          if (sw && sw.outCount > 0) {
+            f.state = "collect_workshop_crystal";
+          } else {
+            f.state = "seek";
+            f.targetNode = null;
+          }
         }
       } else {
         // deliver_lab (stardust fairies -> direct feed into labInputQueue when Lab accepts stardust)
@@ -2289,7 +2321,12 @@
             spawnFloatingText(f.x, 1.6, f.z, `+✨ ${rem}`, "#d8b4fe");
           }
           const hasLabStored = [1, 2, 3].some((t) => (state.labStored[t] || 0) > 0);
-          f.state = ((put > 0 || hasLabStored) && runtime.labTile && runtime.labTile.root.visible) ? "collect_lab_energy" : "seek";
+          if ((put > 0 || hasLabStored) && runtime.labTile && runtime.labTile.root.visible) {
+            f.state = "collect_lab_energy";
+          } else {
+            f.state = "seek";
+            f.targetNode = null;
+          }
         }
       }
       f.entity.root.position.set(f.x, 0, f.z);
