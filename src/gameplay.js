@@ -338,6 +338,22 @@
   function canUpgradeLab() {
     if (state.labLv >= 5) return { ok: false, reason: "MAX", missingType: null };
     const next = LAB_LEVELS[state.labLv + 1];
+    if (next.reqSkillStage > 0) {
+      const reqLv = next.reqSkillLv || 2;
+      const hasSkill = state.skillStage > next.reqSkillStage || (state.skillStage === next.reqSkillStage && state.skillLv >= reqLv);
+      if (!hasSkill) {
+        const reqDef = SKILL_EVOLUTIONS[next.reqSkillStage];
+        const reqLvLabel = getSkillLevelLabel(reqLv);
+        return {
+          ok: false,
+          reason: `스킬 ${next.reqSkillStage}단계 ${reqLvLabel} 필요`,
+          missingType: "skill",
+          reqSkillStage: next.reqSkillStage,
+          reqSkillLv: reqLv,
+          reqSkillName: reqDef ? reqDef.name : `${next.reqSkillStage}단계`,
+        };
+      }
+    }
     if (state.gems < next.cost) {
       return { ok: false, reason: `💵 ${next.cost.toLocaleString()}`, missingType: "cash" };
     }
@@ -3944,7 +3960,10 @@
             syncHUD(true);
           };
           if (!canAfford) {
-            if (chk.missingType === "gold") {
+            if (chk.missingType === "skill") {
+              missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 조건: ✨ 스킬 ${chk.reqSkillStage}단계 [${chk.reqSkillName}] ${getSkillLevelLabel(chk.reqSkillLv)}`;
+              missingSrc = "하단 [✨ 스킬 진화] 메뉴에서 해당 스킬을 강화한 뒤 연구실을 업그레이드하세요!";
+            } else if (chk.missingType === "gold") {
               missingTitle = `연구실 Lv.${state.labLv + 1} · 필요 재료: 🪙 금 ${next.reqGold}개 (보유: ${getTotalItemCount("gold")}개)`;
               missingSrc = RESOURCE_SOURCES.gold;
               if (!hasObtained("gold") || !state.goldKilnBuilt) {

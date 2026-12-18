@@ -50,11 +50,11 @@
 
   const LAB_LEVELS = [
     null,
-    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, inputType: "stardust", inputAmt: 5, out: { 1: 10 }, desc: "별가루 5 → 🔮 1차 10 (즉시)" },
-    { lv: 2, cost: 1500, reqGold: 0, reqCrystal: 0, reqStone: 0, inputType: "stardust", inputAmt: 5, out: { 1: 15 }, desc: "별가루 5 → 🔮 1차 15 (즉시)" },
-    { lv: 3, cost: 3000, reqGold: 5, reqCrystal: 0, reqStone: 0, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시)" },
-    { lv: 4, cost: 5000, reqGold: 10, reqCrystal: 10, reqStone: 0, inputType: "star_crystal", inputAmt: 2, out: { 2: 20 }, desc: "별빛 결정 2 → 🔴 2차 20 (즉시)" },
-    { lv: 5, cost: 20000, reqGold: 0, reqCrystal: 0, reqStone: 5, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 20 }, desc: "현자의 돌 1 → 🌟 3차 20 (즉시)" },
+    { lv: 1, cost: 400, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 0, reqSkillLv: 0, inputType: "stardust", inputAmt: 5, out: { 1: 10 }, desc: "별가루 5 → 🔮 1차 10 (즉시)" },
+    { lv: 2, cost: 1500, reqGold: 0, reqCrystal: 0, reqStone: 0, reqSkillStage: 1, reqSkillLv: 2, inputType: "stardust", inputAmt: 5, out: { 1: 15 }, desc: "별가루 5 → 🔮 1차 15 (즉시)" },
+    { lv: 3, cost: 3000, reqGold: 5, reqCrystal: 0, reqStone: 0, reqSkillStage: 3, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 10 }, desc: "별빛 결정 2 → 🔴 2차 10 (즉시)" },
+    { lv: 4, cost: 5000, reqGold: 10, reqCrystal: 10, reqStone: 0, reqSkillStage: 4, reqSkillLv: 2, inputType: "star_crystal", inputAmt: 2, out: { 2: 20 }, desc: "별빛 결정 2 → 🔴 2차 20 (즉시)" },
+    { lv: 5, cost: 20000, reqGold: 0, reqCrystal: 0, reqStone: 5, reqSkillStage: 6, reqSkillLv: 2, inputType: "philosopher_stone", inputAmt: 1, out: { 3: 20 }, desc: "현자의 돌 1 → 🌟 3차 20 (즉시)" },
   ];
 
   const FAIRY_DEFS = [
@@ -103,7 +103,7 @@
       costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }],
     },
     {
-      stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 1,
+      stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 2,
       vfxDesc: "고밀도로 응축된 차크라 회전 구체(나선환)를 적에게 돌진시켜 갈아낸 뒤 충격파로 터뜨리는 기술.",
       maxLv: 2, cooldowns: [0, 0.55, 0.45], radius: HERO_ATTACK_RANGE, damages: [0, 110, 135],
       costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 120 }],
