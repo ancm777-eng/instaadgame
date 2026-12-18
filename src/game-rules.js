@@ -64,13 +64,13 @@
     { idx: 3, role: "stardust", tier: 2, cost: 120, speed: 10.4, yieldPerHit: 2, title: "4번째 동료 · 쵸파 (별가루 ×2)", desc: "이속·채집량 2배! 연구실·공방 투입 및 생산 자원 자동 회수" },
   ];
 
-  const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.5배
+  const SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 이동 속도 1.25배
   const FAIRY_SPEED_UPGRADE_COSTS = [
     null,
     { tier: 2, amt: 100, mult: 1.15 },
     { tier: 3, amt: 100, mult: 1.3225 },
   ];
-  const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 광석/별가루 리젠 속도 2배
+  const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 광석/별가루 채집·리젠 속도 2배
   const RESOURCE_SPEED_UPGRADE_COSTS = [
     null,
     { tier: 2, amt: 100, mult: 2.0, secText: "2초" },
@@ -115,8 +115,8 @@
       costs: [null, { tier: 1, amt: 150 }, { tier: 1, amt: 200 }],
     },
     {
-      stage: 4, name: "천공의 뇌전선풍", element: "폭풍 + 뇌전 · 진화 나선", icon: "⚡", reqLabLv: 3,
-      vfxDesc: "2단계의 '나선(회오리)'이 하늘의 뇌전과 결합해, 거대한 번개 폭풍의 소용돌이로 진화한 상위 술식.",
+      stage: 4, name: "천공의 벼락", element: "뇌전 · 천둥 벼락", icon: "⚡", reqLabLv: 3,
+      vfxDesc: "검푸른 뇌운에서 강렬한 천둥 벼락이 내리꽂혀 적을 강타하는 상위 뇌전 술식.",
       maxLv: 2, cooldowns: [0, 0.45, 0.36], radius: HERO_ATTACK_RANGE, damages: [0, 450, 540],
       costs: [null, { tier: 2, amt: 50 }, { tier: 2, amt: 75 }],
     },
@@ -127,8 +127,8 @@
       costs: [null, { tier: 2, amt: 100 }, { tier: 2, amt: 150 }],
     },
     {
-      stage: 6, name: "성좌의 심판", element: "성좌 · 황금 별빛 광선창", icon: "✨", reqLabLv: 4,
-      vfxDesc: "하늘에 열린 황금 성좌진에서 순수한 별빛 광선창이 연달아 강하해 적을 관통하는 천체 비술.",
+      stage: 6, name: "성좌의 심판", element: "성좌 · 신성한 홀리크로스", icon: "✝️", reqLabLv: 4,
+      vfxDesc: "하늘의 성좌에서 거대한 황금빛 홀리크로스가 강하해 신성한 빛의 십자가로 심판하는 천체 비술.",
       maxLv: 2, cooldowns: [0, 0.36, 0.28], radius: HERO_ATTACK_RANGE, damages: [0, 2700, 2800],
       costs: [null, { tier: 2, amt: 200 }, { tier: 2, amt: 250 }],
     },
@@ -136,13 +136,13 @@
       stage: 7, name: "은하의 소용돌이", element: "차원 · 시공 은하 소용돌이", icon: "🌌", reqLabLv: 5,
       vfxDesc: "보랏빛 은하 차원문이 열리며 별빛 소용돌이가 적을 감싸고 성간 파동을 일으키는 초월 오의.",
       maxLv: 2, cooldowns: [0, 0.30, 0.24], radius: HERO_ATTACK_RANGE, damages: [0, 4500, 4800],
-      costs: [null, { tier: 3, amt: 100 }, { tier: 3, amt: 150 }],
+      costs: [null, { tier: 3, amt: 50 }, { tier: 3, amt: 100 }],
     },
     {
       stage: 8, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠", reqLabLv: 5,
-      vfxDesc: "은하수 빛 전장 + 3축 입체 마법진 + 성스러운 별빛 정화 광휘",
+      vfxDesc: "찬란한 일곱 빛깔 무지개 아치와 쏟아지는 별빛 결정이 전장을 정화하는 궁극의 창세 비술.",
       maxLv: 2, cooldowns: [0, 0.22, 0.18], radius: HERO_ATTACK_RANGE, damages: [0, 6600, 7200],
-      costs: [null, { tier: 3, amt: 200 }, { tier: 3, amt: 300 }],
+      costs: [null, { tier: 3, amt: 150 }, { tier: 3, amt: 200 }],
     },
   ];
 
@@ -151,27 +151,27 @@
       { name: "숲 다람쥐", spriteId: "monster_forest_1", hp: 50, spd: 4.2, atk: 2.85, cash: 8, scale: 0.78 },
       { name: "아기 꽃사슴", spriteId: "monster_forest", hp: 100, spd: 4.0, atk: 4.75, cash: 14, scale: 1.08 },
       { name: "도토리 고슴도치", spriteId: "monster_forest_3", hp: 150, spd: 3.8, atk: 5.7, cash: 18, scale: 1.30 },
-    ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 3000, spd: 2.1, atk: 14.25, cash: 250, scale: 2.55 } },
+    ], boss: { name: "고대 숲의 곰왕", spriteId: "boss_forest", hp: 4500, spd: 2.1, atk: 7.125, cash: 250, scale: 2.55 } },
     2: { name: "오크", species: "orc", monsters: [
       { name: "꼬마 오크 정찰병", spriteId: "monster_orc", hp: 200, spd: 3.9, atk: 7.2, cash: 20, scale: 0.86 },
       { name: "꼬마 오크 주술사", spriteId: "monster_orc_2", hp: 300, spd: 3.3, atk: 10.8, cash: 34, scale: 1.12, ranged: true },
       { name: "꼬마 오크 돌격병", spriteId: "monster_orc_3", hp: 400, spd: 4.3, atk: 13.5, cash: 44, scale: 1.38 },
-    ], boss: { name: "대족장 오크 킹", spriteId: "boss_orc", hp: 8000, spd: 2.2, atk: 28.8, cash: 800, scale: 2.75 } },
+    ], boss: { name: "대족장 오크 킹", spriteId: "boss_orc", hp: 12000, spd: 2.2, atk: 14.4, cash: 800, scale: 2.75 } },
     3: { name: "좀비", species: "zombie", monsters: [
       { name: "붕대 아기 좀비", spriteId: "monster_zombie_1", hp: 500, spd: 3.0, atk: 13.6, cash: 55, scale: 0.82 },
       { name: "해골 랜턴 꼬마", spriteId: "monster_zombie", hp: 750, spd: 3.2, atk: 18.7, cash: 90, scale: 1.10, ranged: true },
       { name: "호박 유령 꼬마", spriteId: "monster_zombie_3", hp: 1000, spd: 3.6, atk: 22.95, cash: 115, scale: 1.34 },
-    ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 20000, spd: 2.0, atk: 63.75, cash: 2000, scale: 2.90 } },
+    ], boss: { name: "네크로 타이탄", spriteId: "boss_zombie", hp: 30000, spd: 2.0, atk: 31.875, cash: 2000, scale: 2.90 } },
     4: { name: "뱀파이어", species: "vampire", monsters: [
       { name: "핏빛 아기 박쥐", spriteId: "monster_vampire_1", hp: 1500, spd: 4.8, atk: 21.6, cash: 80, scale: 0.80 },
       { name: "꼬마 뱀파이어 귀족", spriteId: "monster_vampire", hp: 2000, spd: 3.8, atk: 29.6, cash: 130, scale: 1.14, ranged: true },
       { name: "장미 뱀파이어 기사", spriteId: "monster_vampire_3", hp: 2500, spd: 4.4, atk: 35.2, cash: 165, scale: 1.42 },
-    ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 50000, spd: 2.4, atk: 92, cash: 3500, scale: 3.05 } },
+    ], boss: { name: "진조 블러드 로드", spriteId: "boss_vampire", hp: 75000, spd: 2.4, atk: 46, cash: 3500, scale: 3.05 } },
     5: { name: "악마", species: "demon", monsters: [
       { name: "심연 아기 임프", spriteId: "monster_demon_1", hp: 5000, spd: 4.7, atk: 33, cash: 150, scale: 0.84 },
       { name: "별불꽃 꼬마 마도사", spriteId: "monster_demon", hp: 7500, spd: 3.9, atk: 45, cash: 220, scale: 1.18, ranged: true },
       { name: "용암 아기 드래곤", spriteId: "monster_demon_3", hp: 10000, spd: 4.2, atk: 55.5, cash: 280, scale: 1.48 },
-    ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 100000, spd: 2.2, atk: 157.5, cash: 10000, scale: 3.30 } },
+    ], boss: { name: "심연의 대마왕", spriteId: "boss_demon", hp: 150000, spd: 2.2, atk: 78.75, cash: 10000, scale: 3.30 } },
   };
 
   function createDefaultState() {

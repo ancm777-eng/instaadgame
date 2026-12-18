@@ -63,6 +63,8 @@
     loadBundledTexture("arcane_circle", false);
     loadBundledTexture("plasma_noise", true);
     loadBundledTexture("star_flare", false);
+    loadBundledTexture("holy_cross_seal", false);
+    loadBundledTexture("rainbow_star_seal", false);
     for (let i = 1; i <= 6; i++) {
       loadBundledTexture(`skill_fx_${i}`, false);
     }
@@ -160,6 +162,39 @@
       geo.center();
       geo.rotateX(Math.PI * 0.5);
       return geo;
+    });
+  }
+
+  function getStarGeometry(outerR = 0.36, innerR = 0.16, depth = 0.08) {
+    const key = `star_${outerR}_${innerR}_${depth}`;
+    return cachedGeo(key, () => {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI * 0.5;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      geo.center();
+      return geo;
+    });
+  }
+
+  function getFlameDropGeometry() {
+    return cachedGeo("vfx_s1_flame_drop", () => {
+      const pts = [
+        new THREE.Vector2(0.0, -0.34),
+        new THREE.Vector2(0.22, -0.28),
+        new THREE.Vector2(0.30, -0.10),
+        new THREE.Vector2(0.24, 0.14),
+        new THREE.Vector2(0.12, 0.38),
+        new THREE.Vector2(0.0, 0.64),
+      ];
+      return new THREE.LatheGeometry(pts, 12);
     });
   }
 
@@ -454,7 +489,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 1: 홍련의 불씨 (Crimson Ember Seed - Pure 3D Flame Projectile)
+  // Stage 1: 홍련의 불씨 (Crimson Ember Seed - Pure 3D Flame Teardrop & Flickering Tongues)
   // ---------------------------------------------------------------------------
   function playStage1(heroPos, targetPos, radius, isEnhanced = false) {
     const castCircle = makeCirclePlane("elem_circle", 0xef4444, isEnhanced ? 1.65 : 1.35, 0.85);
@@ -472,9 +507,9 @@
     const perpX = -dz / len;
     const perpZ = dx / len;
 
-    const coreGeo = cachedGeo("vfx_s1_core", () => new THREE.SphereGeometry(0.24, 10, 8));
-    const shellGeo = cachedGeo("vfx_s1_shell", () => new THREE.DodecahedronGeometry(0.38, 1));
-    const tailGeo = cachedGeo("vfx_s1_tail", () => new THREE.ConeGeometry(0.30, 1.25, 10, 1, true));
+    const dropGeo = getFlameDropGeometry();
+    const tongueGeo = cachedGeo("vfx_s1_tongue", () => new THREE.ConeGeometry(0.15, 0.68, 7));
+    const tailGeo = cachedGeo("vfx_s1_tail", () => new THREE.ConeGeometry(0.26, 1.35, 10, 1, true));
 
     const coreMat = new THREE.MeshBasicMaterial({
       color: 0xfef08a,
@@ -483,26 +518,42 @@
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const shellMat = new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      emissive: 0xf97316,
-      emissiveIntensity: 0.85,
-      roughness: 0.4,
-      flatShading: true,
+    const flameMat = new THREE.MeshBasicMaterial({
+      color: 0xf97316,
       transparent: true,
       opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const crimsonMat = new THREE.MeshBasicMaterial({
+      color: 0xdc2626,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
 
-    function createEmberSeed(tailMat) {
+    function createFlameSeed(tailMat) {
       const g = new THREE.Group();
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      const shell = new THREE.Mesh(shellGeo, shellMat);
+      const drop = new THREE.Mesh(dropGeo, flameMat);
+      const innerDrop = new THREE.Mesh(dropGeo, coreMat);
+      innerDrop.scale.setScalar(0.62);
+
+      const t1 = new THREE.Mesh(tongueGeo, coreMat);
+      t1.position.set(0.14, 0.12, 0.08);
+      t1.rotation.z = -0.35;
+      const t2 = new THREE.Mesh(tongueGeo, crimsonMat);
+      t2.position.set(-0.14, 0.05, -0.09);
+      t2.rotation.z = 0.38;
+      const t3 = new THREE.Mesh(tongueGeo, flameMat);
+      t3.position.set(0.0, 0.16, -0.14);
+      t3.rotation.x = -0.34;
+
       const tail = new THREE.Mesh(tailGeo, tailMat);
-      tail.position.y = 0.65;
-      const tailPivot = new THREE.Group();
-      tailPivot.add(tail);
-      g.add(tailPivot, shell, core);
-      return { group: g, shell, tailPivot, tailMat };
+      tail.position.y = -0.78;
+      tail.rotation.z = Math.PI;
+      g.add(tail, drop, innerDrop, t1, t2, t3);
+      return { group: g, tongues: [t1, t2, t3], tailMat };
     }
 
     const seedCount = isEnhanced ? 2 : 1;
@@ -540,12 +591,21 @@
       goldRing.position.set(targetPos.x, 0.18, targetPos.z);
     }
 
-    const impactOrb = makeOrb(0xf97316, isEnhanced ? 0.85 : 0.65);
-    impactOrb.position.set(targetPos.x, 1.0, targetPos.z);
-    impactOrb.material.opacity = 0;
+    // Rising flickering 3D flame tongues on impact (NOT a round sphere)
+    const impTongueCount = isEnhanced ? 8 : 5;
+    const impTongueGeo = cachedGeo("vfx_s1_imp_tongue", () => new THREE.ConeGeometry(0.22, 1.35, 7));
+    const impFlames = Array.from({ length: impTongueCount }, (_, idx) => {
+      const ang = (idx / impTongueCount) * Math.PI * 2;
+      const rad = idx === 0 ? 0.0 : (isEnhanced ? 0.65 : 0.45);
+      const mat = idx % 3 === 0 ? coreMat : idx % 3 === 1 ? flameMat : crimsonMat;
+      const m = new THREE.Mesh(impTongueGeo, mat);
+      m.position.set(targetPos.x + Math.cos(ang) * rad, 0.65, targetPos.z + Math.sin(ang) * rad);
+      m.rotation.set((Math.random() - 0.5) * 0.35, ang, (Math.random() - 0.5) * 0.35);
+      m.visible = false;
+      return { mesh: m, ang, baseH: isEnhanced ? 1.35 : 1.0 };
+    });
 
-    const backDir = new THREE.Vector3();
-    const prevPos = new THREE.Vector3();
+    const fwdDir = new THREE.Vector3();
     const curPos = new THREE.Vector3();
     let impacted = false;
     let trailCd = 0;
@@ -563,7 +623,7 @@
         const tx = 2 * u * (mx - sx) + 2 * flyP * (targetPos.x - mx);
         const ty = 2 * u * (my - sy) + 2 * flyP * (1.0 - my);
         const tz = 2 * u * (mz - sz) + 2 * flyP * (targetPos.z - mz);
-        backDir.set(-tx, -ty, -tz).normalize();
+        fwdDir.set(tx, ty, tz).normalize();
 
         seeds.forEach((sd, idx) => {
           sd.tailMat.uniforms.uTime.value = _elapsed;
@@ -574,12 +634,13 @@
           const oy = isEnhanced ? Math.sin(phase) * helixR * 0.75 : 0;
           curPos.set(bx + ox, by + oy, bz + oz);
           sd.group.position.copy(curPos);
-          if (UP_VEC && backDir.lengthSq() > 0.001) {
-            sd.tailPivot.quaternion.setFromUnitVectors(UP_VEC, backDir);
+          if (UP_VEC && fwdDir.lengthSq() > 0.001) {
+            sd.group.quaternion.setFromUnitVectors(UP_VEC, fwdDir);
           }
-          sd.shell.rotation.x += dt * 7.5;
-          sd.shell.rotation.y += dt * 6.0;
-          const pulse = (isEnhanced ? 1.15 : 1.0) * (1 + Math.sin(flyP * Math.PI * 5) * 0.14);
+          sd.tongues.forEach((tg, ti) => {
+            tg.scale.y = 0.8 + Math.sin(_elapsed * 24 + ti * 2.1) * 0.35;
+          });
+          const pulse = (isEnhanced ? 1.15 : 1.0) * (1 + Math.sin(flyP * Math.PI * 5) * 0.12);
           sd.group.scale.setScalar(pulse);
         });
 
@@ -594,6 +655,7 @@
         if (!impacted) {
           impacted = true;
           seeds.forEach((sd) => { sd.group.visible = false; });
+          impFlames.forEach((im) => { im.mesh.visible = true; });
           spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xef4444, isEnhanced ? 7 : 5, 3.8, 0.44);
           spawnMicroSpark(targetPos.x, 1.1, targetPos.z, 0xfde047, isEnhanced ? 6 : 4, 3.3, 0.38);
         }
@@ -607,21 +669,30 @@
           goldRing.scale.set(gr, gr, 1);
           goldRing.material.opacity = (1 - impP) * 0.88;
         }
-        const orbSc = (isEnhanced ? 0.9 : 0.65) + impP * (isEnhanced ? 1.65 : 1.15);
-        impactOrb.scale.setScalar(orbSc);
-        impactOrb.material.opacity = Math.max(0, 1 - Math.pow(impP, 0.9)) * 0.72;
+        const fFade = Math.max(0, 1 - Math.pow(impP, 1.15));
+        coreMat.opacity = fFade * 0.96;
+        flameMat.opacity = fFade * 0.92;
+        crimsonMat.opacity = fFade * 0.88;
+        impFlames.forEach((im, idx) => {
+          const flick = 0.75 + Math.sin(_elapsed * 22 + idx * 1.7) * 0.3;
+          const scY = im.baseH * (0.65 + impP * 0.9) * flick;
+          const scXZ = Math.max(0.25, 1 - impP * 0.55);
+          im.mesh.scale.set(scXZ, scY, scXZ);
+          im.mesh.position.y = 0.45 + impP * 0.75;
+        });
       }
     });
     if (!fx) return;
 
     for (let i = 0; i < seedCount; i++) {
       const tMat = acquirePlasmaMat(i === 1 ? 0xfacc15 : 0xf97316, 0xfef08a, fx);
-      const sd = createEmberSeed(tMat);
+      const sd = createFlameSeed(tMat);
       sd.group.position.set(sx, sy, sz);
       seeds.push(sd);
       fx.root.add(sd.group);
     }
-    fx.root.add(castCircle, impactRing, impactOrb);
+    fx.root.add(castCircle, impactRing);
+    impFlames.forEach((im) => fx.root.add(im.mesh));
     if (goldRing) fx.root.add(goldRing);
   }
 
@@ -1062,191 +1133,173 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 4: 천공의 뇌전선풍 (Heavenly Thunder Cyclone - 3D Volumetric Funnel & Lightning Bolts)
+  // Stage 4: 천공의 벼락 (Heavenly Thunderbolt - Multi-Branched Sky-to-Ground Lightning Strike)
   // ---------------------------------------------------------------------------
   function playStage4(heroPos, targetPos, radius, isEnhanced = false) {
     const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, isEnhanced ? 1.95 : 1.65, 0.85);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
-    const startX = heroPos.x + (targetPos.x - heroPos.x) * 0.45;
-    const startZ = heroPos.z + (targetPos.z - heroPos.z) * 0.45;
-    const cycloneRoot = new THREE.Group();
-    cycloneRoot.position.set(startX, 0, startZ);
+    const groundReticle = makeCirclePlane("elem_circle", 0xfde047, Math.max(2.1, radius * (isEnhanced ? 0.95 : 0.78)), 0.88);
+    groundReticle.position.set(targetPos.x, 0.10, targetPos.z);
 
-    const ringSpecs = isEnhanced
+    const strikeSpecs = isEnhanced
       ? [
-          { y: 0.40, r: 0.62, tube: 0.070, col: 0x38bdf8, spd: 9.5 },
-          { y: 1.05, r: 0.90, tube: 0.072, col: 0xfde047, spd: -8.0 },
-          { y: 1.75, r: 1.18, tube: 0.075, col: 0x7dd3fc, spd: 7.2 },
-          { y: 2.50, r: 1.46, tube: 0.075, col: 0x38bdf8, spd: -6.5 },
-          { y: 3.25, r: 1.74, tube: 0.072, col: 0xfef08a, spd: 6.0 },
-          { y: 4.00, r: 2.02, tube: 0.070, col: 0xe0f2fe, spd: -5.4 },
-          { y: 4.75, r: 2.28, tube: 0.075, col: 0xfacc15, spd: 4.8 },
+          { delay: 0.0, ox: 0.0, oz: 0.0, scale: 1.12 },
+          { delay: 0.22, ox: -1.05, oz: 0.65, scale: 0.92 },
+          { delay: 0.44, ox: 1.05, oz: -0.65, scale: 0.92 },
         ]
-      : [
-          { y: 0.45, r: 0.55, tube: 0.065, col: 0x38bdf8, spd: 9.0 },
-          { y: 1.25, r: 0.82, tube: 0.070, col: 0x7dd3fc, spd: -7.5 },
-          { y: 2.15, r: 1.12, tube: 0.075, col: 0x38bdf8, spd: 6.5 },
-          { y: 3.15, r: 1.42, tube: 0.070, col: 0xfde047, spd: -5.8 },
-          { y: 4.15, r: 1.70, tube: 0.065, col: 0xe0f2fe, spd: 5.0 },
-        ];
-    const windRings = ringSpecs.map((rs, idx) => {
-      const geo = cachedGeo(`vfx_s4_ring_${isEnhanced ? "e" : "n"}_${idx}`, () => new THREE.TorusGeometry(rs.r, rs.tube, 7, 28));
-      const mat = new THREE.MeshBasicMaterial({
-        color: rs.col,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const m = new THREE.Mesh(geo, mat);
-      m.position.y = rs.y;
-      m.rotation.set(Math.PI * 0.5 + (idx % 2 === 0 ? 0.14 : -0.14), 0, idx * 0.9);
-      cycloneRoot.add(m);
-      return { mesh: m, mat, spec: rs };
-    });
+      : [{ delay: 0.06, ox: 0.0, oz: 0.0, scale: 1.0 }];
 
-    const orbCount = isEnhanced ? 10 : 6;
-    const electricOrbs = Array.from({ length: orbCount }, (_, idx) => {
-      const o = makeOrb(idx % 2 === 0 ? 0xfef08a : 0x7dd3fc, isEnhanced ? 0.22 : 0.19);
-      o.userData._idx = idx;
-      cycloneRoot.add(o);
-      return o;
-    });
-
-    const boltGroup = new THREE.Group();
-    cycloneRoot.add(boltGroup);
-    const boltMatYellow = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
+    const boltMatWhite = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const boltMatGold = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.88,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const boltMatCyan = new THREE.MeshBasicMaterial({
       color: 0x7dd3fc,
       transparent: true,
-      opacity: 0.90,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
 
-    const boltCount = isEnhanced ? 5 : 3;
-    function rebuildBolts() {
-      while (boltGroup.children.length > 0) boltGroup.remove(boltGroup.children[0]);
-      for (let b = 0; b < boltCount; b++) {
-        const mat = b % 2 === 0 ? boltMatYellow : boltMatCyan;
-        const thick = b === 0 ? 0.068 : 0.044;
-        const ang0 = (b / boltCount) * Math.PI * 2 + Math.random() * 0.8;
-        let prev = new THREE.Vector3(Math.cos(ang0) * 1.15, 5.1, Math.sin(ang0) * 1.15);
-        const steps = 6;
-        for (let s = 1; s <= steps; s++) {
-          const frac = s / steps;
-          const rad = (1 - frac * 0.72) * (isEnhanced ? 1.12 : 0.95);
-          const jitter = s === steps ? 0.15 : rad;
-          const next = new THREE.Vector3(
-            (Math.random() - 0.5) * jitter * 1.8,
-            5.1 * (1 - frac) + 0.15,
-            (Math.random() - 0.5) * jitter * 1.8
-          );
-          boltGroup.add(buildBoltSegmentMesh(prev, next, thick, mat));
-          prev = next;
+    function buildThunderbolt(group, ox, oz, sc) {
+      while (group.children.length > 0) group.remove(group.children[0]);
+      const steps = 8;
+      let prev = new THREE.Vector3(ox + (Math.random() - 0.5) * 0.4, 6.8, oz + (Math.random() - 0.5) * 0.4);
+      for (let s = 1; s <= steps; s++) {
+        const frac = s / steps;
+        const jitter = s === steps ? 0.06 : (1 - frac * 0.45) * 0.75;
+        const next = new THREE.Vector3(
+          ox + (Math.random() - 0.5) * jitter * 1.4,
+          6.8 * (1 - frac) + 0.05,
+          oz + (Math.random() - 0.5) * jitter * 1.4
+        );
+        group.add(buildBoltSegmentMesh(prev, next, 0.12 * sc, boltMatWhite));
+        group.add(buildBoltSegmentMesh(prev, next, 0.25 * sc, boltMatGold));
+
+        // Jagged forked side branches
+        if (s >= 2 && s <= steps - 2 && s % 2 === 0) {
+          let bPrev = next.clone();
+          const bDirX = (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 0.65);
+          const bDirZ = (Math.random() - 0.5) * 1.1;
+          for (let bs = 1; bs <= 3; bs++) {
+            const bNext = new THREE.Vector3(
+              bPrev.x + bDirX * 0.55 + (Math.random() - 0.5) * 0.35,
+              Math.max(0.2, bPrev.y - 0.85),
+              bPrev.z + bDirZ * 0.55 + (Math.random() - 0.5) * 0.35
+            );
+            group.add(buildBoltSegmentMesh(bPrev, bNext, 0.055 * sc, bs === 1 ? boltMatGold : boltMatCyan));
+            bPrev = bNext;
+          }
         }
+        prev = next;
       }
     }
 
-    const shock1 = new THREE.Mesh(
-      cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
-      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    shock1.rotation.x = -Math.PI * 0.5;
-    shock1.position.set(targetPos.x, 0.14, targetPos.z);
+    const strikes = strikeSpecs.map((sp) => {
+      const boltGroup = new THREE.Group();
+      boltGroup.visible = false;
+      const flare = makeFlareSprite(0xfef08a, 2.4 * sp.scale, 0.98);
+      flare.position.set(targetPos.x + sp.ox, 0.55, targetPos.z + sp.oz);
+      flare.visible = false;
+      const ring = new THREE.Mesh(
+        cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+        new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      ring.rotation.x = -Math.PI * 0.5;
+      ring.position.set(targetPos.x + sp.ox, 0.16, targetPos.z + sp.oz);
+      return { ...sp, boltGroup, flare, ring, hit: false, flickerCd: 0 };
+    });
 
-    const shock2 = new THREE.Mesh(
+    const cyanSurge = new THREE.Mesh(
       cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
     );
-    shock2.rotation.x = -Math.PI * 0.5;
-    shock2.position.set(targetPos.x, 0.22, targetPos.z);
+    cyanSurge.rotation.x = -Math.PI * 0.5;
+    cyanSurge.position.set(targetPos.x, 0.22, targetPos.z);
 
-    let boltTimer = 0;
-    let impacted = false;
     const fx = registerEffect(1.40, (p, dt) => {
-      skyVortexMat.uniforms.uTime.value = _elapsed;
-      funnelMat.uniforms.uTime.value = _elapsed * 1.3;
+      skyVortexMat.uniforms.uTime.value = _elapsed * 1.4;
       heroCircle.rotation.z += dt * 2.6;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 2.5) * 0.85;
+      heroCircle.material.opacity = Math.max(0, 1 - p * 2.4) * 0.85;
 
-      const fade = p < 0.72 ? Math.min(1, p * 4.5) : Math.max(0, 1 - (p - 0.72) / 0.28);
-      skyVortexMat.uniforms.uOpacity.value = fade * 0.88;
-      funnelMat.uniforms.uOpacity.value = fade * 0.72;
-      boltMatYellow.opacity = fade * 0.95;
-      boltMatCyan.opacity = fade * 0.85;
+      const fade = p < 0.72 ? Math.min(1, p * 5.0) : Math.max(0, 1 - (p - 0.72) / 0.28);
+      skyVortexMat.uniforms.uOpacity.value = fade * 0.92;
+      groundReticle.rotation.z -= dt * 3.0;
+      groundReticle.material.opacity = fade * 0.88;
 
-      const sweepT = Math.min(1, p / 0.24);
-      const easeSweep = 1 - Math.pow(1 - sweepT, 2);
-      const curX = startX + (targetPos.x - startX) * easeSweep + Math.sin(p * 14) * 0.14;
-      const curZ = startZ + (targetPos.z - startZ) * easeSweep + Math.cos(p * 12) * 0.12;
-      cycloneRoot.position.set(curX, 0, curZ);
-      skyVortex.position.set(curX, 5.2, curZ);
-      funnelMesh.rotation.y += dt * 6.5;
+      strikes.forEach((st) => {
+        const localP = p - st.delay;
+        if (localP < 0 || localP > 0.62) {
+          st.boltGroup.visible = false;
+          st.flare.visible = false;
+        } else {
+          st.boltGroup.visible = true;
+          st.flare.visible = true;
+          st.flickerCd -= dt;
+          if (st.flickerCd <= 0) {
+            st.flickerCd = 0.075;
+            buildThunderbolt(st.boltGroup, targetPos.x + st.ox, targetPos.z + st.oz, st.scale);
+          }
+          const bFade = localP < 0.35 ? 1.0 : Math.max(0, 1 - (localP - 0.35) / 0.27);
+          const strobe = Math.sin(_elapsed * 65) > -0.35 ? 1.0 : 0.72;
+          boltMatWhite.opacity = bFade * strobe;
+          boltMatGold.opacity = bFade * 0.88 * strobe;
+          boltMatCyan.opacity = bFade * 0.85;
+          st.flare.material.opacity = bFade;
+          st.flare.scale.setScalar((2.4 + Math.sin(_elapsed * 50) * 0.35) * st.scale);
 
-      windRings.forEach((wr, idx) => {
-        wr.mesh.rotation.z += dt * wr.spec.spd;
-        wr.mesh.position.y = wr.spec.y + Math.sin(p * 10 + idx) * 0.14;
-        wr.mat.opacity = fade * 0.82;
+          if (!st.hit) {
+            st.hit = true;
+            spawnMicroSpark(targetPos.x + st.ox, 0.7, targetPos.z + st.oz, 0xfde047, isEnhanced ? 8 : 7, 4.4, 0.52);
+            spawnMicroSpark(targetPos.x + st.ox, 1.0, targetPos.z + st.oz, 0x7dd3fc, isEnhanced ? 6 : 5, 4.0, 0.46);
+          }
+        }
+
+        const rp = Math.max(0, Math.min(1, localP / 0.65));
+        if (localP > 0 && rp < 1) {
+          const rSc = 0.6 + rp * Math.max(2.4, radius * (isEnhanced ? 0.90 : 0.75));
+          st.ring.scale.set(rSc, rSc, 1);
+          st.ring.material.opacity = (1 - rp) * 0.95;
+        } else {
+          st.ring.material.opacity = 0;
+        }
       });
 
-      electricOrbs.forEach((o, idx) => {
-        const a = p * 12 + (idx / orbCount) * Math.PI * 2;
-        const hFrac = ((p * 1.5 + idx / orbCount) % 1);
-        const r = (isEnhanced ? 0.65 : 0.55) + hFrac * (isEnhanced ? 1.4 : 1.15);
-        o.position.set(Math.cos(a) * r, 0.4 + hFrac * 4.0, Math.sin(a) * r);
-        o.material.opacity = fade * 0.92;
-      });
-
-      boltTimer -= dt;
-      if (boltTimer <= 0) {
-        boltTimer = 0.11;
-        rebuildBolts();
-      }
-
-      if (sweepT >= 0.95 && !impacted) {
-        impacted = true;
-        spawnMicroSpark(targetPos.x, 0.9, targetPos.z, 0xfde047, isEnhanced ? 9 : 6, 4.0, 0.56);
-        spawnMicroSpark(targetPos.x, 1.2, targetPos.z, 0x38bdf8, isEnhanced ? 7 : 5, 3.8, 0.50);
-      }
-
-      const sp = Math.max(0, (p - 0.18) / 0.82);
-      const sFade = 1 - Math.pow(sp, 1.5);
-      const rMult = isEnhanced ? 1.22 : 1.0;
-      const s1 = 0.6 + sp * Math.max(2.4, radius * 0.75) * rMult;
-      shock1.scale.set(s1, s1, 1);
-      shock1.material.opacity = p > 0.18 ? sFade * 0.95 : 0;
-      const s2 = 0.4 + sp * Math.max(2.0, radius * 0.6) * rMult;
-      shock2.scale.set(s2, s2, 1);
-      shock2.material.opacity = p > 0.18 ? sFade * 0.85 : 0;
+      const sp = Math.max(0, (p - 0.12) / 0.88);
+      const cSc = 0.5 + sp * Math.max(2.6, radius * (isEnhanced ? 0.95 : 0.78));
+      cyanSurge.scale.set(cSc, cSc, 1);
+      cyanSurge.material.opacity = p > 0.12 ? (1 - sp) * 0.85 : 0;
     });
     if (!fx) return;
 
-    const funnelMat = acquirePlasmaMat(0x38bdf8, 0xe0f2fe, fx);
-    const funnelMesh = new THREE.Mesh(
-      cachedGeo(`vfx_s4_funnel_${isEnhanced ? "e" : "n"}`, () => new THREE.CylinderGeometry(isEnhanced ? 2.15 : 1.75, 0.42, 4.8, 20, 1, true)),
-      funnelMat
-    );
-    funnelMesh.position.y = 2.4;
-    cycloneRoot.add(funnelMesh);
-    rebuildBolts();
-
-    const skyVortexMat = acquireVortexMat(0x1d4ed8, 0x38bdf8, fx);
+    const skyVortexMat = acquireVortexMat(0x1e1b4b, 0x38bdf8, fx);
     const skyVortex = new THREE.Mesh(
-      cachedGeo("vfx_s4_sky", () => new THREE.CircleGeometry(2.6, 28)),
+      cachedGeo("vfx_s4_sky_cloud", () => new THREE.CircleGeometry(isEnhanced ? 3.5 : 2.9, 28)),
       skyVortexMat
     );
     skyVortex.rotation.x = Math.PI * 0.5;
-    skyVortex.position.set(startX, 5.2, startZ);
+    skyVortex.position.set(targetPos.x, 6.8, targetPos.z);
 
-    fx.root.add(heroCircle, skyVortex, cycloneRoot, shock1, shock2);
+    fx.root.add(heroCircle, skyVortex, groundReticle, cyanSurge);
+    strikes.forEach((st) => fx.root.add(st.boltGroup, st.flare, st.ring));
   }
 
   // ---------------------------------------------------------------------------
@@ -1495,103 +1548,165 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 6: 성좌의 심판 (Constellation Judgment - Golden Starlight Lances)
+  // Stage 6: 성좌의 심판 (Constellation Judgment - Radiant 3D Holy Cross & Sacred Seal)
   // ---------------------------------------------------------------------------
   function playStage6(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("gold_circle", 0xfacc15, isEnhanced ? 2.4 : 2.0, 0.88);
+    const heroCircle = makeCirclePlane("holy_cross_seal", 0xfacc15, isEnhanced ? 2.4 : 2.0, 0.88);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
-    const skySeal = makeCirclePlane("gold_circle", 0xfef08a, isEnhanced ? 3.8 : 3.1, 0.92);
-    skySeal.position.set(targetPos.x, 6.2, targetPos.z);
+    const skySeal = makeCirclePlane("holy_cross_seal", 0xfef08a, isEnhanced ? 4.0 : 3.2, 0.92);
+    skySeal.position.set(targetPos.x, 6.8, targetPos.z);
 
-    const groundSeal = makeCirclePlane("gold_circle", 0xfacc15, Math.max(2.3, radius * (isEnhanced ? 0.96 : 0.78)), 0);
+    const groundSeal = makeCirclePlane("holy_cross_seal", 0xfacc15, Math.max(2.6, radius * (isEnhanced ? 1.12 : 0.92)), 0);
     groundSeal.position.set(targetPos.x, 0.11, targetPos.z);
 
-    const lanceSpecs = isEnhanced
-      ? [
-          { delay: 0.0, ox: 0.0, oz: 0.0 },
-          { delay: 0.12, ox: -1.15, oz: 0.70 },
-          { delay: 0.24, ox: 1.15, oz: -0.70 },
-          { delay: 0.34, ox: -0.85, oz: -1.05 },
-          { delay: 0.44, ox: 0.85, oz: 1.05 },
-        ]
-      : [
-          { delay: 0.0, ox: 0.0, oz: 0.0 },
-          { delay: 0.18, ox: -0.95, oz: 0.65 },
-          { delay: 0.36, ox: 0.95, oz: -0.65 },
-        ];
-    const lanceGeo = cachedGeo("vfx_s6_lance", () => new THREE.CylinderGeometry(0.10, 0.03, 2.8, 10, 1, true));
-    const impactRings = [];
-    const lances = [];
+    const coreCrossMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const goldCrossMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const wingMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
 
+    function buildHolyCrossGroup(scaleFactor) {
+      const g = new THREE.Group();
+      const vCore = new THREE.Mesh(cachedGeo("vfx_s6_vc", () => new THREE.BoxGeometry(0.28, 4.4, 0.28)), coreCrossMat);
+      const hCore = new THREE.Mesh(cachedGeo("vfx_s6_hc", () => new THREE.BoxGeometry(2.9, 0.28, 0.28)), coreCrossMat);
+      hCore.position.y = 0.85;
+      const vAura = new THREE.Mesh(cachedGeo("vfx_s6_va", () => new THREE.BoxGeometry(0.56, 4.7, 0.56)), goldCrossMat);
+      const hAura = new THREE.Mesh(cachedGeo("vfx_s6_ha", () => new THREE.BoxGeometry(3.2, 0.56, 0.56)), goldCrossMat);
+      hAura.position.y = 0.85;
+      const centerFlare = makeFlareSprite(0xfef08a, 2.8 * scaleFactor, 0.98);
+      centerFlare.position.y = 0.85;
+      g.add(vAura, hAura, vCore, hCore, centerFlare);
+      g.scale.setScalar(scaleFactor);
+      return { group: g, flare: centerFlare };
+    }
+
+    const mainCross = buildHolyCrossGroup(isEnhanced ? 1.22 : 1.0);
+    mainCross.group.position.set(targetPos.x, 6.2, targetPos.z);
+
+    // Enhanced: Twin sweeping angelic wing arcs + 2 flanking golden mini crosses
+    const wingArcGeo = cachedGeo("vfx_s6_wing", () => new THREE.TorusGeometry(1.75, 0.11, 8, 22, Math.PI * 0.72));
+    const wingL = isEnhanced ? new THREE.Mesh(wingArcGeo, wingMat) : null;
+    const wingR = isEnhanced ? new THREE.Mesh(wingArcGeo, wingMat) : null;
+    if (wingL && wingR) {
+      wingL.position.set(-1.1, 0.85, 0);
+      wingL.rotation.z = Math.PI * 0.62;
+      wingR.position.set(1.1, 0.85, 0);
+      wingR.rotation.z = -Math.PI * 0.34;
+      mainCross.group.add(wingL, wingR);
+    }
+
+    const sideCrosses = isEnhanced
+      ? [-1.6, 1.6].map((ox) => {
+          const sc = buildHolyCrossGroup(0.55);
+          sc.group.position.set(targetPos.x + ox, 6.5, targetPos.z + (ox < 0 ? 0.55 : -0.55));
+          sc.group.visible = false;
+          return sc;
+        })
+      : [];
+
+    // Ground crossed light bars igniting on impact
+    const groundCrossGroup = new THREE.Group();
+    groundCrossGroup.position.set(targetPos.x, 0.15, targetPos.z);
+    const barGeoX = cachedGeo("vfx_s6_gbar_x", () => new THREE.BoxGeometry(4.6, 0.08, 0.42));
+    const barGeoZ = cachedGeo("vfx_s6_gbar_z", () => new THREE.BoxGeometry(0.42, 0.08, 4.6));
+    const gBarX = new THREE.Mesh(barGeoX, goldCrossMat);
+    const gBarZ = new THREE.Mesh(barGeoZ, goldCrossMat);
+    groundCrossGroup.add(gBarX, gBarZ);
+    groundCrossGroup.visible = false;
+
+    const ringA = new THREE.Mesh(
+      cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    ringA.rotation.x = -Math.PI * 0.5;
+    ringA.position.set(targetPos.x, 0.18, targetPos.z);
+
+    const ringB = isEnhanced
+      ? new THREE.Mesh(
+          cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+        )
+      : null;
+    if (ringB) {
+      ringB.rotation.x = -Math.PI * 0.5;
+      ringB.position.set(targetPos.x, 0.24, targetPos.z);
+    }
+
+    let planted = false;
     const fx = registerEffect(1.65, (p, dt) => {
-      heroCircle.rotation.z += dt * 1.8;
+      heroCircle.rotation.z += dt * 1.6;
       heroCircle.material.opacity = Math.max(0, 1 - p * 2.1) * 0.88;
 
       const sealFade = p < 0.75 ? Math.min(1, p * 4.5) : Math.max(0, (1 - p) / 0.25);
-      skySeal.rotation.z += dt * 1.2;
+      skySeal.rotation.z += dt * 1.0;
       skySeal.material.opacity = sealFade * 0.92;
 
-      groundSeal.rotation.z -= dt * 1.4;
-      groundSeal.material.opacity = sealFade * 0.75;
+      const descP = Math.min(1, p / 0.34);
+      const easeDesc = 1 - Math.pow(1 - descP, 2.2);
+      mainCross.group.position.y = 6.2 - easeDesc * 3.95;
+      mainCross.group.rotation.y = Math.sin(p * 3.0) * 0.12;
 
-      lances.forEach((l) => {
-        l.mat.uniforms.uTime.value = _elapsed;
-        const lp = Math.max(0, Math.min(1, (p - l.delay) / 0.42));
-        if (lp <= 0) {
-          l.group.visible = false;
-          return;
-        }
-        l.group.visible = true;
-        const yNow = 6.2 - Math.pow(lp, 1.35) * 5.0;
-        l.group.position.set(targetPos.x + l.ox, yNow, targetPos.z + l.oz);
-        const lFade = lp < 0.82 ? 1.0 : Math.max(0, (1 - lp) / 0.18);
-        l.mat.uniforms.uOpacity.value = lFade;
-        l.flare.material.opacity = lFade;
-        if (lp >= 0.82 && !l.hit) {
-          l.hit = true;
-          spawnMicroSpark(targetPos.x + l.ox, 1.0, targetPos.z + l.oz, 0xfacc15, isEnhanced ? 5 : 4, 3.6, 0.45);
-        }
-        const rp = Math.max(0, Math.min(1, (p - (l.delay + 0.34)) / 0.42));
-        if (rp > 0 && rp < 1) {
-          const sc = 0.5 + rp * Math.max(2.0, radius * (isEnhanced ? 0.78 : 0.65));
-          l.ring.scale.set(sc, sc, 1);
-          l.ring.material.opacity = (1 - rp) * 0.9;
-        } else {
-          l.ring.material.opacity = 0;
+      sideCrosses.forEach((sc, idx) => {
+        const sp = Math.max(0, Math.min(1, (p - 0.12 - idx * 0.08) / 0.30));
+        sc.group.visible = sp > 0;
+        if (sp > 0) {
+          sc.group.position.y = 6.5 - (1 - Math.pow(1 - sp, 2)) * 4.6;
         }
       });
+
+      const crossFade = p < 0.70 ? Math.min(1, p * 5.0) : Math.max(0, (1 - p) / 0.30);
+      coreCrossMat.opacity = crossFade * 0.98;
+      goldCrossMat.opacity = crossFade * 0.82;
+      wingMat.opacity = crossFade * 0.85;
+      mainCross.flare.material.opacity = crossFade;
+
+      if (descP >= 0.88 && !planted) {
+        planted = true;
+        groundCrossGroup.visible = true;
+        spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xfacc15, isEnhanced ? 9 : 6, 4.0, 0.55);
+        spawnMicroSpark(targetPos.x, 1.4, targetPos.z, 0xfef08a, isEnhanced ? 7 : 5, 3.6, 0.48);
+      }
+
+      if (planted) {
+        const gp = Math.max(0, Math.min(1, (p - 0.30) / 0.70));
+        const gFade = 1 - Math.pow(gp, 1.5);
+        groundSeal.rotation.z -= dt * 1.1;
+        groundSeal.material.opacity = gFade * 0.92;
+        groundCrossGroup.scale.setScalar(0.75 + gp * (isEnhanced ? 0.55 : 0.38));
+        const rSc = 0.6 + gp * Math.max(2.4, radius * (isEnhanced ? 1.0 : 0.82));
+        ringA.scale.set(rSc, rSc, 1);
+        ringA.material.opacity = gFade * 0.95;
+        if (ringB) {
+          const rbSc = 0.4 + gp * Math.max(3.0, radius * 1.18);
+          ringB.scale.set(rbSc, rbSc, 1);
+          ringB.material.opacity = gFade * 0.85;
+        }
+      } else {
+        groundSeal.material.opacity = 0;
+      }
     });
     if (!fx) return;
 
-    lanceSpecs.forEach((sp, idx) => {
-      const mat = acquirePlasmaMat(isEnhanced && idx % 2 === 1 ? 0x38bdf8 : 0xfacc15, 0xffffff, fx);
-      const beam = new THREE.Mesh(lanceGeo, mat);
-      const flare = makeFlareSprite(0xfef08a, isEnhanced ? 1.75 : 1.35, 0.95);
-      flare.position.y = -1.25;
-      const group = new THREE.Group();
-      group.add(beam, flare);
-      group.visible = false;
-
-      const ring = new THREE.Mesh(
-        cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
-        new THREE.MeshBasicMaterial({
-          color: isEnhanced && idx % 2 === 1 ? 0x7dd3fc : 0xfef08a,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      ring.rotation.x = -Math.PI * 0.5;
-      ring.position.set(targetPos.x + sp.ox, 0.14, targetPos.z + sp.oz);
-      impactRings.push(ring);
-      lances.push({ ...sp, group, mat, flare, ring, hit: false });
-    });
-
-    fx.root.add(heroCircle, skySeal, groundSeal);
-    lances.forEach((l) => fx.root.add(l.group, l.ring));
+    fx.root.add(heroCircle, skySeal, groundSeal, groundCrossGroup, mainCross.group, ringA);
+    sideCrosses.forEach((sc) => fx.root.add(sc.group));
+    if (ringB) fx.root.add(ringB);
   }
 
   // ---------------------------------------------------------------------------
@@ -1733,76 +1848,66 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 8: 창세 연성술 (Genesis Alchemy - Pure 3D Golden Armillary Sphere & Tranquil Sanctum Beam, No Explosion)
+  // Stage 8: 창세 연성술 (Genesis Alchemy - 7-Color 3D Rainbow Prism Arches & Falling Starlight, Non-Violent)
   // ---------------------------------------------------------------------------
   function playStage8(heroPos, targetPos, radius, isEnhanced = false) {
-    const heroCircle = makeCirclePlane("arcane_circle", 0xfacc15, isEnhanced ? 2.8 : 2.5, 0.95);
+    const heroCircle = makeCirclePlane("rainbow_star_seal", 0xfacc15, isEnhanced ? 2.8 : 2.5, 0.92);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
-    const heroFlare = makeFlareSprite(0xfef08a, isEnhanced ? 3.0 : 2.6, 0.95);
+    const heroFlare = makeFlareSprite(0xfef08a, isEnhanced ? 2.8 : 2.4, 0.92);
     heroFlare.position.set(heroPos.x, 1.8, heroPos.z);
 
-    const genesisGroup = new THREE.Group();
-    genesisGroup.position.set(targetPos.x, 3.0, targetPos.z);
+    const groundSeal = makeCirclePlane("rainbow_star_seal", 0xffffff, Math.max(3.8, radius * (isEnhanced ? 1.32 : 1.12)), 0.90);
+    groundSeal.position.set(targetPos.x, 0.11, targetPos.z);
 
-    const crystalMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const centralCrystal = new THREE.Mesh(
-      cachedGeo("vfx_s8_crystal", () => new THREE.OctahedronGeometry(0.52, 0)),
-      crystalMat
-    );
-    genesisGroup.add(centralCrystal);
+    const rainbowColors = [0xff4d6d, 0xff9e2c, 0xffe047, 0x4ade80, 0x38bdf8, 0x818cf8, 0xe879f9];
 
-    const gimbalConfigs = isEnhanced
-      ? [
-          { r: 1.35, tube: 0.055, col: 0xfacc15, rx: 1.6, ry: 1.2, rz: 0.8 },
-          { r: 1.75, tube: 0.055, col: 0x7dd3fc, rx: -1.3, ry: 1.8, rz: -1.0 },
-          { r: 2.15, tube: 0.055, col: 0xfef08a, rx: 0.9, ry: -1.5, rz: 1.4 },
-          { r: 2.55, tube: 0.060, col: 0xe879f9, rx: -1.1, ry: -1.2, rz: 1.7 },
-        ]
-      : [
-          { r: 1.35, tube: 0.050, col: 0xfacc15, rx: 1.5, ry: 1.1, rz: 0.7 },
-          { r: 1.75, tube: 0.050, col: 0x7dd3fc, rx: -1.2, ry: 1.6, rz: -0.9 },
-          { r: 2.15, tube: 0.050, col: 0xfef08a, rx: 0.8, ry: -1.4, rz: 1.2 },
-        ];
-    const gimbals = gimbalConfigs.map((gc, idx) => {
+    function buildRainbowArch(rotY) {
+      const archGroup = new THREE.Group();
+      archGroup.position.set(targetPos.x, 0.15, targetPos.z);
+      archGroup.rotation.y = rotY;
+      const bands = rainbowColors.map((col, idx) => {
+        const r = (isEnhanced ? 2.05 : 1.80) + idx * 0.19;
+        const mat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.90,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const mesh = new THREE.Mesh(
+          cachedGeo(`vfx_s8_rb_${isEnhanced ? "e" : "n"}_${idx}`, () => new THREE.TorusGeometry(r, 0.085, 8, 40, Math.PI)),
+          mat
+        );
+        archGroup.add(mesh);
+        return { mesh, mat };
+      });
+      return { archGroup, bands };
+    }
+
+    const arch1 = buildRainbowArch(0.15);
+    const arch2 = isEnhanced ? buildRainbowArch(0.15 + Math.PI * 0.5) : null;
+
+    // Twinkling 3D 5-point stars + flares cascading from above and orbiting the rainbow arch
+    const starGeo = getStarGeometry(0.34, 0.15, 0.08);
+    const starCount = isEnhanced ? 22 : 12;
+    const stars = Array.from({ length: starCount }, (_, idx) => {
+      const col = idx % 3 === 0 ? 0xfef08a : rainbowColors[idx % rainbowColors.length];
       const mat = new THREE.MeshBasicMaterial({
-        color: gc.col,
+        color: col,
         transparent: true,
-        opacity: 0.90,
+        opacity: 0.95,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      const mesh = new THREE.Mesh(
-        cachedGeo(`vfx_s8_gimbal_${idx}`, () => new THREE.TorusGeometry(gc.r, gc.tube, 8, 44)),
-        mat
-      );
-      mesh.rotation.set(idx * 0.6, idx * 0.9, idx * 0.4);
-      genesisGroup.add(mesh);
-      return { mesh, mat, cfg: gc };
+      const mesh = new THREE.Mesh(starGeo, mat);
+      const glint = makeFlareSprite(col, isEnhanced ? 1.15 : 0.95, 0.85);
+      mesh.add(glint);
+      const ang = (idx / starCount) * Math.PI * 2;
+      const rad = 1.2 + (idx % 4) * (isEnhanced ? 0.68 : 0.56);
+      const startY = 5.4 + (idx % 3) * 0.9;
+      const endY = 0.7 + (idx % 5) * 0.65;
+      return { mesh, mat, glint, ang, rad, startY, endY, idx };
     });
-
-    const satCrystals = isEnhanced
-      ? Array.from({ length: 6 }, (_, idx) => {
-          const mat = new THREE.MeshBasicMaterial({
-            color: idx % 2 === 0 ? 0xfef08a : 0x7dd3fc,
-            transparent: true,
-            opacity: 0.92,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          });
-          const m = new THREE.Mesh(
-            cachedGeo("vfx_s8_sat_crystal", () => new THREE.OctahedronGeometry(0.18, 0)),
-            mat
-          );
-          genesisGroup.add(m);
-          return { mesh: m, mat, idx };
-        })
-      : [];
 
     const beamMat = new THREE.MeshBasicMaterial({
       color: 0xfef08a,
@@ -1818,25 +1923,7 @@
     );
     sanctumBeam.position.set(targetPos.x, 3.3, targetPos.z);
 
-    const outerBeamMat = isEnhanced
-      ? new THREE.MeshBasicMaterial({
-          color: 0x7dd3fc,
-          transparent: true,
-          opacity: 0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      : null;
-    const outerSanctumBeam = isEnhanced
-      ? new THREE.Mesh(
-          cachedGeo("vfx_s8_outer_beam", () => new THREE.CylinderGeometry(1.85, 2.35, 6.8, 22, 1, true)),
-          outerBeamMat
-        )
-      : null;
-    if (outerSanctumBeam) outerSanctumBeam.position.set(targetPos.x, 3.4, targetPos.z);
-
-    const haloColors = isEnhanced ? [0xfef08a, 0x7dd3fc, 0xe879f9] : [0xfef08a, 0x7dd3fc];
+    const haloColors = isEnhanced ? [0xff9e2c, 0x4ade80, 0xe879f9] : [0xffe047, 0x38bdf8];
     const halos = haloColors.map((col, idx) => {
       const m = new THREE.Mesh(
         cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 36)),
@@ -1854,57 +1941,55 @@
       return m;
     });
 
-    const groundCircle = makeCirclePlane("arcane_circle", 0xfacc15, Math.max(3.6, radius * (isEnhanced ? 1.28 : 1.1)), 0.85);
-    groundCircle.position.set(targetPos.x, 0.11, targetPos.z);
-
     const fx = registerEffect(2.10, (p, dt) => {
-      heroCircle.rotation.z += dt * 1.8;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 2.0) * 0.9;
+      heroCircle.rotation.z += dt * 1.5;
+      heroCircle.material.opacity = Math.max(0, 1 - p * 2.0) * 0.88;
       heroFlare.material.opacity = Math.max(0, 1 - p * 2.2);
 
       const fade = p < 0.72 ? Math.min(1, p * 4.0) : Math.max(0, 1 - Math.pow((p - 0.72) / 0.28, 1.6));
-      groundCircle.rotation.z -= dt * 1.0;
-      groundCircle.material.opacity = fade * 0.85;
+      groundSeal.rotation.z -= dt * 0.85;
+      groundSeal.material.opacity = fade * 0.90;
 
-      const growP = Math.min(1, p / 0.35);
-      const easeGrow = 1 - Math.pow(1 - growP, 2);
-      genesisGroup.scale.setScalar(0.35 + easeGrow * (isEnhanced ? 0.78 : 0.65));
-      centralCrystal.rotation.y += dt * 1.8;
-      centralCrystal.rotation.x += dt * 0.9;
-      crystalMat.opacity = fade * 0.95;
-
-      gimbals.forEach((gb) => {
-        gb.mesh.rotation.x += dt * gb.cfg.rx;
-        gb.mesh.rotation.y += dt * gb.cfg.ry;
-        gb.mesh.rotation.z += dt * gb.cfg.rz;
-        gb.mat.opacity = fade * 0.90;
-      });
-
-      satCrystals.forEach((sc) => {
-        const a = p * Math.PI * 3.5 + (sc.idx / 6) * Math.PI * 2;
-        sc.mesh.position.set(Math.cos(a) * 2.65, Math.sin(a * 2) * 0.55, Math.sin(a) * 2.65);
-        sc.mesh.rotation.y += dt * 3.0;
-        sc.mat.opacity = fade * 0.92;
-      });
-
-      beamMat.opacity = fade * 0.38;
-      sanctumBeam.rotation.y += dt * 0.6;
-      if (outerBeamMat && outerSanctumBeam) {
-        outerBeamMat.opacity = fade * 0.24;
-        outerSanctumBeam.rotation.y -= dt * 0.45;
+      const archGrow = Math.min(1, p / 0.30);
+      const easeArch = 1 - Math.pow(1 - archGrow, 2);
+      arch1.archGroup.scale.set(easeArch, easeArch, easeArch);
+      arch1.archGroup.rotation.y += dt * 0.35;
+      arch1.bands.forEach((b) => { b.mat.opacity = fade * 0.90; });
+      if (arch2) {
+        arch2.archGroup.scale.set(easeArch, easeArch, easeArch);
+        arch2.archGroup.rotation.y += dt * 0.35;
+        arch2.bands.forEach((b) => { b.mat.opacity = fade * 0.88; });
       }
+
+      stars.forEach((st) => {
+        const dropP = Math.min(1, p / 0.65);
+        const easeDrop = 1 - Math.pow(1 - dropP, 1.8);
+        const a = st.ang + p * Math.PI * 2.2;
+        const yNow = st.startY + (st.endY - st.startY) * easeDrop + Math.sin(p * 8 + st.idx) * 0.18;
+        st.mesh.position.set(targetPos.x + Math.cos(a) * st.rad, yNow, targetPos.z + Math.sin(a) * st.rad);
+        st.mesh.rotation.y += dt * 2.8;
+        st.mesh.rotation.z += dt * 1.4;
+        const tw = 0.82 + Math.sin(_elapsed * 12 + st.idx) * 0.25;
+        st.mesh.scale.setScalar(tw);
+        st.mat.opacity = fade * 0.95;
+        st.glint.material.opacity = fade * 0.82;
+      });
+
+      beamMat.opacity = fade * 0.28;
+      sanctumBeam.rotation.y += dt * 0.5;
 
       halos.forEach((h, idx) => {
         const hp = Math.max(0, Math.min(1, (p - idx * 0.14) / (1 - idx * 0.14)));
-        const hScale = 0.7 + hp * Math.max(3.2, radius * (isEnhanced ? 1.15 : 0.95));
+        const hScale = 0.7 + hp * Math.max(3.2, radius * (isEnhanced ? 1.18 : 0.95));
         h.scale.set(hScale, hScale, 1);
-        h.material.opacity = p > idx * 0.14 ? (1 - hp) * 0.72 : 0;
+        h.material.opacity = p > idx * 0.14 ? (1 - hp) * 0.70 : 0;
       });
     });
     if (!fx) return;
 
-    fx.root.add(heroCircle, heroFlare, sanctumBeam, genesisGroup, groundCircle);
-    if (outerSanctumBeam) fx.root.add(outerSanctumBeam);
+    fx.root.add(heroCircle, heroFlare, sanctumBeam, groundSeal, arch1.archGroup);
+    if (arch2) fx.root.add(arch2.archGroup);
+    stars.forEach((st) => fx.root.add(st.mesh));
     halos.forEach((h) => fx.root.add(h));
   }
 

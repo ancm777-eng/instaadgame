@@ -84,6 +84,7 @@
     swingTimer: 0,
     swingDuration: 0.14,
     bags: { ore: [], star: [] },
+    backVisuals: [],
     harvestCooldown: 0,
     transferCooldown: 0,
   };
@@ -985,7 +986,7 @@
   }
 
   function syncCrateStack(anchor, itemList, poolList, maxDraw = 12, cols = 1, xOffset = 0) {
-    if (!anchor || !window.Entities) return;
+    if (!anchor || !window.Entities || !Array.isArray(itemList) || !Array.isArray(poolList)) return;
     const count = Math.min(itemList.length, maxDraw);
     while (poolList.length < count) {
       const m = window.Entities.createItemBlock(itemList[poolList.length] || "ore");
@@ -1439,7 +1440,7 @@
 
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const spd = 8.2 * (state.speedUpgraded ? 1.5 : 1.0);
+    const spd = 8.2 * (state.speedUpgraded ? 1.25 : 1.0);
     player.vx = mx * spd;
     player.vz = mz * spd;
 
@@ -1539,7 +1540,7 @@
         if (d < bestD) { bestD = d; best = n; }
       }
       if (best) {
-        player.harvestCooldown = 0.28;
+        player.harvestCooldown = 0.28 / resRateMult;
         player.swingTimer = player.swingDuration;
         best.hp -= 1;
         best.hitAnim = 0.22;
@@ -1986,6 +1987,8 @@
     const labInZ = lab && lab.inZ !== undefined ? lab.inZ : BUILDING_POS.energy_lab_in.z;
 
     const fairySpeedMult = Math.pow(1.15, Math.max(0, Math.min(2, state.fairySpeedLv || 0)));
+    const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
+    const resRateMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
 
     for (const f of runtime.fairies) {
       if (f.workCd > 0) f.workCd -= dt;
@@ -2008,7 +2011,7 @@
         } else if (f.state === "wait_workshop") {
           if (f.entity && f.entity.speechBubble) f.entity.speechBubble.visible = false;
           if (d.idx === 1) f.namiWarnedWorkshop = false;
-          f.state = f.bag.length > 0 ? "deliver_workshop" : "seek";
+          f.state = f.bag.length >= carryCap ? "deliver_workshop" : "seek";
         }
       }
 
@@ -2026,7 +2029,11 @@
           f.entity._idle = true;
         }
       } else if (f.state === "seek") {
-        {
+        if (f.bag.length === 0 && d.role === "ore" && state.goldKilnBuilt && gk && gk.outCount > 0) {
+          f.state = "collect_kiln_gold";
+        } else if (f.bag.length === 0 && d.role === "stardust" && state.starWorkshopBuilt && sw && sw.outCount > 0) {
+          f.state = "collect_workshop_crystal";
+        } else {
           if (!f.targetNode || f.targetNode.respawnTimer > 0) {
             const list = runtime.farmNodes.filter((n) => n.kind === d.role && n.respawnTimer <= 0);
             if (list.length > 0) f.targetNode = list[(f.idx * 5 + Math.floor(runtime.time * 2)) % list.length];
@@ -2040,7 +2047,7 @@
               f.z += (dz / dist) * moveSpd * dt;
               if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
             } else if (f.workCd <= 0) {
-              f.workCd = 0.45;
+              f.workCd = 0.45 / resRateMult;
               for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
                 f.bag.push(d.role);
               }
@@ -2070,7 +2077,7 @@
         const dx = gx - f.x;
         const dz = gz - f.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 1.8) {
+        if (dist > 1.1) {
           f.x += (dx / dist) * moveSpd * dt;
           f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
@@ -2080,6 +2087,16 @@
           if (count > 0 && gk) {
             markObtained("ore");
             for (let k = 0; k < count; k++) gk.inQueue.push("ore");
+            let produced = 0;
+            while (gk.inQueue.length >= 20) {
+              gk.inQueue.splice(0, 20);
+              gk.outCount += 1;
+              produced += 1;
+            }
+            if (produced > 0) {
+              gk.progress = 0;
+              spawnBurstVfx(gk.outX, 1.0, gk.outZ, 0xf5b942, 6);
+            }
             spawnFloatingText(f.x, 1.7, f.z, `+🪨 ${count} → 금 가마!`, "#f5b942");
           }
           f.state = (gk && gk.outCount > 0) ? "collect_kiln_gold" : "seek";
@@ -2091,7 +2108,7 @@
           const dx = gk.outX - f.x;
           const dz = gk.outZ - f.z;
           const dist = Math.hypot(dx, dz);
-          if (dist > 1.4) {
+          if (dist > 1.1) {
             f.x += (dx / dist) * moveSpd * dt;
             f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
@@ -2114,7 +2131,7 @@
           const dx = sw.outX - f.x;
           const dz = sw.outZ - f.z;
           const dist = Math.hypot(dx, dz);
-          if (dist > 1.4) {
+          if (dist > 1.1) {
             f.x += (dx / dist) * moveSpd * dt;
             f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
@@ -2206,7 +2223,7 @@
         const dx = sx - f.x;
         const dz = sz - f.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 1.4) {
+        if (dist > 1.1) {
           f.x += (dx / dist) * moveSpd * dt;
           f.z += (dz / dist) * moveSpd * dt;
           if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
@@ -2216,6 +2233,16 @@
           if (count > 0 && sw) {
             markObtained("stardust");
             for (let k = 0; k < count; k++) sw.inQueue.push("stardust");
+            let produced = 0;
+            while (sw.inQueue.length >= 10) {
+              sw.inQueue.splice(0, 10);
+              sw.outCount += 1;
+              produced += 1;
+            }
+            if (produced > 0) {
+              sw.progress = 0;
+              spawnBurstVfx(sw.outX, 1.0, sw.outZ, 0x38bdf8, 6);
+            }
             spawnFloatingText(f.x, 1.7, f.z, `+✨ ${count} → 별가루 공방!`, "#38bdf8");
           }
           f.state = (sw && sw.outCount > 0) ? "collect_workshop_crystal" : "seek";
@@ -2716,7 +2743,7 @@
           syncHUD(true);
         }, false, "bag_upgrade");
 
-      // Hero Move Speed Upgrade (1.5x, costs 100 dim2)
+      // Hero Move Speed Upgrade (1.25x, costs 100 dim2)
       const isSpdMax = Boolean(state.speedUpgraded);
       const curDim2 = getEnergyAmount(2);
       const hasDim2 = curDim2 >= SPEED_UPGRADE_COST;
@@ -2724,8 +2751,8 @@
       if (!isSpdMax && !hasDim2 && !hasObtained("dim2")) {
         spdMissing = getMissingProducerForEnergyTier(2);
       }
-      addCard(getArcaneIconHtml("speed"), "영웅 이동 속도 강화", isSpdMax ? "Lv.1/1 (1.5×)" : "Lv.0/1",
-        isSpdMax ? "이동 속도 1.5배 강화 완료!" : "캐릭터 이동 속도를 1.5배로 영구 증가 · 필요: 🔴 2차 차원 에너지 100",
+      addCard(getArcaneIconHtml("speed"), "영웅 이동 속도 강화", isSpdMax ? "Lv.1/1 (1.25×)" : "Lv.0/1",
+        isSpdMax ? "이동 속도 1.25배 강화 완료!" : "캐릭터 이동 속도를 1.25배로 영구 증가 · 필요: 🔴 2차 차원 에너지 100",
         isSpdMax ? "MAX" : `🔴 ${SPEED_UPGRADE_COST}`,
         isSpdMax || !hasDim2,
         () => {
@@ -2736,7 +2763,7 @@
           if (isSpdMax || !hasDim2) return;
           addEnergyAmount(2, -SPEED_UPGRADE_COST);
           state.speedUpgraded = true;
-          showToast("⚡ 영웅 이동 속도 1.5배 강화 완료!");
+          showToast("⚡ 영웅 이동 속도 1.25배 강화 완료!");
           playTone(987, 0.16, "triangle", 0.10);
           syncHUD(true);
         }, false, "speed_upgrade", Boolean(spdMissing));
@@ -2790,9 +2817,9 @@
       const curResSec = resSpdLv >= 2 ? "1초" : resSpdLv === 1 ? "2초" : "4초";
       const resSpdBadge = resSpdLv === 0 ? "Lv.0/2" : `Lv.${resSpdLv}/2 (${curResMult.toFixed(1)}×)`;
       const resSpdDesc = isResSpdMax
-        ? "광석·별가루 리젠 속도 4배 (1초) 강화 완료!"
-        : `광석·별가루 채집장 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${curResSec} → ${nextResSpd.secText}) · 필요: ${ENERGY_META[nextResSpd.tier].icon} ${ENERGY_META[nextResSpd.tier].name} ${nextResSpd.amt}`;
-      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 리젠 속도 강화", resSpdBadge,
+        ? "광석·별가루 채집·리젠 속도 4배 (리젠 1초) 강화 완료!"
+        : `광석·별가루 채집·리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (리젠 ${curResSec} → ${nextResSpd.secText}) · 필요: ${ENERGY_META[nextResSpd.tier].icon} ${ENERGY_META[nextResSpd.tier].name} ${nextResSpd.amt}`;
+      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 채집·리젠 속도 강화", resSpdBadge,
         resSpdDesc,
         isResSpdMax ? "MAX" : `${ENERGY_META[nextResSpd.tier].icon} ${nextResSpd.amt}`,
         isResSpdMax || !hasResSpdEnergy,
@@ -2805,7 +2832,7 @@
           addEnergyAmount(nextResSpd.tier, -nextResSpd.amt);
           state.resourceSpeedLv = resSpdLv + 1;
           state.resourceSpeedUpgraded = true;
-          showToast(`⚡ 광석·별가루 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) 강화 완료!`);
+          showToast(`⚡ 광석·별가루 채집·리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) 강화 완료!`);
           playTone(1046, 0.16, "triangle", 0.10);
           syncHUD(true);
         }, false, "resource_speed_upgrade", Boolean(resSpdMissing));
@@ -3112,9 +3139,9 @@
     }
     if (om) syncCashPedestal(om);
     if (sceneObjs.hero && sceneObjs.hero.backStackAnchor) {
-      syncCrateStack(sceneObjs.hero.backStackAnchor, [...player.bags.ore, ...player.bags.star], player.backVisuals, 12, 2, 0);
+      syncCrateStack(sceneObjs.hero.backStackAnchor, [...player.bags.ore, ...player.bags.star], player.backVisuals || (player.backVisuals = []), 12, 2, 0);
     }
-    runtime.stageTimer = snap.stageTimer || (state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL);
+    runtime.stageTimer = snap.stageTimer != null ? snap.stageTimer : (state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL);
   }
 
   function saveGame(toast = false) {
