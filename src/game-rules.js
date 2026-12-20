@@ -28,7 +28,7 @@
     stardust: { id: "stardust", label: "별가루", icon: "✨", sellValue: 0, canDirectSell: false, color: 0xd8b4fe },
     gold: { id: "gold", label: "금", icon: "🪙", sellValue: 300, canDirectSell: true, color: 0xf5b942 },
     star_crystal: { id: "star_crystal", label: "별빛 결정", icon: "💠", sellValue: 0, canDirectSell: false, color: 0x38bdf8 },
-    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 3000, canDirectSell: true, color: 0xf43f5e },
+    philosopher_stone: { id: "philosopher_stone", label: "현자의 돌", icon: "💎", sellValue: 6000, canDirectSell: true, color: 0xf43f5e },
   };
 
   const ENERGY_META = {
@@ -68,7 +68,6 @@
   const FAIRY_SPEED_UPGRADE_COSTS = [
     null,
     { tier: 2, amt: 100, mult: 1.15 },
-    { tier: 3, amt: 100, mult: 1.3225 },
   ];
   const RESOURCE_SPEED_UPGRADE_COST = 100; // 2차 차원 에너지 100개 -> 광석/별가루 채집·리젠 속도 2배
   const RESOURCE_SPEED_UPGRADE_COSTS = [
@@ -98,21 +97,21 @@
     null,
     {
       stage: 1, name: "홍련의 불씨", element: "화염 · 순수 불꽃", icon: "🔥", reqLabLv: 0,
-      vfxDesc: "작지만 고밀도로 응축된 순수 불꽃의 씨앗을 쏘아 보내는 기초 술식.",
+      vfxDesc: "타오르는 고열의 화염구를 적에게 발사해 폭발시키는 기초 화염 술식.",
       maxLv: 2, cooldowns: [0, 0.60, 0.50], radius: HERO_ATTACK_RANGE, damages: [0, 30, 50],
-      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 40 }],
+      costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 80 }],
     },
     {
       stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 2,
       vfxDesc: "고밀도로 응축된 차크라 회전 구체(나선환)를 적에게 돌진시켜 갈아낸 뒤 충격파로 터뜨리는 기술.",
       maxLv: 2, cooldowns: [0, 0.55, 0.45], radius: HERO_ATTACK_RANGE, damages: [0, 110, 135],
-      costs: [null, { tier: 1, amt: 80 }, { tier: 1, amt: 120 }],
+      costs: [null, { tier: 1, amt: 160 }, { tier: 1, amt: 240 }],
     },
     {
       stage: 3, name: "심연의 수룡", element: "심해 · 격류의 수룡", icon: "🐉", reqLabLv: 2,
-      vfxDesc: "깊은 바다의 격류가 거대한 용의 형상을 이루며 적을 집어삼키는 중급 오의.",
+      vfxDesc: "적의 발밑에서 깊은 바다의 격류가 거대한 용 형태의 파도로 솟구쳐 집어삼키는 중급 오의.",
       maxLv: 2, cooldowns: [0, 0.50, 0.40], radius: HERO_ATTACK_RANGE, damages: [0, 250, 300],
-      costs: [null, { tier: 1, amt: 150 }, { tier: 1, amt: 200 }],
+      costs: [null, { tier: 1, amt: 300 }, { tier: 1, amt: 400 }],
     },
     {
       stage: 4, name: "천공의 벼락", element: "뇌전 · 천둥 벼락", icon: "⚡", reqLabLv: 3,

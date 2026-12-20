@@ -427,7 +427,15 @@ function main() {
     }
   }
 
-  for (const key of ["holy_cross_seal", "rainbow_star_seal"]) {
+  for (const key of [
+    "holy_cross_seal",
+    "rainbow_star_seal",
+    "vfx_s1_fireball",
+    "vfx_s3_water_dragon_wave",
+    "vfx_s5_classic_meteor",
+    "vfx_s6_holy_cross",
+    "vfx_s8_genesis_star",
+  ]) {
     const outPath = path.join(OUT_DIR, `${key}.png`);
     if (fs.existsSync(outPath)) {
       const png = fs.readFileSync(outPath);
