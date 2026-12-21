@@ -123,13 +123,13 @@
       stage: 5, name: "성운의 붕괴", element: "천체 · 우주 운석 강하", icon: "☄️", reqLabLv: 4,
       vfxDesc: "대기의 원소를 넘어 우주(천체)의 운석을 끌어내려 전장을 초토화.",
       maxLv: 2, cooldowns: [0, 0.40, 0.32], radius: HERO_ATTACK_RANGE, damages: [0, 1000, 1280],
-      costs: [null, { tier: 2, amt: 150 }, { tier: 2, amt: 200 }],
+      costs: [null, { tier: 2, amt: 300 }, { tier: 2, amt: 400 }],
     },
     {
       stage: 6, name: "성좌의 심판", element: "성좌 · 신성한 홀리크로스", icon: "✝️", reqLabLv: 4,
       vfxDesc: "하늘의 성좌에서 거대한 황금빛 홀리크로스가 강하해 신성한 빛의 십자가로 심판하는 천체 비술.",
       maxLv: 2, cooldowns: [0, 0.36, 0.28], radius: HERO_ATTACK_RANGE, damages: [0, 2700, 2800],
-      costs: [null, { tier: 2, amt: 250 }, { tier: 2, amt: 300 }],
+      costs: [null, { tier: 2, amt: 500 }, { tier: 2, amt: 600 }],
     },
     {
       stage: 7, name: "은하의 소용돌이", element: "차원 · 시공 은하 소용돌이", icon: "🌌", reqLabLv: 5,
@@ -141,7 +141,7 @@
       stage: 8, name: "창세 연성술", element: "차원 에너지 + 창조의 빛", icon: "🌠", reqLabLv: 5,
       vfxDesc: "찬란한 일곱 빛깔 무지개 아치와 쏟아지는 별빛 결정이 전장을 정화하는 궁극의 창세 비술.",
       maxLv: 2, cooldowns: [0, 0.22, 0.18], radius: HERO_ATTACK_RANGE, damages: [0, 6600, 7200],
-      costs: [null, { tier: 3, amt: 200 }, { tier: 3, amt: 250 }],
+      costs: [null, { tier: 3, amt: 250 }, { tier: 3, amt: 400 }],
     },
   ];
 
