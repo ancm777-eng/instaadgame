@@ -48,8 +48,9 @@
     }
     const tex = pl.getSpriteTexture(assetId, nextFlipped);
     if (!tex) return;
+    const needsRecompile = !sprite.material.map;
     sprite.material.map = tex;
-    sprite.material.needsUpdate = true;
+    if (needsRecompile) sprite.material.needsUpdate = true;
     sprite.userData._assetId = assetId;
     sprite.userData._flipped = nextFlipped;
   }

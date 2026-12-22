@@ -59,12 +59,13 @@
   const LAB_LEVELS = GR.LAB_LEVELS;
   const FAIRY_DEFS = GR.FAIRY_DEFS;
   const WALL_SPECS = GR.WALL_SPECS;
+  const REPAIR_COST_PER_HP = (GR && GR.REPAIR_COST_PER_HP) || 100;
   const BAG_CAPS = GR.BAG_CAPS;
   const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
   const SPEED_UPGRADE_COST = GR.SPEED_UPGRADE_COST || 100;
   const FAIRY_SPEED_UPGRADE_COSTS = GR.FAIRY_SPEED_UPGRADE_COSTS || [null, { tier: 2, amt: 100, mult: 1.15 }];
   const RESOURCE_SPEED_UPGRADE_COST = GR.RESOURCE_SPEED_UPGRADE_COST || 100;
-  const RESOURCE_SPEED_UPGRADE_COSTS = GR.RESOURCE_SPEED_UPGRADE_COSTS || [null, { tier: 2, amt: 100, mult: 2.0, secText: "2초" }, { tier: 3, amt: 100, mult: 4.0, secText: "1초" }];
+  const RESOURCE_SPEED_UPGRADE_COSTS = GR.RESOURCE_SPEED_UPGRADE_COSTS || [null, { tier: 2, amt: 100, mult: 2.0, secText: "2초", fairyMult: 1.15 }, { tier: 3, amt: 100, mult: 4.0, secText: "1초", fairyMult: 1.3225 }];
   const SKILL_EVOLUTIONS = GR.SKILL_EVOLUTIONS;
   const getSkillLevelLabel = GR.getSkillLevelLabel || ((lv) => (lv >= 2 ? "강화" : "일반"));
   const PHASE_THEMES = GR.PHASE_THEMES;
@@ -133,7 +134,14 @@
     tutorialRing: null,
     lastHudSync: 0,
     _lastHbfKey: "",
+    _lastHbfPosKey: "",
     _lastShopKey: "",
+    _lastGuideStep: "",
+    _lastGuideText: "",
+    mixerFlyVfxCd: 0,
+    labProdFxCd: 0,
+    transferSfxCd: 0,
+    _hintState: { visible: false, ico: "", title: "", src: "" },
     philosopherHalo: null,
     sageAuraRing: null,
     attackRangeRing: null,
@@ -155,8 +163,14 @@
   // Audio Helper
   // ---------------------------------------------------------------------------
   let _audioCtx = null;
+  let _lastToneTs = 0;
+  let _lastToneFreq = 0;
   function playTone(freq, dur = 0.08, type = "sine", gainVal = 0.10) {
     if (state.muted || typeof window === "undefined") return;
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (Math.abs(freq - _lastToneFreq) < 1 && nowMs - _lastToneTs < 35) return;
+    _lastToneTs = nowMs;
+    _lastToneFreq = freq;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -171,6 +185,12 @@
       gain.gain.exponentialRampToValueAtTime(0.0004, now + dur);
       osc.connect(gain);
       gain.connect(_audioCtx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch (e) {}
+      };
       osc.start(now);
       osc.stop(now + dur + 0.02);
     } catch (e) {}
@@ -193,6 +213,55 @@
     philosopher_stone: "⭐ 우주최강 금별 믹서기 (제작 후 수거)",
   };
 
+  let _hintDom = null;
+  function getHintDom() {
+    if (typeof document === "undefined") return null;
+    if (!_hintDom) {
+      const el = document.getElementById("missing-resource-popup");
+      if (!el) return null;
+      _hintDom = {
+        el,
+        icoEl: document.getElementById("mrp-ico"),
+        titleEl: document.getElementById("mrp-title"),
+        srcEl: document.getElementById("mrp-src"),
+      };
+    }
+    return _hintDom;
+  }
+
+  function syncHintPopup(visible, ico = "", title = "", src = "") {
+    const dom = getHintDom();
+    if (!dom) return;
+    const hs = runtime._hintState;
+    if (!visible) {
+      if (hs.visible) {
+        dom.el.classList.remove("show");
+        hs.visible = false;
+      }
+      return;
+    }
+    if (ico !== hs.ico) {
+      hs.ico = ico;
+      if (dom.icoEl) {
+        if (ico === "🪨") dom.icoEl.innerHTML = getArcaneIconHtml("ore", "svg-cur");
+        else if (ico === "💎") dom.icoEl.innerHTML = getArcaneIconHtml("philosopher_stone", "svg-cur");
+        else dom.icoEl.textContent = ico;
+      }
+    }
+    if (title !== hs.title) {
+      hs.title = title;
+      if (dom.titleEl) dom.titleEl.textContent = title;
+    }
+    if (src !== hs.src) {
+      hs.src = src;
+      if (dom.srcEl) dom.srcEl.textContent = src;
+    }
+    if (!hs.visible) {
+      dom.el.classList.add("show");
+      hs.visible = true;
+    }
+  }
+
   function showMissingResourcePopup(itemType) {
     if (runtime.missingResCd > 0) return;
     const meta = ITEM_META[itemType];
@@ -200,12 +269,7 @@
     if (!meta || !src) return;
     runtime.missingResCd = 1.6;
     runtime.missingResTimer = 2.2;
-    const el = document.getElementById("missing-resource-popup");
-    if (!el) return;
-    document.getElementById("mrp-ico").textContent = meta.icon;
-    document.getElementById("mrp-title").textContent = `${meta.label}이(가) 없습니다!`;
-    document.getElementById("mrp-src").textContent = `얻는 곳: ${src}`;
-    el.classList.add("show");
+    syncHintPopup(true, meta.icon, `${meta.label}이(가) 없습니다!`, `얻는 곳: ${src}`);
   }
 
   function ensureFloatPool() {
@@ -251,11 +315,19 @@
   }
 
   function getWallMaxHp() {
-    return GR ? GR.getWallMaxHp(state.wallLv) : 1000;
+    return GR ? GR.getWallMaxHp(state.wallLv) : 10;
   }
 
   function getHeroBagCap() {
     return GR ? GR.getHeroBagCap(state.bagLv) : 15;
+  }
+
+  function getResourceSpeedLevel() {
+    return Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
+  }
+
+  function getResourceFairySpeedMult() {
+    return Math.pow(1.15, getResourceSpeedLevel());
   }
 
   function getBagKeyForItem(type) {
@@ -325,14 +397,45 @@
     return true;
   }
 
+  function getWallHpDisplayNum(hp, maxHp) {
+    const v = Math.max(0, Number(hp) || 0);
+    if (v <= 0) return 0;
+    if (maxHp != null && v >= maxHp - 1e-6) return Math.round(maxHp);
+    const floored = Math.floor(v * 10 + 1e-9) / 10;
+    return Math.max(0.1, maxHp != null ? Math.min(maxHp - 0.1, floored) : floored);
+  }
+
+  function formatHpNum(v) {
+    const r = Math.round(Math.max(0, Number(v) || 0) * 10) / 10;
+    return Number.isInteger(r) ? r.toLocaleString() : r.toFixed(1);
+  }
+
   function getRepairUnit() {
-    return getCurrentPhase() * 100;
+    return getCurrentPhase(); // Phase 1~5: 1~5 HP per click
+  }
+
+  function getRepairUnitCost() {
+    return getRepairUnit() * REPAIR_COST_PER_HP; // Phase 1~5: 100~500💵 (1 HP = 100💵)
   }
 
   function getFullRepairCost() {
     const missing = Math.max(0, getWallMaxHp() - state.gateHp);
-    if (missing <= 0) return 0;
-    return Math.max(getRepairUnit(), Math.ceil(missing));
+    if (missing <= 1e-6) return 0;
+    return Math.max(getRepairUnitCost(), Math.ceil(missing * REPAIR_COST_PER_HP));
+  }
+
+  function migrateWallHpScale(targetState) {
+    if (!targetState) return;
+    const maxHp = GR ? GR.getWallMaxHp(targetState.wallLv || 1) : 10;
+    if (!targetState.wallHpScaledV2) {
+      if (typeof targetState.gateHp === "number" && targetState.gateHp > 0) {
+        targetState.gateHp = Math.min(maxHp, targetState.gateHp / 100);
+      }
+      targetState.wallHpScaledV2 = true;
+    }
+    if (typeof targetState.gateHp === "number" && targetState.gateHp > maxHp) {
+      targetState.gateHp = maxHp;
+    }
   }
 
   function canUpgradeLab() {
@@ -1288,9 +1391,11 @@
 
     // 1. Fairy instant settlement
     const cap = getHeroBagCap();
+    const fairySpeedMult = Math.pow(1.15, Math.max(0, Math.min(1, state.fairySpeedLv || 0)));
+    const fairyThroughputMult = fairySpeedMult * getResourceFairySpeedMult();
     let fairyCashGain = 0;
     for (const f of runtime.fairies) {
-      const tripSec = f.def.yieldPerHit >= 2 ? 12 : 22;
+      const tripSec = (f.def.yieldPerHit >= 2 ? 12 : 22) / fairyThroughputMult;
       const trips = Math.floor(skipped / tripSec);
       if (trips <= 0) continue;
       const totalItems = trips * cap;
@@ -1538,12 +1643,21 @@
     if (hbf && window.Engine && getTotalBagCount() > 0) {
       const heroH = (sceneObjs.hero && sceneObjs.hero.sprite && sceneObjs.hero.sprite.userData._baseH) || 3.15;
       const p = window.Engine.worldToScreen({ x: player.x, y: heroH * 1.95, z: player.z });
-      hbf.style.left = `${p.x}px`;
-      hbf.style.top = `${p.y}px`;
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      const posKey = `${px}|${py}`;
+      if (posKey !== runtime._lastHbfPosKey) {
+        runtime._lastHbfPosKey = posKey;
+        hbf.style.left = `${px}px`;
+        hbf.style.top = `${py}px`;
+      }
     }
   }
 
   function updateHarvestAndLogistics(dt) {
+    if (runtime.transferSfxCd > 0) runtime.transferSfxCd = Math.max(0, runtime.transferSfxCd - dt);
+    if (runtime.mixerFlyVfxCd > 0) runtime.mixerFlyVfxCd = Math.max(0, runtime.mixerFlyVfxCd - dt);
+    if (runtime.labProdFxCd > 0) runtime.labProdFxCd = Math.max(0, runtime.labProdFxCd - dt);
     const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
     const resRateMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
     // 1. Node respawn, hit wobble & hero harvest with parabolic flying item juice
@@ -1575,7 +1689,7 @@
         if (d < bestD) { bestD = d; best = n; }
       }
       if (best) {
-        player.harvestCooldown = 0.28 / resRateMult;
+        player.harvestCooldown = 0.28;
         player.swingTimer = player.swingDuration;
         best.hp -= 1;
         best.hitAnim = 0.22;
@@ -1599,7 +1713,10 @@
     const consumeFromHero = (type) => {
       if (!consumeResource(type)) return false;
       player.transferCooldown = 0.06;
-      playTone(420, 0.04, "triangle", 0.03);
+      if (runtime.transferSfxCd <= 0) {
+        runtime.transferSfxCd = 0.11;
+        playTone(420, 0.04, "triangle", 0.03);
+      }
       return true;
     };
     const hasHeroItem = (type) => countInBags(type) > 0 || ((state.resources && state.resources[type]) || 0) > 0;
@@ -1743,14 +1860,19 @@
       };
       if (player.transferCooldown <= 0) {
         const maxCrystalAllowed = Math.floor(mx.inGold.length / 10) * 20;
-        if (consumeFromHero("gold")) {
-          mx.inGold.push("gold");
-          spawnFlyingItem("gold", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
-          spawnFloatingText(mx.x, 2.2, mx.z, `+🪙 금 (${mx.inGold.length}/10)`, "#f5b942");
-        } else if (mx.inCrystal.length < maxCrystalAllowed && consumeFromHero("star_crystal")) {
+        const shouldFeedCrystal = mx.inCrystal.length < maxCrystalAllowed && hasHeroItem("star_crystal");
+        if (shouldFeedCrystal && consumeFromHero("star_crystal")) {
           mx.inCrystal.push("star_crystal");
-          spawnFlyingItem("star_crystal", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
-          spawnFloatingText(mx.x, 2.2, mx.z, `+💠 결정 (${mx.inCrystal.length}/20)`, "#38bdf8");
+          if (runtime.mixerFlyVfxCd <= 0) {
+            runtime.mixerFlyVfxCd = 0.14;
+            spawnFlyingItem("star_crystal", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
+          }
+        } else if (consumeFromHero("gold")) {
+          mx.inGold.push("gold");
+          if (runtime.mixerFlyVfxCd <= 0) {
+            runtime.mixerFlyVfxCd = 0.14;
+            spawnFlyingItem("gold", player.x, 1.3, player.z, mx.x, 1.1, mx.z);
+          }
         }
       }
     }
@@ -1795,17 +1917,8 @@
     runtime.hasActiveTileHint = Boolean(activeTileHint);
 
     // Update live Material Tile Requirement Banner
-    const hintEl = document.getElementById("missing-resource-popup");
-    if (hintEl && activeTileHint) {
-      const icoEl = document.getElementById("mrp-ico");
-      if (icoEl) {
-        if (activeTileHint.ico === "🪨") icoEl.innerHTML = getArcaneIconHtml("ore", "svg-cur");
-        else if (activeTileHint.ico === "💎") icoEl.innerHTML = getArcaneIconHtml("philosopher_stone", "svg-cur");
-        else icoEl.textContent = activeTileHint.ico;
-      }
-      document.getElementById("mrp-title").textContent = activeTileHint.title;
-      document.getElementById("mrp-src").textContent = activeTileHint.src;
-      hintEl.classList.add("show");
+    if (activeTileHint) {
+      syncHintPopup(true, activeTileHint.ico, activeTileHint.title, activeTileHint.src);
     }
 
     // Collect cash pedestals
@@ -1857,12 +1970,12 @@
       if (produced > 0) spawnBurstVfx(gk.outX, 1.0, gk.outZ, 0xf5b942, 6);
       window.Entities.animateProductionMachine(gk.entity, produced > 0 || gk.outCount > 0, dt);
       if (gk.banner) {
-        window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (🪨 ${gk.inQueue.length}/20)`, "#f5b942");
+        window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (🪨 ${gk.inQueue.length}/20)`, "#f5b942", undefined, undefined, 120);
       }
       if (gk.outTile) {
         gk.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(gk.outTile.topSprite, "🪙 금 수거", "#f5b942");
-        window.Entities.updateOverheadBannerSprite(gk.outTile.bottomSprite, `보관: ${gk.outCount}`, "#f7dca1");
+        window.Entities.updateOverheadBannerSprite(gk.outTile.bottomSprite, `보관: ${gk.outCount}`, "#f7dca1", undefined, undefined, 120);
         if (gk.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(gk.outTile.collectPin, {
             icon: "🪙",
@@ -1870,7 +1983,8 @@
             bgColor: "#d97706",
             visible: gk.outCount > 0,
             pulseTime: runtime.time,
-            baseY: 2.45
+            baseY: 2.45,
+            throttleMs: 120
           });
         }
       }
@@ -1887,12 +2001,12 @@
       if (produced > 0) spawnBurstVfx(sw.outX, 1.0, sw.outZ, 0x38bdf8, 6);
       window.Entities.animateProductionMachine(sw.entity, produced > 0 || sw.outCount > 0, dt);
       if (sw.banner) {
-        window.Entities.updateOverheadBannerSprite(sw.banner, `✨ 별가루 공방 (✨ ${sw.inQueue.length}/10)`, "#38bdf8");
+        window.Entities.updateOverheadBannerSprite(sw.banner, `✨ 별가루 공방 (✨ ${sw.inQueue.length}/10)`, "#38bdf8", undefined, undefined, 120);
       }
       if (sw.outTile) {
         sw.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(sw.outTile.topSprite, "💠 결정 수거", "#38bdf8");
-        window.Entities.updateOverheadBannerSprite(sw.outTile.bottomSprite, `보관: ${sw.outCount}`, "#f7dca1");
+        window.Entities.updateOverheadBannerSprite(sw.outTile.bottomSprite, `보관: ${sw.outCount}`, "#f7dca1", undefined, undefined, 120);
         if (sw.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(sw.outTile.collectPin, {
             icon: "💠",
@@ -1900,7 +2014,8 @@
             bgColor: "#0284c7",
             visible: sw.outCount > 0,
             pulseTime: runtime.time,
-            baseY: 2.45
+            baseY: 2.45,
+            throttleMs: 120
           });
         }
       }
@@ -1921,12 +2036,12 @@
       }
       window.Entities.animateProductionMachine(mx.entity, produced > 0 || (mx.outCount || 0) > 0, dt);
       if (mx.banner) {
-        window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/10 · 💠${mx.inCrystal.length}/20)`, "#facc15");
+        window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/10 · 💠${mx.inCrystal.length}/20)`, "#facc15", undefined, undefined, 120);
       }
       if (mx.outTile) {
         mx.outTile.orb.rotation.y += dt * 1.8;
         window.Entities.updateOverheadBannerSprite(mx.outTile.topSprite, "💎 현자의 돌 수거", "#f43f5e");
-        window.Entities.updateOverheadBannerSprite(mx.outTile.bottomSprite, `보관: ${mx.outCount || 0}`, "#f7dca1");
+        window.Entities.updateOverheadBannerSprite(mx.outTile.bottomSprite, `보관: ${mx.outCount || 0}`, "#f7dca1", undefined, undefined, 120);
         if (mx.outTile.collectPin) {
           window.Entities.updateCollectPinSprite(mx.outTile.collectPin, {
             icon: "💎",
@@ -1934,7 +2049,8 @@
             bgColor: "#e11d48",
             visible: (mx.outCount || 0) > 0,
             pulseTime: runtime.time,
-            baseY: 2.45
+            baseY: 2.45,
+            throttleMs: 120
           });
         }
       }
@@ -1970,7 +2086,8 @@
         producedAny = true;
       }
       runtime.labProgress = 0;
-      if (producedAny) {
+      if (producedAny && runtime.labProdFxCd <= 0) {
+        runtime.labProdFxCd = 0.18;
         if (runtime.labTile) spawnBurstVfx(runtime.labTile.x, 1.0, runtime.labTile.z, ENERGY_META[activeTier].hex, 6);
         playTone(960, 0.12, "triangle", 0.05);
       }
@@ -1979,8 +2096,8 @@
         runtime.labTile.orb.rotation.y += dt * 1.8;
         const storedAmt = state.labStored[activeTier] || 0;
         const topText = `${ENERGY_META[activeTier].icon} 즉시 연성 (${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt})`;
-        window.Entities.updateOverheadBannerSprite(runtime.labTile.topSprite, topText, ENERGY_META[activeTier].accent);
-        window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${storedAmt}`, "#f7dca1");
+        window.Entities.updateOverheadBannerSprite(runtime.labTile.topSprite, topText, ENERGY_META[activeTier].accent, undefined, undefined, 120);
+        window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${storedAmt}`, "#f7dca1", undefined, undefined, 120);
         if (runtime.labTile.collectPin) {
           window.Entities.updateCollectPinSprite(runtime.labTile.collectPin, {
             icon: ENERGY_META[activeTier].icon,
@@ -1988,7 +2105,8 @@
             bgColor: activeTier === 3 ? "#d97706" : activeTier === 2 ? "#dc2626" : "#9333ea",
             visible: storedAmt > 0,
             pulseTime: runtime.time,
-            baseY: 2.45
+            baseY: 2.45,
+            throttleMs: 120
           });
         }
       }
@@ -2022,13 +2140,12 @@
     const labInZ = lab && lab.inZ !== undefined ? lab.inZ : BUILDING_POS.energy_lab_in.z;
 
     const fairySpeedMult = Math.pow(1.15, Math.max(0, Math.min(1, state.fairySpeedLv || 0)));
-    const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
-    const resRateMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
+    const resFairyMult = getResourceFairySpeedMult();
 
     for (const f of runtime.fairies) {
       if (f.workCd > 0) f.workCd -= dt;
       const d = f.def;
-      const moveSpd = d.speed * fairySpeedMult;
+      const moveSpd = d.speed * fairySpeedMult * resFairyMult;
       if (f.entity) f.entity._idle = false;
 
       // Stardust allies (Nami, Chopper): if Lab is Lv.3+ and Crystal Workshop is NOT built, wait at village center
@@ -2095,7 +2212,7 @@
             f.z += (dz / dist) * moveSpd * dt;
             if (!f.entity.isHD2D) f.entity.root.rotation.y = Math.atan2(dx, dz);
           } else if (f.workCd <= 0) {
-            f.workCd = 0.45 / resRateMult;
+            f.workCd = 0.45 / resFairyMult;
             for (let k = 0; k < d.yieldPerHit && f.bag.length < carryCap; k++) {
               f.bag.push(d.role);
             }
@@ -2633,7 +2750,7 @@
     }
 
     const maxHp = getWallMaxHp();
-    setText("ui-hp", `${Math.ceil(state.gateHp).toLocaleString()} / ${maxHp.toLocaleString()}`);
+    setText("ui-hp", `${formatHpNum(getWallHpDisplayNum(state.gateHp, maxHp))}/${maxHp.toLocaleString()}`);
     const hpFill = document.getElementById("ui-hp-fill");
     if (hpFill) hpFill.style.width = `${Math.max(0, Math.min(100, (state.gateHp / maxHp) * 100))}%`;
 
@@ -2733,7 +2850,7 @@
         runtime.shopTab, state.gems, state.dim1, state.dim2, state.dim3,
         res.gold || 0, res.star_crystal || 0, res.philosopher_stone || 0,
         state.bagLv, state.speedUpgraded ? 1 : 0, state.fairySpeedLv || 0, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0),
-        state.wallLv, Math.ceil(state.gateHp), state.labLv,
+        state.wallLv, Math.round(state.gateHp * 100), state.labLv,
         state.skillStage, state.skillLv, state.stage, state.fairyCount,
         runtime.highlightCardId || "", state.tutStep || 1,
       ].join("|");
@@ -2875,8 +2992,8 @@
           syncHUD(true);
         }, false, "fairy_speed_upgrade", Boolean(fairySpdMissing));
 
-      // Resource Production / Harvest Speed 2-Stage Upgrade (Lv.1: 2x @ 100 dim2, Lv.2: 4x @ 100 dim3)
-      const resSpdLv = Math.max(0, Math.min(2, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0)));
+      // Resource Respawn & Companion Processing Speed 2-Stage Upgrade (Lv.1: 2x/+15% @ 100 dim2, Lv.2: 4x/+32% @ 100 dim3)
+      const resSpdLv = getResourceSpeedLevel();
       const isResSpdMax = resSpdLv >= 2;
       const nextResSpd = !isResSpdMax ? RESOURCE_SPEED_UPGRADE_COSTS[resSpdLv + 1] : null;
       const hasResSpdEnergy = Boolean(nextResSpd && getEnergyAmount(nextResSpd.tier) >= nextResSpd.amt);
@@ -2886,11 +3003,13 @@
       }
       const curResMult = resSpdLv >= 2 ? 4.0 : resSpdLv === 1 ? 2.0 : 1.0;
       const curResSec = resSpdLv >= 2 ? "1초" : resSpdLv === 1 ? "2초" : "4초";
-      const resSpdBadge = resSpdLv === 0 ? "Lv.0/2" : `Lv.${resSpdLv}/2 (${curResMult.toFixed(1)}×)`;
+      const curResFairyPct = Math.round((getResourceFairySpeedMult() - 1) * 100);
+      const nextResFairyPct = nextResSpd ? Math.round(((nextResSpd.fairyMult || Math.pow(1.15, resSpdLv + 1)) - 1) * 100) : curResFairyPct;
+      const resSpdBadge = resSpdLv === 0 ? "Lv.0/2" : `Lv.${resSpdLv}/2 (리젠 ${curResMult.toFixed(0)}× · 동료 +${curResFairyPct}%)`;
       const resSpdDesc = isResSpdMax
-        ? "광석·별가루 채집·리젠 속도 4배 (리젠 1초) 강화 완료!"
-        : `광석·별가루 채집·리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (리젠 ${curResSec} → ${nextResSpd.secText}) · 필요: ${ENERGY_META[nextResSpd.tier].icon} ${ENERGY_META[nextResSpd.tier].name} ${nextResSpd.amt}`;
-      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 채집·리젠 속도 강화", resSpdBadge,
+        ? "광석·별가루 리젠 4배 (1초) · 동료 전체 처리 속도 +32% (단계당 +15%) 강화 완료!"
+        : `리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${curResSec} → ${nextResSpd.secText}) · 동료 전체 처리 속도 +15% (누적 +${nextResFairyPct}%) · 필요: ${ENERGY_META[nextResSpd.tier].icon} ${ENERGY_META[nextResSpd.tier].name} ${nextResSpd.amt}`;
+      addCard(getArcaneIconHtml("resource_speed"), "광석·별가루 리젠 속도 강화", resSpdBadge,
         resSpdDesc,
         isResSpdMax ? "MAX" : `${ENERGY_META[nextResSpd.tier].icon} ${nextResSpd.amt}`,
         isResSpdMax || !hasResSpdEnergy,
@@ -2903,7 +3022,7 @@
           addEnergyAmount(nextResSpd.tier, -nextResSpd.amt);
           state.resourceSpeedLv = resSpdLv + 1;
           state.resourceSpeedUpgraded = true;
-          showToast(`⚡ 광석·별가루 채집·리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) 강화 완료!`);
+          showToast(`⚡ 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) & 동료 전체 처리 속도 +15% (누적 +${nextResFairyPct}%) 강화 완료!`);
           playTone(1046, 0.16, "triangle", 0.10);
           syncHUD(true);
         }, false, "resource_speed_upgrade", Boolean(resSpdMissing));
@@ -2964,36 +3083,39 @@
         }, false, null, Boolean(wallMissingProd));
 
       const unitAmt = getRepairUnit();
-      const unitCost = unitAmt;
+      const unitCost = getRepairUnitCost();
       const maxHp = getWallMaxHp();
-      const curHp = Math.ceil(state.gateHp);
+      const curHpNum = getWallHpDisplayNum(state.gateHp, maxHp);
       const missing = Math.max(0, maxHp - state.gateHp);
-      const healAmt = Math.min(unitAmt, Math.ceil(missing));
+      const hasMissing = missing > 1e-6;
+      const missDispNum = hasMissing ? Math.max(0.1, Math.round((maxHp - curHpNum) * 10) / 10) : 0;
+      const healDispNum = hasMissing ? Math.min(unitAmt, missDispNum) : 0;
       const fullCost = getFullRepairCost();
-      const hpBadge = missing > 0
-        ? `HP ${curHp.toLocaleString()}/${maxHp.toLocaleString()} (-${Math.ceil(missing)})`
-        : `HP ${curHp.toLocaleString()}/${maxHp.toLocaleString()}`;
+      const hpBadge = hasMissing
+        ? `HP ${formatHpNum(curHpNum)}/${maxHp.toLocaleString()} (-${formatHpNum(missDispNum)})`
+        : `HP ${formatHpNum(curHpNum)}/${maxHp.toLocaleString()}`;
       addCard(getArcaneIconHtml("repair"), "성벽 긴급 보수", hpBadge,
-        `1회 보수: +${unitAmt.toLocaleString()} HP 회복 · 💵 ${unitCost.toLocaleString()} (1 HP = 1💵 · 최소 Phase×100)`,
-        missing <= 0 ? "완전함" : `+${healAmt.toLocaleString()} HP · 💵 ${unitCost.toLocaleString()}`,
-        missing <= 0 || state.gems < unitCost,
+        `1회 보수: +${unitAmt.toLocaleString()} HP 회복 · 💵 ${unitCost.toLocaleString()} (1 HP = 💵 ${REPAIR_COST_PER_HP.toLocaleString()} · 최소 ${unitAmt} HP)`,
+        !hasMissing ? "완전함" : `+${formatHpNum(healDispNum)} HP · 💵 ${unitCost.toLocaleString()}`,
+        !hasMissing || state.gems < unitCost,
         () => {
+          if (!hasMissing || state.gems < unitCost) return;
           state.gems -= unitCost;
           const before = state.gateHp;
           state.gateHp = Math.min(maxHp, state.gateHp + unitAmt);
-          const actualHeal = Math.round(state.gateHp - before);
-          showToast(`🛠️ 성벽 +${actualHeal.toLocaleString()} HP 보수! (현재 HP ${Math.ceil(state.gateHp).toLocaleString()}/${maxHp.toLocaleString()} · -💵 ${unitCost.toLocaleString()})`);
+          const actualHeal = Math.max(0.1, Math.round((state.gateHp - before) * 10) / 10);
+          showToast(`🛠️ 성벽 +${formatHpNum(actualHeal)} HP 보수! (현재 HP ${formatHpNum(getWallHpDisplayNum(state.gateHp, maxHp))}/${maxHp.toLocaleString()} · -💵 ${unitCost.toLocaleString()})`);
           playTone(760, 0.08, "triangle", 0.05);
           syncHUD(true);
-        }, false, null, false, missing > unitAmt ? {
+        }, false, null, false, missing > unitAmt + 1e-6 ? {
           text: `완전 보수 · 💵 ${fullCost.toLocaleString()}`,
           disabled: state.gems < fullCost,
           onClick: () => {
-            if (missing <= 0 || state.gems < fullCost) return;
+            if (!hasMissing || state.gems < fullCost) return;
             state.gems -= fullCost;
-            const actualHeal = Math.ceil(maxHp - state.gateHp);
+            const actualHeal = Math.max(0.1, Math.round((maxHp - state.gateHp) * 10) / 10);
             state.gateHp = maxHp;
-            showToast(`🛠️ 성벽 완전 보수 +${actualHeal.toLocaleString()} HP! (현재 HP ${maxHp.toLocaleString()}/${maxHp.toLocaleString()} · -💵 ${fullCost.toLocaleString()})`);
+            showToast(`🛠️ 성벽 완전 보수 +${formatHpNum(actualHeal)} HP! (현재 HP ${maxHp.toLocaleString()}/${maxHp.toLocaleString()} · -💵 ${fullCost.toLocaleString()})`);
             playTone(840, 0.10, "triangle", 0.06);
             syncHUD(true);
           },
@@ -3147,6 +3269,7 @@
     state.resources = { ...createDefaultState().resources, ...(restoredState.resources || {}) };
     state.obtained = { ...createDefaultState().obtained, ...(restoredState.obtained || {}) };
     state.labStored = { 1: 0, 2: 0, 3: 0, ...(restoredState.labStored || {}) };
+    migrateWallHpScale(state);
     if (!state.gateHp || state.gateHp <= 0) state.gateHp = getWallMaxHp();
 
     player.bags = {
@@ -3246,6 +3369,10 @@
         }
         state.labStored = { 1: 0, 2: 0, 3: 0, ...(parsed.state.labStored || {}) };
         state.obtained = { ...createDefaultState().obtained, ...(parsed.state.obtained || {}) };
+        migrateWallHpScale(state);
+      }
+      if (runtime.stageSnapshot && runtime.stageSnapshot.state) {
+        migrateWallHpScale(runtime.stageSnapshot.state);
       }
       if (parsed && parsed.bags) {
         player.bags = {
@@ -3282,12 +3409,12 @@
     dim2: {
       title: "🔴 2차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.3~4 생산 (별빛 결정 2 → 10~20개)",
-      use: "동료 3·4명 소환(50/120), 이동·동료·자원 속도 강화(100), 스킬 4~6단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
+      use: "동료 3·4명 소환(50/120), 이동·동료·리젠 속도 강화(100), 스킬 4~6단계 연성 (Lv.5 승급 시 3차로 10:1 자동 전환)",
     },
     dim3: {
       title: "🌟 3차 차원 에너지",
       obtain: "몽글몽글 연구실 Lv.5 생산 (현자의 돌 1 → 20개)",
-      use: "자원 채집·리젠 속도 2차 강화(100), 스킬 7~8단계 최종 창세 연성술 진화",
+      use: "광석·별가루 리젠·동료 처리 속도 2차 강화(100), 스킬 7~8단계 최종 창세 연성술 진화",
     },
     ore: {
       title: `<svg viewBox="0 0 24 24" class="svg-cur" aria-hidden="true"><polygon points="6,19 3,13 7,7 14,5 21,10 19,18" fill="#475569"/><polygon points="11,6 16,9 14,15 9,12" fill="#38bdf8"/><polygon points="5,13 9,11 10,16 6,17" fill="#7dd3fc"/></svg> 광석`,
@@ -3697,6 +3824,16 @@
     const stepNum = state.tutStep || 1;
     const stepEl = document.getElementById("ui-guide-step");
     const textEl = document.getElementById("ui-guide-text");
+    const setGuideBanner = (stepTxt, bodyTxt) => {
+      if (stepEl && stepTxt !== runtime._lastGuideStep) {
+        runtime._lastGuideStep = stepTxt;
+        stepEl.textContent = stepTxt;
+      }
+      if (textEl && bodyTxt !== runtime._lastGuideText) {
+        runtime._lastGuideText = bodyTxt;
+        textEl.textContent = bodyTxt;
+      }
+    };
     const bossReqStage = getCurrentPhase() + 1;
     const showBossWarn = !runtime.stageActive && !state.allCleared && state.stage % STAGES_PER_PHASE === 0 && state.skillStage < bossReqStage;
 
@@ -3721,21 +3858,17 @@
         if (runtime.tutorialRing) runtime.tutorialRing.visible = false;
       }
       if (runtime.guideTargetOverride) {
-        if (stepEl) stepEl.textContent = `P${getCurrentPhase()}`;
-        if (textEl) textEl.textContent = `📍 [${runtime.guideTargetOverride.label}] 위치로 이동하세요!`;
+        setGuideBanner(`P${getCurrentPhase()}`, `📍 [${runtime.guideTargetOverride.label}] 위치로 이동하세요!`);
       } else if (showBossWarn) {
-        if (stepEl) stepEl.textContent = "👑 BOSS";
-        if (textEl) textEl.textContent = getBossSkillWarningText(bossReqStage);
+        setGuideBanner("👑 BOSS", getBossSkillWarningText(bossReqStage));
       } else {
-        if (stepEl) stepEl.textContent = `P${getCurrentPhase()}`;
-        if (textEl) {
-          const hunting = player.x >= HERO_COMBAT_X_MIN && Math.abs(player.z) <= 9.0;
-          textEl.textContent = runtime.stageActive
-            ? (hunting
-              ? `⚔️ Stage ${state.stage} 전투 중! (남은 몬스터 ${runtime.monsters.length}마리)`
-              : `⚔️ Stage ${state.stage} 몬스터 침공! 동쪽 성문으로 이동하세요.`)
-            : `휴식 시간! 자원 가공·연구·스킬 진화를 준비하세요.`;
-        }
+        const hunting = player.x >= HERO_COMBAT_X_MIN && Math.abs(player.z) <= 9.0;
+        const bodyTxt = runtime.stageActive
+          ? (hunting
+            ? `⚔️ Stage ${state.stage} 전투 중! (남은 몬스터 ${runtime.monsters.length}마리)`
+            : `⚔️ Stage ${state.stage} 몬스터 침공! 동쪽 성문으로 이동하세요.`)
+          : `휴식 시간! 자원 가공·연구·스킬 진화를 준비하세요.`;
+        setGuideBanner(`P${getCurrentPhase()}`, bodyTxt);
       }
       return;
     }
@@ -3865,11 +3998,9 @@
     }
 
     if (showBossWarn && !runtime.guideTargetOverride) {
-      if (stepEl) stepEl.textContent = "👑 BOSS";
-      if (textEl) textEl.textContent = getBossSkillWarningText(bossReqStage);
+      setGuideBanner("👑 BOSS", getBossSkillWarningText(bossReqStage));
     } else {
-      if (stepEl) stepEl.textContent = `가이드 ${stepNum}/6`;
-      if (textEl) textEl.textContent = msg;
+      setGuideBanner(`가이드 ${stepNum}/6`, msg);
     }
 
     // Point 3D Hero Guide Arrow & Pulsing Ground Ring toward target (or guide override)
@@ -4182,16 +4313,10 @@
       });
     }
 
-    const hintEl = document.getElementById("missing-resource-popup");
-    if (hintEl) {
-      if (activePadHint) {
-        document.getElementById("mrp-ico").textContent = activePadHint.ico;
-        document.getElementById("mrp-title").textContent = activePadHint.title;
-        document.getElementById("mrp-src").textContent = activePadHint.src;
-        hintEl.classList.add("show");
-      } else if (!runtime.hasActiveTileHint && runtime.missingResTimer <= 0) {
-        hintEl.classList.remove("show");
-      }
+    if (activePadHint) {
+      syncHintPopup(true, activePadHint.ico, activePadHint.title, activePadHint.src);
+    } else if (!runtime.hasActiveTileHint && runtime.missingResTimer <= 0) {
+      syncHintPopup(false);
     }
   }
 
@@ -4232,7 +4357,7 @@
     if (runtime.missingResCd > 0) runtime.missingResCd -= dt;
     if (runtime.missingResTimer > 0) {
       runtime.missingResTimer -= dt;
-      if (runtime.missingResTimer <= 0) document.getElementById("missing-resource-popup")?.classList.remove("show");
+      if (runtime.missingResTimer <= 0 && !runtime.hasActiveTileHint) syncHintPopup(false);
     }
     updatePlayer(dt);
     updateHarvestAndLogistics(dt);

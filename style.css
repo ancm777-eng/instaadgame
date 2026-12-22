@@ -365,6 +365,7 @@ html, body {
 
 .wall-hp-text {
   color: #bbf7d0;
+  white-space: nowrap;
 }
 
 .wall-bar-track {

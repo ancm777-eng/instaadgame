@@ -576,8 +576,10 @@
     const maxTextW = boxW - (shieldBadge ? 176 : 64);
     const fontSize = hasSub ? 64 : (rawText.length > 14 ? 60 : 72);
     ctx.font = `900 ${fontSize}px "Pretendard", "Jua", "Malgun Gothic", sans-serif`;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-    ctx.shadowBlur = 7;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 3;
     ctx.lineWidth = 7;
     ctx.strokeStyle = "rgba(10, 8, 22, 0.95)";
     const titleY = hasSub ? pad + boxH * 0.36 : pad + boxH * 0.52;
@@ -591,6 +593,16 @@
       ctx.fillText(opts.subtitle, textCenterX, pad + boxH * 0.74, maxTextW);
     }
     ctx.restore();
+  }
+
+  function configureUiCanvasTexture(tex) {
+    if (!tex || typeof THREE === "undefined") return tex;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
   }
 
   function createOverheadBannerSprite(opts = {}) {
@@ -607,7 +619,7 @@
     };
     drawOverheadBannerCanvas(canvas, ctx, normOpts);
 
-    const tex = new THREE.CanvasTexture(canvas);
+    const tex = configureUiCanvasTexture(new THREE.CanvasTexture(canvas));
     tex.needsUpdate = true;
     const mat = new THREE.SpriteMaterial({
       map: tex,
@@ -619,11 +631,11 @@
     sprite.position.set(opts.x || 0, opts.y != null ? opts.y : 4.1, opts.z || 0);
     sprite.scale.set((opts.w || 4.8) * 1.28, (opts.h || 1.15) * 1.34, 1);
     sprite.renderOrder = opts.renderOrder != null ? opts.renderOrder : 999;
-    sprite.userData = { canvas, ctx, tex, opts: normOpts, _lastKey: `${normOpts.text}|${normOpts.subtitle}|${normOpts.accentColor}|${normOpts.borderColor}` };
+    sprite.userData = { canvas, ctx, tex, opts: normOpts, _lastKey: `${normOpts.text}|${normOpts.subtitle}|${normOpts.accentColor}|${normOpts.borderColor}`, _lastDrawTs: 0 };
     return sprite;
   }
 
-  function updateOverheadBannerSprite(sprite, text, accentColor, subtitle, borderColor) {
+  function updateOverheadBannerSprite(sprite, text, accentColor, subtitle, borderColor, throttleMs = 0) {
     if (!sprite || !sprite.userData || !sprite.userData.canvas) return;
     const u = sprite.userData;
     const nextText = text != null ? String(text) : u.opts.text;
@@ -632,6 +644,9 @@
     const nextBorder = borderColor || u.opts.borderColor;
     const key = `${nextText}|${nextSub}|${nextAcc}|${nextBorder}`;
     if (key === u._lastKey) return;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (throttleMs > 0 && u._lastDrawTs && now - u._lastDrawTs < throttleMs) return;
+    u._lastDrawTs = now;
     u._lastKey = key;
     u.opts.text = nextText;
     u.opts.subtitle = nextSub;
@@ -2148,7 +2163,7 @@
       cardCanvas = document.createElement("canvas");
       cardCanvas.width = 512;
       cardCanvas.height = 396;
-      cardTex = new THREE.CanvasTexture(cardCanvas);
+      cardTex = configureUiCanvasTexture(new THREE.CanvasTexture(cardCanvas));
       if (THREE.SRGBColorSpace) cardTex.colorSpace = THREE.SRGBColorSpace;
       else if (THREE.sRGBEncoding) cardTex.encoding = THREE.sRGBEncoding;
     }
@@ -2183,7 +2198,7 @@
 
   function updateStepPadTexture(pad, opts = {}) {
     if (!pad) return;
-    const qRatio = Math.round((opts.paidRatio || 0) * 60) / 60;
+    const qRatio = Math.round((opts.paidRatio || 0) * 24) / 24;
     const key = [
       opts.icon || "",
       opts.lockText || "",
@@ -2698,7 +2713,7 @@
       bgColor: opts.bgColor || "#22c55e",
     };
     drawCollectPinCanvas(canvas, ctx, normOpts);
-    const tex = new THREE.CanvasTexture(canvas);
+    const tex = configureUiCanvasTexture(new THREE.CanvasTexture(canvas));
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     const mat = new THREE.SpriteMaterial({
@@ -2713,13 +2728,14 @@
     sprite.scale.set(opts.w || 1.25, opts.h || 1.40, 1);
     sprite.renderOrder = 1001;
     sprite.visible = Boolean(opts.visible);
-    sprite.userData = { canvas, ctx, tex, opts: normOpts, baseY, _lastKey: `${normOpts.icon}|${normOpts.countText}|${normOpts.bgColor}` };
+    sprite.userData = { canvas, ctx, tex, opts: normOpts, baseY, _lastKey: `${normOpts.icon}|${normOpts.countText}|${normOpts.bgColor}`, _lastDrawTs: 0 };
     return sprite;
   }
 
   function updateCollectPinSprite(sprite, opts = {}) {
     if (!sprite || !sprite.userData || !sprite.userData.canvas) return;
     const u = sprite.userData;
+    const wasVisible = sprite.visible;
     if (opts.visible !== undefined) sprite.visible = Boolean(opts.visible);
     if (!sprite.visible) return;
 
@@ -2728,12 +2744,17 @@
     const bgColor = opts.bgColor || u.opts.bgColor;
     const key = `${icon}|${countText}|${bgColor}`;
     if (key !== u._lastKey) {
-      u._lastKey = key;
-      u.opts.icon = icon;
-      u.opts.countText = countText;
-      u.opts.bgColor = bgColor;
-      drawCollectPinCanvas(u.canvas, u.ctx, u.opts);
-      if (u.tex) u.tex.needsUpdate = true;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const shouldThrottle = opts.throttleMs > 0 && wasVisible && u._lastDrawTs && now - u._lastDrawTs < opts.throttleMs;
+      if (!shouldThrottle) {
+        u._lastDrawTs = now;
+        u._lastKey = key;
+        u.opts.icon = icon;
+        u.opts.countText = countText;
+        u.opts.bgColor = bgColor;
+        drawCollectPinCanvas(u.canvas, u.ctx, u.opts);
+        if (u.tex) u.tex.needsUpdate = true;
+      }
     }
     if (opts.pulseTime != null) {
       sprite.position.y = (opts.baseY != null ? opts.baseY : u.baseY) + Math.abs(Math.sin(opts.pulseTime * 4.2)) * 0.24;

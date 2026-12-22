@@ -67,6 +67,8 @@
     loadBundledTexture("rainbow_star_seal", false);
     loadBundledTexture("vfx_s1_fireball", false);
     loadBundledTexture("vfx_s3_water_dragon_wave", false);
+    loadBundledTexture("vfx_s3_dragon_head", false);
+    loadBundledTexture("vfx_s3_water_splash", false);
     loadBundledTexture("vfx_s5_classic_meteor", false);
     loadBundledTexture("vfx_s6_holy_cross", false);
     loadBundledTexture("vfx_s8_genesis_star", false);
@@ -880,156 +882,188 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 3: 심연의 수룡 (Rolling Ocean Wave Surge - Advancing & Crashing Wave)
+  // Stage 3: 심연의 수룡 (Clockwise Head-First Emergence & Explosive Water Splash)
   // ---------------------------------------------------------------------------
   function playStage3(heroPos, targetPos, radius, isEnhanced = false) {
-    // Subtle quick cast ring at hero
-    const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, 0.85, 0.58);
+    const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, 0.85, 0.56);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
-    // Direction from hero to target (fallback to +X)
-    const rawDx = targetPos.x - heroPos.x;
-    const rawDz = targetPos.z - heroPos.z;
-    const rawLen = Math.hypot(rawDx, rawDz);
-    const dirX = rawLen > 0.01 ? rawDx / rawLen : 1.0;
-    const dirZ = rawLen > 0.01 ? rawDz / rawLen : 0.0;
-    const waveYaw = Math.atan2(dirX, dirZ); // local +Z points along surge direction
+    const tx = targetPos.x;
+    const tz = targetPos.z;
+    const hitP = 0.54;
+    const totalDur = 1.18;
 
-    const startX = targetPos.x - dirX * 1.9;
-    const startZ = targetPos.z - dirZ * 1.9;
-    const travelDist = 3.2; // startX/Z (-1.9) -> targetPos (0) -> (+1.3)
-
-    // Water Dragon Wave sprite riding the crest of the advancing wave
-    const dragonBaseSize = isEnhanced ? 4.8 : 4.0;
-    const dragonSprite = makeSkillArtSprite("vfx_s3_water_dragon_wave", dragonBaseSize, 0, false);
-    dragonSprite.position.set(startX, 0.55, startZ);
-    dragonSprite.renderOrder = 66;
-
-    // Shared wave materials
-    const deepWaveMat = new THREE.MeshBasicMaterial({
+    // Shared materials (low draw overhead & clean disposal via fx.root)
+    const deepWaterMat = new THREE.MeshBasicMaterial({
       color: 0x0369a1,
       transparent: true,
-      opacity: 0,
+      opacity: 0.84,
       blending: THREE.NormalBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
     });
-    const oceanWaveMat = new THREE.MeshBasicMaterial({
-      color: 0x0284c7,
+    const cyanWaterMat = new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9,
       transparent: true,
-      opacity: 0,
+      opacity: 0.88,
       blending: THREE.NormalBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
     });
-    const cyanWaveMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+    const crestMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
       transparent: true,
-      opacity: 0,
-      blending: THREE.NormalBlending,
+      opacity: 0.86,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
     });
     const foamMat = new THREE.MeshBasicMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.94,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const flashMat = new THREE.MeshBasicMaterial({
       color: 0xe0f2fe,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
     });
 
-    // Multi-layered rolling 3D wave wall oriented along waveYaw (+Z = surge direction)
-    function buildRollingWave(scaleW, scaleH) {
-      const root = new THREE.Group();
-      root.position.set(startX, 0.05, startZ);
-      root.rotation.y = waveYaw;
+    const segGeo = cachedGeo("vfx_s3_body_seg", () => new THREE.SphereGeometry(1, 10, 8));
+    const finGeo = cachedGeo("vfx_s3_dorsal_fin", () => new THREE.ConeGeometry(0.45, 1.15, 6));
+    const beadGeo = cachedGeo("vfx_s3_drop_bead", () => new THREE.SphereGeometry(0.24, 7, 6));
+    const plumeGeo = cachedGeo("vfx_s3_crown_plume", () => new THREE.ConeGeometry(0.32, 1.85, 7));
+    const flashGeo = cachedGeo("vfx_s3_flash_sphere", () => new THREE.SphereGeometry(0.9, 14, 12));
+    const ringGeo = cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32));
 
-      const ribCount = 6;
-      const ribs = [];
-      const ribGeoOuter = cachedGeo("vfx_s3_rib_outer", () => new THREE.TorusGeometry(1.15, 0.24, 9, 20, Math.PI * 0.88));
-      const ribGeoMid = cachedGeo("vfx_s3_rib_mid", () => new THREE.TorusGeometry(1.06, 0.16, 8, 20, Math.PI * 0.78));
-      const ribGeoFoam = cachedGeo("vfx_s3_rib_foam", () => new THREE.TorusGeometry(1.02, 0.11, 7, 18, Math.PI * 0.60));
-      const beadGeo = cachedGeo("vfx_s3_foam_bead", () => new THREE.SphereGeometry(0.16, 8, 6));
-
-      for (let i = 0; i < ribCount; i++) {
-        const frac = ribCount > 1 ? i / (ribCount - 1) - 0.5 : 0; // -0.5..+0.5 across width
-        const ribPivot = new THREE.Group();
-        const xOff = frac * 2.8 * scaleW;
-        const curveZ = -Math.abs(frac) * 0.55; // Slight crescent arc facing forward
-        ribPivot.position.set(xOff, 0, curveZ);
-        // Orient torus so arch curves from back-bottom up and forward over +Z
-        ribPivot.rotation.y = Math.PI * 0.5;
-
-        const matBody = i % 2 === 0 ? deepWaveMat : oceanWaveMat;
-        const outer = new THREE.Mesh(ribGeoOuter, matBody);
-        outer.rotation.z = Math.PI * 0.08;
-
-        const mid = new THREE.Mesh(ribGeoMid, cyanWaveMat);
-        mid.position.set(0.06, 0.10, 0.0);
-        mid.rotation.z = Math.PI * 0.16;
-
-        const foam = new THREE.Mesh(ribGeoFoam, foamMat);
-        foam.position.set(0.16, 0.20, 0.0);
-        foam.rotation.z = Math.PI * 0.28;
-
-        const crestFactor = 1.0 - Math.abs(frac) * 0.45;
-        ribPivot.scale.set(scaleH * crestFactor, scaleH * crestFactor, 1.0);
-        ribPivot.add(outer, mid, foam);
-        root.add(ribPivot);
-
-        // Two foam beads on the breaking lip of each rib
-        const beads = [];
-        for (let b = 0; b < 2; b++) {
-          const bead = new THREE.Mesh(beadGeo, foamMat);
-          const bx = xOff + (b === 0 ? -0.18 : 0.18) * scaleW;
-          bead.position.set(bx, 1.15 * scaleH * crestFactor, curveZ + 0.55);
-          bead.scale.setScalar((0.75 + (b % 2) * 0.45) * scaleH);
-          root.add(bead);
-          beads.push({
-            mesh: bead,
-            baseX: bx,
-            baseY: 1.05 * scaleH * crestFactor,
-            baseZ: curveZ + 0.45,
-            phase: i * 0.7 + b * 1.6,
-          });
-        }
-
-        ribs.push({
-          pivot: ribPivot,
-          baseX: xOff,
-          baseZ: curveZ,
-          crestFactor,
-          phaseIdx: i,
-          beads,
-        });
+    // Clockwise path emerging from monster floor -> Left -> Top -> Right -> Inward strike
+    // Screen coordinates for CAM_OFFSET(0, 31, 20.5): +X = Right, -Z = Up, +Y = Up
+    function evalDragonPath(u, loopR, peakY, out) {
+      const cu = Math.max(0, Math.min(1, u));
+      const theta = -Math.PI * 0.5 - cu * Math.PI * 2.0; // Decreasing theta = CLOCKWISE on screen
+      let r = loopR;
+      if (cu < 0.16) {
+        r = loopR * Math.sin((cu / 0.16) * Math.PI * 0.5);
+      } else if (cu > 0.80) {
+        r = loopR * Math.cos(((cu - 0.80) / 0.20) * Math.PI * 0.5);
       }
-
-      // Broad curved wave sheet behind the ribs to make it read as a continuous water wall
-      const sheetGeo = cachedGeo(
-        "vfx_s3_wave_sheet",
-        () => new THREE.CylinderGeometry(1.18, 1.48, 3.0, 14, 1, true, 0, Math.PI * 0.72)
-      );
-      const sheet = new THREE.Mesh(sheetGeo, oceanWaveMat);
-      sheet.rotation.z = Math.PI * 0.5;
-      sheet.rotation.x = -Math.PI * 0.28;
-      sheet.position.set(0, 0.35 * scaleH, -0.35);
-      sheet.scale.set(scaleH * 0.92, scaleW * 1.02, scaleH * 0.85);
-      root.add(sheet);
-
-      return { root, ribs, sheet, scaleW, scaleH };
+      out.x = tx + r * Math.cos(theta);
+      out.z = tz - r * Math.sin(theta);
+      if (cu <= 0.80) {
+        out.y = 0.06 + peakY * Math.pow(Math.sin((cu / 0.80) * Math.PI), 0.85);
+      } else {
+        out.y = 0.06 + 0.89 * ((cu - 0.80) / 0.20);
+      }
+      return out;
     }
 
-    const waveSpecs = isEnhanced
-      ? [
-          { wave: buildRollingWave(1.28, 1.24), delay: 0.0, hit: false, crashed: false },
-          { wave: buildRollingWave(1.05, 0.98), delay: 0.16, hit: false, crashed: false },
-        ]
-      : [{ wave: buildRollingWave(1.0, 1.0), delay: 0.0, hit: false, crashed: false }];
+    const SEG_COUNT = 18;
+    const SEG_STEP = 0.029;
 
-    // Ground splash rings expanding from targetPos
+    function buildWaterDragon(scaleMult, delay, loopR, peakY) {
+      const group = new THREE.Group();
+      const headBaseSize = (isEnhanced ? 2.55 : 2.15) * scaleMult;
+      const headSprite = makeSkillArtSprite("vfx_s3_dragon_head", headBaseSize, 0, false);
+      headSprite.renderOrder = 67;
+      headSprite.visible = false;
+      group.add(headSprite);
+
+      const segments = [];
+      for (let i = 1; i <= SEG_COUNT; i++) {
+        const frac = i / SEG_COUNT;
+        const baseR = (0.42 - frac * 0.32) * scaleMult;
+        const mesh = new THREE.Mesh(segGeo, i % 3 === 0 ? deepWaterMat : cyanWaterMat);
+        mesh.visible = false;
+        mesh.renderOrder = 65;
+        group.add(mesh);
+
+        let fin = null;
+        if (i % 2 === 0) {
+          fin = new THREE.Mesh(finGeo, i % 4 === 0 ? foamMat : crestMat);
+          fin.visible = false;
+          fin.renderOrder = 66;
+          group.add(fin);
+        }
+        segments.push({ idx: i, baseR, mesh, fin });
+      }
+
+      return {
+        group,
+        headSprite,
+        headBaseSize,
+        segments,
+        delay,
+        loopR,
+        peakY,
+        scaleMult,
+        erupted: false,
+        struck: false,
+        curPos: { x: tx, y: 0.06, z: tz },
+        nextPos: { x: tx, y: 0.06, z: tz },
+        segPos: { x: tx, y: 0.06, z: tz },
+      };
+    }
+
+    const dragons = isEnhanced
+      ? [
+          buildWaterDragon(1.16, 0.0, 2.30, 2.85),
+          buildWaterDragon(0.88, 0.11, 1.75, 2.25),
+        ]
+      : [buildWaterDragon(1.0, 0.0, 1.90, 2.45)];
+
+    // Impact water splash burst assembly (revealed when dragon head slams into monster)
+    const splashGroup = new THREE.Group();
+    splashGroup.visible = false;
+
+    const splashMaxSize = isEnhanced ? 5.2 : 4.3;
+    const splashSprite = makeSkillArtSprite("vfx_s3_water_splash", splashMaxSize, 0, false);
+    splashSprite.position.set(tx, 1.15, tz);
+    splashSprite.renderOrder = 68;
+    splashGroup.add(splashSprite);
+
+    const flashSphere = new THREE.Mesh(flashGeo, flashMat);
+    flashSphere.position.set(tx, 0.95, tz);
+    flashSphere.renderOrder = 67;
+    splashGroup.add(flashSphere);
+
+    const plumeCount = isEnhanced ? 10 : 8;
+    const plumes = [];
+    for (let i = 0; i < plumeCount; i++) {
+      const ang = (i / plumeCount) * Math.PI * 2 + (i % 2) * 0.18;
+      const pm = new THREE.Mesh(plumeGeo, i % 2 === 0 ? cyanWaterMat : foamMat);
+      pm.position.set(tx, 0.35, tz);
+      pm.renderOrder = 64;
+      splashGroup.add(pm);
+      plumes.push({
+        mesh: pm,
+        ang,
+        dx: Math.cos(ang),
+        dz: Math.sin(ang),
+        baseH: (0.85 + (i % 3) * 0.22) * (isEnhanced ? 1.18 : 1.0),
+      });
+    }
+
+    const dropCount = isEnhanced ? 18 : 14;
+    const droplets = [];
+    for (let i = 0; i < dropCount; i++) {
+      const ang = (i / dropCount) * Math.PI * 2 + Math.random() * 0.28;
+      const hSpd = (2.4 + Math.random() * 3.0) * (isEnhanced ? 1.18 : 1.0);
+      const dm = new THREE.Mesh(beadGeo, i % 2 === 0 ? foamMat : crestMat);
+      dm.position.set(tx, 0.9, tz);
+      dm.renderOrder = 67;
+      splashGroup.add(dm);
+      droplets.push({
+        mesh: dm,
+        vx: Math.cos(ang) * hSpd,
+        vy: 3.4 + Math.random() * 3.6,
+        vz: Math.sin(ang) * hSpd,
+        size: (0.65 + Math.random() * 0.55) * (isEnhanced ? 1.12 : 1.0),
+      });
+    }
+
     const waveRing1 = new THREE.Mesh(
-      cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+      ringGeo,
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         side: THREE.DoubleSide,
@@ -1040,10 +1074,10 @@
       })
     );
     waveRing1.rotation.x = -Math.PI * 0.5;
-    waveRing1.position.set(targetPos.x, 0.14, targetPos.z);
+    waveRing1.position.set(tx, 0.14, tz);
 
     const waveRing2 = new THREE.Mesh(
-      cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+      ringGeo,
       new THREE.MeshBasicMaterial({
         color: 0xe0f2fe,
         side: THREE.DoubleSide,
@@ -1054,11 +1088,11 @@
       })
     );
     waveRing2.rotation.x = -Math.PI * 0.5;
-    waveRing2.position.set(targetPos.x, 0.20, targetPos.z);
+    waveRing2.position.set(tx, 0.18, tz);
 
     const waveRing3 = isEnhanced
       ? new THREE.Mesh(
-          cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+          ringGeo,
           new THREE.MeshBasicMaterial({
             color: 0x0ea5e9,
             side: THREE.DoubleSide,
@@ -1071,142 +1105,204 @@
       : null;
     if (waveRing3) {
       waveRing3.rotation.x = -Math.PI * 0.5;
-      waveRing3.position.set(targetPos.x, 0.26, targetPos.z);
+      waveRing3.position.set(tx, 0.22, tz);
     }
 
-    let dropletTimer = 0;
+    let impactStarted = false;
+    let impactT = 0;
+    const impactDur = Math.max(0.28, (1.0 - hitP) * totalDur);
+    let trailSparkTimer = 0;
 
-    const fx = registerEffect(1.52, (p, dt) => {
-      abyssMat.uniforms.uTime.value = _elapsed * 1.45;
-      heroCircle.rotation.z += dt * 2.2;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 3.8) * 0.58;
+    let abyssMat = null;
+    const fx = registerEffect(totalDur, (p, dt) => {
+      if (abyssMat) {
+        abyssMat.uniforms.uTime.value = _elapsed * 1.95;
+        const portalFade = p < 0.72 ? Math.min(1, p * 6.0) : Math.max(0, 1 - (p - 0.72) / 0.28);
+        abyssMat.uniforms.uOpacity.value = portalFade * 0.92;
+      }
+      heroCircle.rotation.z += dt * 2.4;
+      heroCircle.material.opacity = Math.max(0, 1 - p * 3.8) * 0.56;
 
-      const abyssFade = p < 0.72 ? Math.min(1, p * 4.8) : Math.max(0, 1 - (p - 0.72) / 0.28);
-      abyssMat.uniforms.uOpacity.value = abyssFade * 0.90;
+      trailSparkTimer += dt;
+      let anyDragonVisible = false;
 
-      // Primary wave progression drives overall water opacity & dragon crest motion
-      const pSurge = Math.min(1, p / 0.88);
-      const easeSurge = 1 - Math.pow(1 - pSurge, 1.75);
-      const riseP = Math.min(1, p / 0.30);
-      const easeRise = 1 - Math.pow(1 - riseP, 2.2);
-      const curlP = Math.max(0, Math.min(1, (p - 0.22) / 0.44));
-      const crashP = Math.max(0, Math.min(1, (p - 0.46) / 0.44));
-      const waveFade = Math.min(1, p * 5.2) * (p < 0.64 ? 1.0 : Math.max(0, 1 - (p - 0.64) / 0.36));
+      for (let dIdx = 0; dIdx < dragons.length; dIdx++) {
+        const dr = dragons[dIdx];
+        const uHead = (p - dr.delay) / hitP;
 
-      deepWaveMat.opacity = waveFade * 0.78;
-      oceanWaveMat.opacity = waveFade * 0.74;
-      cyanWaveMat.opacity = waveFade * 0.84;
-      foamMat.opacity = waveFade * 0.92;
-
-      // Animate each rolling wave surge
-      waveSpecs.forEach((ws, wIdx) => {
-        const lp = (p - ws.delay) / Math.max(0.1, 1 - ws.delay);
-        if (lp <= 0 || lp >= 1) {
-          ws.wave.root.visible = lp > 0 && lp < 1;
-          return;
+        if (uHead < 0) {
+          dr.headSprite.visible = false;
+          for (let s = 0; s < dr.segments.length; s++) {
+            dr.segments[s].mesh.visible = false;
+            if (dr.segments[s].fin) dr.segments[s].fin.visible = false;
+          }
+          continue;
         }
-        ws.wave.root.visible = true;
 
-        const wEase = 1 - Math.pow(1 - Math.min(1, lp / 0.86), 1.65);
-        const wRise = 1 - Math.pow(1 - Math.min(1, lp / 0.30), 2.2);
-        const wCurl = Math.max(0, Math.min(1, (lp - 0.18) / 0.48));
-        const wCrash = Math.max(0, Math.min(1, (lp - 0.48) / 0.46));
-
-        const distNow = wEase * travelDist;
-        ws.wave.root.position.set(startX + dirX * distNow, 0.04, startZ + dirZ * distNow);
-
-        // Ribs heave upward & curl forward in a travelling sine wave
-        ws.wave.ribs.forEach((r) => {
-          const travelWave = Math.sin(lp * Math.PI * 3.5 - r.phaseIdx * 0.65);
-          const hScale = Math.max(0.15, (0.32 + wRise * 0.95 - wCrash * 0.58) * (1.0 + travelWave * 0.18)) * ws.wave.scaleH * r.crestFactor;
-          const forwardStretch = (0.75 + wCurl * 0.55 + travelWave * 0.12) * ws.wave.scaleH * r.crestFactor;
-          r.pivot.scale.set(forwardStretch, hScale, 1.0);
-          r.pivot.rotation.z = 0.25 - wCurl * 1.15 + travelWave * 0.14;
-          r.pivot.position.y = Math.max(0, travelWave * 0.12) - wCrash * 0.20;
-
-          r.beads.forEach((bd) => {
-            const tumble = Math.max(0, (lp - 0.20) / 0.72);
-            const bob = Math.sin(lp * Math.PI * 4.0 + bd.phase) * 0.18;
-            bd.mesh.position.set(
-              bd.baseX + Math.sin(bd.phase + lp * 6) * 0.15,
-              Math.max(0.12, bd.baseY * (0.45 + wRise * 0.85) + bob + tumble * 0.55 - tumble * tumble * 1.45),
-              bd.baseZ + tumble * 1.35 * ws.wave.scaleH
-            );
-            bd.mesh.scale.setScalar((0.6 + Math.sin(tumble * Math.PI) * 0.7) * ws.wave.scaleH);
-          });
-        });
-
-        ws.wave.sheet.rotation.x = -Math.PI * 0.28 - wCurl * 0.65;
-        ws.wave.sheet.scale.y = ws.wave.scaleW * (0.85 + wEase * 0.35);
-
-        if (!ws.hit && lp >= 0.06) {
-          ws.hit = true;
-          spawnMicroSpark(startX + dirX * distNow, 0.85, startZ + dirZ * distNow, 0x38bdf8, isEnhanced ? 8 : 5, 3.8, 0.48);
-          spawnMicroSpark(startX + dirX * distNow, 1.15, startZ + dirZ * distNow, 0xe0f2fe, isEnhanced ? 6 : 4, 3.5, 0.44);
+        if (!dr.erupted && uHead >= 0.03) {
+          dr.erupted = true;
+          spawnMicroSpark(tx, 0.35, tz, 0x38bdf8, isEnhanced ? 7 : 5, 3.2, 0.38);
+          spawnMicroSpark(tx, 0.45, tz, 0xe0f2fe, 4, 2.8, 0.32);
         }
-        if (!ws.crashed && lp >= 0.48) {
-          ws.crashed = true;
-          const cx = startX + dirX * distNow;
-          const cz = startZ + dirZ * distNow;
-          spawnMicroSpark(cx, 0.9, cz, 0x38bdf8, isEnhanced ? 10 : 7, 4.6, 0.54);
-          spawnMicroSpark(cx, 1.3, cz, 0xe0f2fe, isEnhanced ? 9 : 6, 4.4, 0.50);
-          if (wIdx === 0 && isEnhanced) {
-            spawnMicroSpark(cx, 1.0, cz, 0x7dd3fc, 8, 4.8, 0.52);
+
+        if (uHead <= 1.04) {
+          anyDragonVisible = true;
+          const clampedU = Math.min(1.0, uHead);
+          evalDragonPath(clampedU, dr.loopR, dr.peakY, dr.curPos);
+          evalDragonPath(Math.min(1.0, clampedU + 0.02), dr.loopR, dr.peakY, dr.nextPos);
+
+          const emergeSc = uHead < 0.08 ? 0.35 + 0.65 * (uHead / 0.08) : 1.0;
+          const hitFade = uHead > 0.96 ? Math.max(0, 1 - (uHead - 0.96) / 0.08) : 1.0;
+          dr.headSprite.visible = hitFade > 0.01;
+          dr.headSprite.position.set(dr.curPos.x, dr.curPos.y, dr.curPos.z);
+          dr.headSprite.scale.setScalar(dr.headBaseSize * emergeSc * (uHead > 0.96 ? 1.18 : 1.0));
+          dr.headSprite.material.opacity = hitFade * 0.98;
+
+          const screenDx = dr.nextPos.x - dr.curPos.x;
+          const screenDy = 0.5515 * (dr.nextPos.y - dr.curPos.y) - 0.8342 * (dr.nextPos.z - dr.curPos.z);
+          if (Math.abs(screenDx) > 1e-4 || Math.abs(screenDy) > 1e-4) {
+            dr.headSprite.material.rotation = Math.atan2(screenDy, screenDx);
+          }
+
+          if (dIdx === 0 && trailSparkTimer >= 0.06 && uHead < 0.98) {
+            trailSparkTimer = 0;
+            spawnMicroSpark(dr.curPos.x, dr.curPos.y, dr.curPos.z, 0x7dd3fc, 2, 1.9, 0.28);
+          }
+        } else {
+          dr.headSprite.visible = false;
+        }
+
+        // Update trailing serpentine water body segments
+        for (let s = 0; s < dr.segments.length; s++) {
+          const seg = dr.segments[s];
+          const uSeg = uHead - seg.idx * SEG_STEP;
+          if (uSeg < 0 || uSeg > 1.0) {
+            seg.mesh.visible = false;
+            if (seg.fin) seg.fin.visible = false;
+            continue;
+          }
+          anyDragonVisible = true;
+          evalDragonPath(uSeg, dr.loopR, dr.peakY, dr.segPos);
+          const waveRipple = Math.sin(p * 18.0 - seg.idx * 0.55) * 0.07 * dr.scaleMult;
+          const emergeFactor = Math.min(1, uSeg / 0.06);
+          const sc = seg.baseR * emergeFactor;
+          seg.mesh.visible = true;
+          seg.mesh.position.set(dr.segPos.x, dr.segPos.y + waveRipple, dr.segPos.z);
+          seg.mesh.scale.set(sc * 1.12, sc * 0.96, sc * 1.12);
+
+          if (seg.fin) {
+            seg.fin.visible = true;
+            seg.fin.position.set(dr.segPos.x, dr.segPos.y + waveRipple + sc * 0.95, dr.segPos.z);
+            seg.fin.scale.set(sc * 0.72, sc * 1.15, sc * 0.72);
+            seg.fin.rotation.set(0.25, -uSeg * Math.PI * 2, 0.35 * Math.sin(p * 12 + seg.idx));
           }
         }
-      });
 
-      // Dragon sprite rides the advancing wave crest, bobbing & pitching as the wave breaks
-      const dDist = easeSurge * travelDist;
-      const waveBob = Math.sin(p * Math.PI * 3.5) * 0.26;
-      const dScaleX = dragonBaseSize * (0.48 + easeRise * 0.58 + curlP * 0.16);
-      const dScaleY = dragonBaseSize * (0.34 + easeRise * 0.72 - crashP * 0.18 + Math.sin(p * Math.PI * 3.0) * 0.06);
-      dragonSprite.scale.set(dScaleX, dScaleY, 1);
-      dragonSprite.position.set(
-        startX + dirX * dDist,
-        0.55 + easeRise * 1.85 + waveBob - crashP * crashP * 0.95,
-        startZ + dirZ * dDist
-      );
-      dragonSprite.material.opacity = Math.min(1, p * 6.0) * (p < 0.66 ? 1.0 : Math.max(0, 1 - (p - 0.66) / 0.34)) * 0.98;
-      dragonSprite.material.rotation = 0.24 - curlP * 0.52 + Math.sin(p * Math.PI * 3.5) * 0.08;
-
-      // Continuous water droplet spray along the advancing crest
-      dropletTimer += dt;
-      if (dropletTimer >= (isEnhanced ? 0.075 : 0.10) && p < 0.78) {
-        dropletTimer = 0;
-        const px = startX + dirX * dDist + (Math.random() - 0.5) * 1.8 * (isEnhanced ? 1.25 : 1.0);
-        const pz = startZ + dirZ * dDist + (Math.random() - 0.5) * 1.8 * (isEnhanced ? 1.25 : 1.0);
-        spawnMicroSpark(px, 1.0 + Math.random() * 1.1, pz, Math.random() > 0.45 ? 0x7dd3fc : 0xe0f2fe, 2, 2.8, 0.36);
+        // Impact trigger once per dragon strike
+        if (!dr.struck && uHead >= 1.0) {
+          dr.struck = true;
+          if (window.Engine && window.Engine.addShake) {
+            window.Engine.addShake(isEnhanced ? 0.15 : 0.11);
+          }
+          spawnMicroSpark(tx, 0.95, tz, 0x38bdf8, isEnhanced ? 8 : 6, 4.8, 0.48);
+          spawnMicroSpark(tx, 1.15, tz, 0xe0f2fe, isEnhanced ? 7 : 5, 4.4, 0.42);
+          if (!impactStarted) {
+            impactStarted = true;
+            impactT = 0;
+            splashGroup.visible = true;
+          }
+        }
       }
 
-      // Ground splash rings expanding as wave sweeps across targetPos
-      const gp = Math.min(1, Math.max(0, (p - 0.18) / 0.82));
-      const gFade = 1 - Math.pow(gp, 1.4);
-      const rMult = isEnhanced ? 1.25 : 1.0;
-      const r1 = 0.6 + gp * Math.max(2.3, radius * 0.68) * rMult;
-      waveRing1.scale.set(r1, r1, 1);
-      waveRing1.material.opacity = gFade * 0.92;
-      const r2 = 0.4 + gp * Math.max(1.8, radius * 0.52) * rMult;
-      waveRing2.scale.set(r2, r2, 1);
-      waveRing2.material.opacity = gFade * 0.82;
-      if (waveRing3) {
-        const r3 = 0.5 + gp * Math.max(2.9, radius * 0.88);
-        waveRing3.scale.set(r3, r3, 1);
-        waveRing3.material.opacity = gFade * 0.82;
+      if (!anyDragonVisible) {
+        deepWaterMat.opacity = 0;
+      }
+
+      // Animate explosive water splash burst after impact
+      if (impactStarted) {
+        impactT += dt;
+        const ip = Math.min(1, impactT / Math.max(0.05, impactDur));
+        const easeOut = 1 - Math.pow(1 - ip, 2.4);
+        const splashFade = ip < 0.42 ? 1.0 : Math.max(0, 1 - (ip - 0.42) / 0.58);
+
+        splashSprite.scale.setScalar(0.5 + easeOut * (splashMaxSize - 0.5));
+        splashSprite.material.opacity = splashFade * 0.98;
+        splashSprite.material.rotation = ip * 0.18;
+
+        const flashFade = Math.max(0, 1 - ip * 3.4);
+        flashMat.opacity = flashFade * 0.85;
+        flashSphere.scale.setScalar(0.35 + easeOut * 1.6);
+
+        if (!anyDragonVisible) {
+          cyanWaterMat.opacity = splashFade * 0.86;
+          crestMat.opacity = splashFade * 0.88;
+          foamMat.opacity = splashFade * 0.95;
+        } else {
+          cyanWaterMat.opacity = 0.88;
+          crestMat.opacity = 0.88;
+          foamMat.opacity = 0.94;
+        }
+
+        // 3D water crown plumes flaring outward and dipping downward
+        for (let i = 0; i < plumes.length; i++) {
+          const pl = plumes[i];
+          const outDist = easeOut * (isEnhanced ? 1.75 : 1.45);
+          const heightScale = pl.baseH * Math.max(0.15, Math.sin(Math.min(1, ip * 1.15) * Math.PI * 0.88));
+          pl.mesh.position.set(tx + pl.dx * outDist, 0.35 + heightScale * 0.55, tz + pl.dz * outDist);
+          pl.mesh.scale.set(0.75 + easeOut * 0.45, heightScale, 0.75 + easeOut * 0.45);
+          pl.mesh.rotation.set(pl.dz * (0.45 + easeOut * 0.75), 0, -pl.dx * (0.45 + easeOut * 0.75));
+        }
+
+        // Arcing 3D ballistic water droplets
+        for (let i = 0; i < droplets.length; i++) {
+          const d = droplets[i];
+          d.vy -= 13.5 * dt;
+          d.mesh.position.x += d.vx * dt;
+          d.mesh.position.y = Math.max(0.08, d.mesh.position.y + d.vy * dt);
+          d.mesh.position.z += d.vz * dt;
+          d.mesh.scale.setScalar(d.size * (1 - ip * 0.45));
+        }
+
+        // Expanding ground water ripple rings
+        const rMult = isEnhanced ? 1.25 : 1.0;
+        const r1 = 0.45 + easeOut * Math.max(2.35, radius * 0.70) * rMult;
+        waveRing1.scale.set(r1, r1, 1);
+        waveRing1.material.opacity = splashFade * 0.92;
+        const r2 = 0.30 + easeOut * Math.max(1.85, radius * 0.54) * rMult;
+        waveRing2.scale.set(r2, r2, 1);
+        waveRing2.material.opacity = splashFade * 0.85;
+        if (waveRing3) {
+          const r3 = 0.40 + easeOut * Math.max(2.90, radius * 0.86);
+          waveRing3.scale.set(r3, r3, 1);
+          waveRing3.material.opacity = splashFade * 0.80;
+        }
       }
     });
-    if (!fx) return;
+    if (!fx) {
+      disposeGroupMaterials(heroCircle);
+      disposeGroupMaterials(waveRing1);
+      disposeGroupMaterials(waveRing2);
+      if (waveRing3) disposeGroupMaterials(waveRing3);
+      dragons.forEach((dr) => disposeGroupMaterials(dr.group));
+      disposeGroupMaterials(splashGroup);
+      deepWaterMat.dispose();
+      cyanWaterMat.dispose();
+      crestMat.dispose();
+      foamMat.dispose();
+      flashMat.dispose();
+      return;
+    }
 
-    const abyssMat = acquireVortexMat(0x0369a1, 0x38bdf8, fx);
+    abyssMat = acquireVortexMat(0x0369a1, 0x38bdf8, fx);
     const abyssDisk = new THREE.Mesh(
-      cachedGeo("vfx_s3_abyss_wave", () => new THREE.CircleGeometry(isEnhanced ? 2.85 : 2.35, 32)),
+      cachedGeo(isEnhanced ? "vfx_s3_portal_enh" : "vfx_s3_portal_std", () => new THREE.CircleGeometry(isEnhanced ? 2.15 : 1.75, 32)),
       abyssMat
     );
     abyssDisk.rotation.x = -Math.PI * 0.5;
-    abyssDisk.position.set(targetPos.x, 0.09, targetPos.z);
+    abyssDisk.position.set(tx, 0.08, tz);
 
-    fx.root.add(heroCircle, abyssDisk, dragonSprite, waveRing1, waveRing2);
-    waveSpecs.forEach((ws) => fx.root.add(ws.wave.root));
+    fx.root.add(heroCircle, abyssDisk, splashGroup, waveRing1, waveRing2);
+    dragons.forEach((dr) => fx.root.add(dr.group));
     if (waveRing3) fx.root.add(waveRing3);
   }
 

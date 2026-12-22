@@ -432,6 +432,8 @@ function main() {
     "rainbow_star_seal",
     "vfx_s1_fireball",
     "vfx_s3_water_dragon_wave",
+    "vfx_s3_dragon_head",
+    "vfx_s3_water_splash",
     "vfx_s5_classic_meteor",
     "vfx_s6_holy_cross",
     "vfx_s8_genesis_star",

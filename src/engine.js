@@ -43,6 +43,9 @@
   const camTarget = new THREE.Vector3(0, 0.8, 0);
   const camDesiredPos = new THREE.Vector3(0, 22, 17);
   const lookAheadVec = new THREE.Vector3(0, 0, 0);
+  let _viewportW = 390;
+  let _viewportH = 844;
+  const _projVec = typeof THREE !== "undefined" ? new THREE.Vector3() : null;
   let shakeIntensity = 0;
 
   let _shadowTex = null;
@@ -1034,6 +1037,8 @@
     containerEl = container;
     const width = container ? container.clientWidth || 390 : 390;
     const height = container ? container.clientHeight || 844 : 844;
+    _viewportW = width;
+    _viewportH = height;
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x2c4a38);
@@ -1151,6 +1156,8 @@
     if (!containerEl || !camera) return;
     const w = containerEl.clientWidth || 390;
     const h = containerEl.clientHeight || 844;
+    _viewportW = w;
+    _viewportH = h;
     const aspect = w / Math.max(1, h);
     const halfH = aspect < 1 ? ORTHO_HALF_H_PORTRAIT : ORTHO_HALF_H_LANDSCAPE;
     const halfW = halfH * aspect;
@@ -1252,10 +1259,11 @@
 
   function worldToScreen(vec3) {
     if (!camera) return { x: 0, y: 0 };
-    const p = vec3.clone ? vec3.clone() : new THREE.Vector3(vec3.x, vec3.y, vec3.z);
+    const p = _projVec || new THREE.Vector3();
+    p.set(vec3.x, vec3.y, vec3.z);
     p.project(camera);
-    const w = containerEl ? containerEl.clientWidth || 390 : 390;
-    const h = containerEl ? containerEl.clientHeight || 844 : 844;
+    const w = _viewportW > 0 ? _viewportW : (containerEl ? containerEl.clientWidth || 390 : 390);
+    const h = _viewportH > 0 ? _viewportH : (containerEl ? containerEl.clientHeight || 844 : 844);
     return {
       x: (p.x * 0.5 + 0.5) * w,
       y: (-p.y * 0.5 + 0.5) * h,
