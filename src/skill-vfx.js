@@ -882,7 +882,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 3: 심연의 수룡 (Clockwise Head-First Emergence & Explosive Water Splash)
+  // Stage 3: 심연의 수룡 (Clockwise Head-First Emergence - Enhanced: Single Larger Dragon + Tidal Impact)
   // ---------------------------------------------------------------------------
   function playStage3(heroPos, targetPos, radius, isEnhanced = false) {
     const heroCircle = makeCirclePlane("elem_circle", 0x38bdf8, 0.85, 0.56);
@@ -961,9 +961,9 @@
     const SEG_COUNT = 18;
     const SEG_STEP = 0.029;
 
-    function buildWaterDragon(scaleMult, delay, loopR, peakY) {
+    function buildWaterDragon(scaleMult, loopR, peakY) {
       const group = new THREE.Group();
-      const headBaseSize = (isEnhanced ? 2.55 : 2.15) * scaleMult;
+      const headBaseSize = 2.15 * (isEnhanced ? 1.28 : 1.0);
       const headSprite = makeSkillArtSprite("vfx_s3_dragon_head", headBaseSize, 0, false);
       headSprite.renderOrder = 67;
       headSprite.visible = false;
@@ -993,7 +993,6 @@
         headSprite,
         headBaseSize,
         segments,
-        delay,
         loopR,
         peakY,
         scaleMult,
@@ -1005,29 +1004,61 @@
       };
     }
 
-    const dragons = isEnhanced
-      ? [
-          buildWaterDragon(1.16, 0.0, 2.30, 2.85),
-          buildWaterDragon(0.88, 0.11, 1.75, 2.25),
-        ]
-      : [buildWaterDragon(1.0, 0.0, 1.90, 2.45)];
+    const dr = buildWaterDragon(
+      isEnhanced ? 1.24 : 1.0,
+      isEnhanced ? 2.15 : 1.90,
+      isEnhanced ? 2.75 : 2.45
+    );
 
     // Impact water splash burst assembly (revealed when dragon head slams into monster)
     const splashGroup = new THREE.Group();
     splashGroup.visible = false;
 
-    const splashMaxSize = isEnhanced ? 5.2 : 4.3;
+    const splashMaxSize = isEnhanced ? 5.5 : 4.3;
     const splashSprite = makeSkillArtSprite("vfx_s3_water_splash", splashMaxSize, 0, false);
     splashSprite.position.set(tx, 1.15, tz);
     splashSprite.renderOrder = 68;
     splashGroup.add(splashSprite);
+
+    let splashSprite2 = null;
+    let impactFlare = null;
+    let impactHalo = null;
+    if (isEnhanced) {
+      splashSprite2 = makeSkillArtSprite("vfx_s3_water_splash", 6.1, 0, true);
+      if (splashSprite2.material && splashSprite2.material.color) {
+        splashSprite2.material.color.setHex(0x7dd3fc);
+      }
+      splashSprite2.position.set(tx, 1.30, tz);
+      splashSprite2.renderOrder = 69;
+      splashGroup.add(splashSprite2);
+
+      impactFlare = makeFlareSprite(0x7dd3fc, 2.8, 0);
+      impactFlare.position.set(tx, 1.15, tz);
+      impactFlare.renderOrder = 70;
+      splashGroup.add(impactFlare);
+
+      impactHalo = new THREE.Mesh(
+        ringGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      impactHalo.rotation.x = -Math.PI * 0.5;
+      impactHalo.position.set(tx, 1.05, tz);
+      splashGroup.add(impactHalo);
+    }
 
     const flashSphere = new THREE.Mesh(flashGeo, flashMat);
     flashSphere.position.set(tx, 0.95, tz);
     flashSphere.renderOrder = 67;
     splashGroup.add(flashSphere);
 
-    const plumeCount = isEnhanced ? 10 : 8;
+    const plumeCount = isEnhanced ? 12 : 8;
     const plumes = [];
     for (let i = 0; i < plumeCount; i++) {
       const ang = (i / plumeCount) * Math.PI * 2 + (i % 2) * 0.18;
@@ -1040,15 +1071,15 @@
         ang,
         dx: Math.cos(ang),
         dz: Math.sin(ang),
-        baseH: (0.85 + (i % 3) * 0.22) * (isEnhanced ? 1.18 : 1.0),
+        baseH: (0.85 + (i % 3) * 0.22) * (isEnhanced ? 1.26 : 1.0),
       });
     }
 
-    const dropCount = isEnhanced ? 18 : 14;
+    const dropCount = isEnhanced ? 20 : 14;
     const droplets = [];
     for (let i = 0; i < dropCount; i++) {
       const ang = (i / dropCount) * Math.PI * 2 + Math.random() * 0.28;
-      const hSpd = (2.4 + Math.random() * 3.0) * (isEnhanced ? 1.18 : 1.0);
+      const hSpd = (2.4 + Math.random() * 3.0) * (isEnhanced ? 1.22 : 1.0);
       const dm = new THREE.Mesh(beadGeo, i % 2 === 0 ? foamMat : crestMat);
       dm.position.set(tx, 0.9, tz);
       dm.renderOrder = 67;
@@ -1058,7 +1089,7 @@
         vx: Math.cos(ang) * hSpd,
         vy: 3.4 + Math.random() * 3.6,
         vz: Math.sin(ang) * hSpd,
-        size: (0.65 + Math.random() * 0.55) * (isEnhanced ? 1.12 : 1.0),
+        size: (0.65 + Math.random() * 0.55) * (isEnhanced ? 1.18 : 1.0),
       });
     }
 
@@ -1114,6 +1145,8 @@
     let trailSparkTimer = 0;
 
     let abyssMat = null;
+    let geyserMat = null;
+    let geyserMesh = null;
     const fx = registerEffect(totalDur, (p, dt) => {
       if (abyssMat) {
         abyssMat.uniforms.uTime.value = _elapsed * 1.95;
@@ -1125,92 +1158,82 @@
 
       trailSparkTimer += dt;
       let anyDragonVisible = false;
+      const uHead = p / hitP;
 
-      for (let dIdx = 0; dIdx < dragons.length; dIdx++) {
-        const dr = dragons[dIdx];
-        const uHead = (p - dr.delay) / hitP;
+      if (!dr.erupted && uHead >= 0.03) {
+        dr.erupted = true;
+        spawnMicroSpark(tx, 0.35, tz, 0x38bdf8, isEnhanced ? 7 : 5, 3.2, 0.38);
+        spawnMicroSpark(tx, 0.45, tz, 0xe0f2fe, 4, 2.8, 0.32);
+      }
 
-        if (uHead < 0) {
-          dr.headSprite.visible = false;
-          for (let s = 0; s < dr.segments.length; s++) {
-            dr.segments[s].mesh.visible = false;
-            if (dr.segments[s].fin) dr.segments[s].fin.visible = false;
-          }
+      if (uHead <= 1.04) {
+        anyDragonVisible = true;
+        const clampedU = Math.min(1.0, uHead);
+        evalDragonPath(clampedU, dr.loopR, dr.peakY, dr.curPos);
+        evalDragonPath(Math.min(1.0, clampedU + 0.02), dr.loopR, dr.peakY, dr.nextPos);
+
+        const emergeSc = uHead < 0.08 ? 0.35 + 0.65 * (uHead / 0.08) : 1.0;
+        const hitFade = uHead > 0.96 ? Math.max(0, 1 - (uHead - 0.96) / 0.08) : 1.0;
+        dr.headSprite.visible = hitFade > 0.01;
+        dr.headSprite.position.set(dr.curPos.x, dr.curPos.y, dr.curPos.z);
+        dr.headSprite.scale.setScalar(dr.headBaseSize * emergeSc * (uHead > 0.96 ? 1.18 : 1.0));
+        dr.headSprite.material.opacity = hitFade * 0.98;
+
+        const screenDx = dr.nextPos.x - dr.curPos.x;
+        const screenDy = 0.5515 * (dr.nextPos.y - dr.curPos.y) - 0.8342 * (dr.nextPos.z - dr.curPos.z);
+        if (Math.abs(screenDx) > 1e-4 || Math.abs(screenDy) > 1e-4) {
+          dr.headSprite.material.rotation = Math.atan2(screenDy, screenDx);
+        }
+
+        if (trailSparkTimer >= 0.06 && uHead < 0.98) {
+          trailSparkTimer = 0;
+          spawnMicroSpark(dr.curPos.x, dr.curPos.y, dr.curPos.z, 0x7dd3fc, 2, 1.9, 0.28);
+        }
+      } else {
+        dr.headSprite.visible = false;
+      }
+
+      // Update trailing serpentine water body segments
+      for (let s = 0; s < dr.segments.length; s++) {
+        const seg = dr.segments[s];
+        const uSeg = uHead - seg.idx * SEG_STEP;
+        if (uSeg < 0 || uSeg > 1.0) {
+          seg.mesh.visible = false;
+          if (seg.fin) seg.fin.visible = false;
           continue;
         }
+        anyDragonVisible = true;
+        evalDragonPath(uSeg, dr.loopR, dr.peakY, dr.segPos);
+        const waveRipple = Math.sin(p * 18.0 - seg.idx * 0.55) * 0.07 * dr.scaleMult;
+        const emergeFactor = Math.min(1, uSeg / 0.06);
+        const sc = seg.baseR * emergeFactor;
+        seg.mesh.visible = true;
+        seg.mesh.position.set(dr.segPos.x, dr.segPos.y + waveRipple, dr.segPos.z);
+        seg.mesh.scale.set(sc * 1.12, sc * 0.96, sc * 1.12);
 
-        if (!dr.erupted && uHead >= 0.03) {
-          dr.erupted = true;
-          spawnMicroSpark(tx, 0.35, tz, 0x38bdf8, isEnhanced ? 7 : 5, 3.2, 0.38);
-          spawnMicroSpark(tx, 0.45, tz, 0xe0f2fe, 4, 2.8, 0.32);
+        if (seg.fin) {
+          seg.fin.visible = true;
+          seg.fin.position.set(dr.segPos.x, dr.segPos.y + waveRipple + sc * 0.95, dr.segPos.z);
+          seg.fin.scale.set(sc * 0.72, sc * 1.15, sc * 0.72);
+          seg.fin.rotation.set(0.25, -uSeg * Math.PI * 2, 0.35 * Math.sin(p * 12 + seg.idx));
         }
+      }
 
-        if (uHead <= 1.04) {
-          anyDragonVisible = true;
-          const clampedU = Math.min(1.0, uHead);
-          evalDragonPath(clampedU, dr.loopR, dr.peakY, dr.curPos);
-          evalDragonPath(Math.min(1.0, clampedU + 0.02), dr.loopR, dr.peakY, dr.nextPos);
-
-          const emergeSc = uHead < 0.08 ? 0.35 + 0.65 * (uHead / 0.08) : 1.0;
-          const hitFade = uHead > 0.96 ? Math.max(0, 1 - (uHead - 0.96) / 0.08) : 1.0;
-          dr.headSprite.visible = hitFade > 0.01;
-          dr.headSprite.position.set(dr.curPos.x, dr.curPos.y, dr.curPos.z);
-          dr.headSprite.scale.setScalar(dr.headBaseSize * emergeSc * (uHead > 0.96 ? 1.18 : 1.0));
-          dr.headSprite.material.opacity = hitFade * 0.98;
-
-          const screenDx = dr.nextPos.x - dr.curPos.x;
-          const screenDy = 0.5515 * (dr.nextPos.y - dr.curPos.y) - 0.8342 * (dr.nextPos.z - dr.curPos.z);
-          if (Math.abs(screenDx) > 1e-4 || Math.abs(screenDy) > 1e-4) {
-            dr.headSprite.material.rotation = Math.atan2(screenDy, screenDx);
-          }
-
-          if (dIdx === 0 && trailSparkTimer >= 0.06 && uHead < 0.98) {
-            trailSparkTimer = 0;
-            spawnMicroSpark(dr.curPos.x, dr.curPos.y, dr.curPos.z, 0x7dd3fc, 2, 1.9, 0.28);
-          }
-        } else {
-          dr.headSprite.visible = false;
+      // Impact trigger when dragon head strikes monster
+      if (!dr.struck && uHead >= 1.0) {
+        dr.struck = true;
+        if (window.Engine && window.Engine.addShake) {
+          window.Engine.addShake(isEnhanced ? 0.16 : 0.11);
         }
-
-        // Update trailing serpentine water body segments
-        for (let s = 0; s < dr.segments.length; s++) {
-          const seg = dr.segments[s];
-          const uSeg = uHead - seg.idx * SEG_STEP;
-          if (uSeg < 0 || uSeg > 1.0) {
-            seg.mesh.visible = false;
-            if (seg.fin) seg.fin.visible = false;
-            continue;
-          }
-          anyDragonVisible = true;
-          evalDragonPath(uSeg, dr.loopR, dr.peakY, dr.segPos);
-          const waveRipple = Math.sin(p * 18.0 - seg.idx * 0.55) * 0.07 * dr.scaleMult;
-          const emergeFactor = Math.min(1, uSeg / 0.06);
-          const sc = seg.baseR * emergeFactor;
-          seg.mesh.visible = true;
-          seg.mesh.position.set(dr.segPos.x, dr.segPos.y + waveRipple, dr.segPos.z);
-          seg.mesh.scale.set(sc * 1.12, sc * 0.96, sc * 1.12);
-
-          if (seg.fin) {
-            seg.fin.visible = true;
-            seg.fin.position.set(dr.segPos.x, dr.segPos.y + waveRipple + sc * 0.95, dr.segPos.z);
-            seg.fin.scale.set(sc * 0.72, sc * 1.15, sc * 0.72);
-            seg.fin.rotation.set(0.25, -uSeg * Math.PI * 2, 0.35 * Math.sin(p * 12 + seg.idx));
-          }
+        spawnMicroSpark(tx, 0.95, tz, 0x38bdf8, isEnhanced ? 9 : 6, 5.0, 0.48);
+        spawnMicroSpark(tx, 1.15, tz, 0xe0f2fe, isEnhanced ? 8 : 5, 4.5, 0.44);
+        if (isEnhanced) {
+          spawnMicroSpark(tx, 1.55, tz, 0x7dd3fc, 6, 4.0, 0.46);
         }
-
-        // Impact trigger once per dragon strike
-        if (!dr.struck && uHead >= 1.0) {
-          dr.struck = true;
-          if (window.Engine && window.Engine.addShake) {
-            window.Engine.addShake(isEnhanced ? 0.15 : 0.11);
-          }
-          spawnMicroSpark(tx, 0.95, tz, 0x38bdf8, isEnhanced ? 8 : 6, 4.8, 0.48);
-          spawnMicroSpark(tx, 1.15, tz, 0xe0f2fe, isEnhanced ? 7 : 5, 4.4, 0.42);
-          if (!impactStarted) {
-            impactStarted = true;
-            impactT = 0;
-            splashGroup.visible = true;
-          }
+        if (!impactStarted) {
+          impactStarted = true;
+          impactT = 0;
+          splashGroup.visible = true;
         }
       }
 
@@ -1229,9 +1252,41 @@
         splashSprite.material.opacity = splashFade * 0.98;
         splashSprite.material.rotation = ip * 0.18;
 
+        if (splashSprite2) {
+          const s2Scale = 0.6 + easeOut * 5.5;
+          splashSprite2.scale.setScalar(s2Scale);
+          splashSprite2.material.opacity = splashFade * 0.72;
+          splashSprite2.material.rotation = -ip * 0.35;
+        }
+
+        if (impactFlare) {
+          const flFade = Math.max(0, 1 - ip / 0.55);
+          const flScale = (1.2 + easeOut * 3.0) * 1.32;
+          impactFlare.scale.set(flScale, flScale, 1);
+          impactFlare.material.opacity = flFade * 0.95;
+        }
+
+        if (impactHalo) {
+          const hScale = 0.5 + easeOut * 2.6;
+          impactHalo.scale.set(hScale, hScale, 1);
+          impactHalo.material.opacity = splashFade * 0.82;
+          impactHalo.position.y = 1.05 + easeOut * 0.45;
+        }
+
+        if (geyserMesh && geyserMat) {
+          geyserMat.uniforms.uTime.value = _elapsed * 2.2;
+          const gRise = Math.min(1, ip * 4.0);
+          const gFade = ip < 0.30 ? gRise : Math.max(0, 1 - (ip - 0.30) / 0.70);
+          const gH = 0.25 + gRise * 1.15;
+          geyserMesh.visible = gFade > 0.01;
+          geyserMesh.scale.set(0.75 + easeOut * 0.65, gH, 0.75 + easeOut * 0.65);
+          geyserMesh.position.set(tx, 1.8 * gH, tz);
+          geyserMat.uniforms.uOpacity.value = gFade * 0.88;
+        }
+
         const flashFade = Math.max(0, 1 - ip * 3.4);
         flashMat.opacity = flashFade * 0.85;
-        flashSphere.scale.setScalar(0.35 + easeOut * 1.6);
+        flashSphere.scale.setScalar(0.38 + easeOut * (isEnhanced ? 2.15 : 1.6));
 
         if (!anyDragonVisible) {
           cyanWaterMat.opacity = splashFade * 0.86;
@@ -1246,7 +1301,7 @@
         // 3D water crown plumes flaring outward and dipping downward
         for (let i = 0; i < plumes.length; i++) {
           const pl = plumes[i];
-          const outDist = easeOut * (isEnhanced ? 1.75 : 1.45);
+          const outDist = easeOut * (isEnhanced ? 1.95 : 1.45);
           const heightScale = pl.baseH * Math.max(0.15, Math.sin(Math.min(1, ip * 1.15) * Math.PI * 0.88));
           pl.mesh.position.set(tx + pl.dx * outDist, 0.35 + heightScale * 0.55, tz + pl.dz * outDist);
           pl.mesh.scale.set(0.75 + easeOut * 0.45, heightScale, 0.75 + easeOut * 0.45);
@@ -1264,7 +1319,7 @@
         }
 
         // Expanding ground water ripple rings
-        const rMult = isEnhanced ? 1.25 : 1.0;
+        const rMult = isEnhanced ? 1.32 : 1.0;
         const r1 = 0.45 + easeOut * Math.max(2.35, radius * 0.70) * rMult;
         waveRing1.scale.set(r1, r1, 1);
         waveRing1.material.opacity = splashFade * 0.92;
@@ -1272,9 +1327,12 @@
         waveRing2.scale.set(r2, r2, 1);
         waveRing2.material.opacity = splashFade * 0.85;
         if (waveRing3) {
-          const r3 = 0.40 + easeOut * Math.max(2.90, radius * 0.86);
+          const ip3 = Math.max(0, ip - 0.10) / 0.90;
+          const ease3 = 1 - Math.pow(1 - ip3, 2.2);
+          const fade3 = ip < 0.10 ? 0 : Math.max(0, 1 - Math.max(0, ip3 - 0.32) / 0.68);
+          const r3 = 0.40 + ease3 * Math.max(3.1, radius * 0.92);
           waveRing3.scale.set(r3, r3, 1);
-          waveRing3.material.opacity = splashFade * 0.80;
+          waveRing3.material.opacity = fade3 * 0.82;
         }
       }
     });
@@ -1283,7 +1341,7 @@
       disposeGroupMaterials(waveRing1);
       disposeGroupMaterials(waveRing2);
       if (waveRing3) disposeGroupMaterials(waveRing3);
-      dragons.forEach((dr) => disposeGroupMaterials(dr.group));
+      disposeGroupMaterials(dr.group);
       disposeGroupMaterials(splashGroup);
       deepWaterMat.dispose();
       cyanWaterMat.dispose();
@@ -1301,9 +1359,19 @@
     abyssDisk.rotation.x = -Math.PI * 0.5;
     abyssDisk.position.set(tx, 0.08, tz);
 
-    fx.root.add(heroCircle, abyssDisk, splashGroup, waveRing1, waveRing2);
-    dragons.forEach((dr) => fx.root.add(dr.group));
+    fx.root.add(heroCircle, abyssDisk, splashGroup, dr.group, waveRing1, waveRing2);
     if (waveRing3) fx.root.add(waveRing3);
+    if (isEnhanced) {
+      geyserMat = acquirePlasmaMat(0x0ea5e9, 0xe0f2fe, fx);
+      geyserMesh = new THREE.Mesh(
+        cachedGeo("vfx_s3_geyser_col", () => new THREE.CylinderGeometry(0.45, 1.18, 3.6, 14, 1, true)),
+        geyserMat
+      );
+      geyserMesh.position.set(tx, 0, tz);
+      geyserMesh.visible = false;
+      geyserMesh.renderOrder = 66;
+      fx.root.add(geyserMesh);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1558,7 +1626,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 5: 성운의 붕괴 (Classic Fiery Meteor - Craggy Volcanic Boulder + NB3 Meteor Art)
+  // Stage 5: 성운의 붕괴 (Classic Fiery Meteor - Enhanced: Single Larger Meteor + Cataclysmic Impact)
   // ---------------------------------------------------------------------------
   function getClassicMeteorRockGeo() {
     return cachedGeo("vfx_s5_classic_rock", () => {
@@ -1584,7 +1652,7 @@
     const rockGeo = getClassicMeteorRockGeo();
     const debrisGeo = cachedGeo("vfx_s5_debris_rock", () => new THREE.DodecahedronGeometry(0.24, 0));
 
-    function createMeteorUnit(scaleFactor, offsetX, offsetZ, delayP) {
+    function createMeteorUnit(scaleFactor, debrisCount) {
       const meteorGroup = new THREE.Group();
       const rockMat = new THREE.MeshStandardMaterial({
         color: 0x2b1810,
@@ -1611,34 +1679,36 @@
       );
       rockCluster.add(rockMesh, coreMesh);
 
-      const artSprite = makeSkillArtSprite("vfx_s5_classic_meteor", 3.6 * scaleFactor, 0.98, false);
+      // meteorGroup.scale already applies scaleFactor (no double-scaling)
+      const artSprite = makeSkillArtSprite("vfx_s5_classic_meteor", 3.6, 0.98, false);
       artSprite.renderOrder = 66;
       meteorGroup.add(rockCluster, artSprite);
 
-      const sPos = new THREE.Vector3(targetPos.x + offsetX - 4.8, 8.0, targetPos.z + offsetZ - 2.0);
-      const ePos = new THREE.Vector3(targetPos.x + offsetX, 0.9, targetPos.z + offsetZ);
+      const sPos = new THREE.Vector3(targetPos.x - 4.8, 8.0, targetPos.z - 2.0);
+      const ePos = new THREE.Vector3(targetPos.x, 0.9, targetPos.z);
       const backDir = new THREE.Vector3().subVectors(sPos, ePos).normalize();
 
       const tailPivot = new THREE.Group();
       if (UP_VEC) tailPivot.quaternion.setFromUnitVectors(UP_VEC, backDir);
       meteorGroup.add(tailPivot);
 
-      const chunkOffsets = [
-        [0.9, 0.3, 0.25],
-        [-0.85, 0.4, -0.3],
-        [0.3, 0.85, -0.75],
-        [-0.4, -0.5, 0.85],
-        [0.6, -0.3, -0.65],
-      ];
-      const debris = chunkOffsets.map(([ox, oy, oz]) => {
+      const outVel = isEnhanced ? 4.6 : 3.8;
+      const chunkScale = isEnhanced ? 1.22 : 1.0;
+      const debris = [];
+      for (let i = 0; i < debrisCount; i++) {
+        const ang = (i / debrisCount) * Math.PI * 2 + (i % 2) * 0.25;
+        const ox = Math.cos(ang);
+        const oz = Math.sin(ang);
+        const oy = 0.35 + (i % 3) * 0.24;
         const ch = new THREE.Mesh(debrisGeo, rockMat);
         ch.position.set(ePos.x + ox * 0.4, ePos.y + 0.3, ePos.z + oz * 0.4);
-        ch.userData._vx = ox * 3.8;
-        ch.userData._vy = 2.6 + Math.abs(oy) * 3.5;
-        ch.userData._vz = oz * 3.8;
+        ch.scale.setScalar(chunkScale);
+        ch.userData._vx = ox * outVel;
+        ch.userData._vy = 2.6 + oy * 3.5;
+        ch.userData._vz = oz * outVel;
         ch.visible = false;
-        return ch;
-      });
+        debris.push(ch);
+      }
 
       return {
         meteorGroup,
@@ -1650,7 +1720,6 @@
         startPos: sPos,
         endPos: ePos,
         scaleFactor,
-        delayP,
         debris,
         impacted: false,
         innerTailMat: null,
@@ -1658,17 +1727,15 @@
       };
     }
 
-    const meteors = [createMeteorUnit(isEnhanced ? 1.20 : 1.0, 0, 0, 0)];
-    if (isEnhanced) {
-      meteors.push(createMeteorUnit(0.76, 1.35, -0.95, 0.12));
-    }
+    // Single meteor (enhanced is larger with stronger detonation impact, never multiple meteors)
+    const m = createMeteorUnit(isEnhanced ? 1.30 : 1.0, isEnhanced ? 9 : 5);
 
-    const groundCrater = makeCirclePlane("elem_circle", 0xea580c, Math.max(1.8, radius * (isEnhanced ? 0.72 : 0.58)), 0);
+    const groundCrater = makeCirclePlane("elem_circle", 0xea580c, Math.max(1.8, radius * (isEnhanced ? 0.80 : 0.58)), 0);
     groundCrater.position.set(targetPos.x, 0.10, targetPos.z);
 
-    const shockColors = isEnhanced ? [0xf97316, 0xef4444, 0xfacc15, 0xfb923c] : [0xf97316, 0xef4444, 0xfacc15];
+    const shockColors = isEnhanced ? [0xf97316, 0xef4444, 0xfacc15, 0xfef08a] : [0xf97316, 0xef4444, 0xfacc15];
     const shocks = shockColors.map((c, idx) => {
-      const m = new THREE.Mesh(
+      const sh = new THREE.Mesh(
         cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
         new THREE.MeshBasicMaterial({
           color: c,
@@ -1679,16 +1746,56 @@
           depthWrite: false,
         })
       );
-      m.rotation.x = -Math.PI * 0.5;
-      m.position.set(targetPos.x, 0.14 + idx * 0.06, targetPos.z);
-      return m;
+      sh.rotation.x = -Math.PI * 0.5;
+      sh.position.set(targetPos.x, 0.14 + idx * 0.06, targetPos.z);
+      return sh;
     });
 
-    const impactFlash = makeSkillArtSprite("vfx_s1_fireball", isEnhanced ? 4.4 : 3.5, 0, false);
+    const impactFlash = makeSkillArtSprite("vfx_s1_fireball", isEnhanced ? 4.8 : 3.5, 0, false);
     impactFlash.position.set(targetPos.x, 1.3, targetPos.z);
     impactFlash.renderOrder = 67;
     impactFlash.visible = false;
 
+    let blastDome = null;
+    let coreBurst = null;
+    let impactFlare = null;
+    if (isEnhanced) {
+      blastDome = new THREE.Mesh(
+        cachedGeo("vfx_s5_blast_dome", () => new THREE.SphereGeometry(1.0, 16, 12)),
+        new THREE.MeshBasicMaterial({
+          color: 0xf97316,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      blastDome.position.set(targetPos.x, 0.95, targetPos.z);
+      blastDome.visible = false;
+      blastDome.renderOrder = 66;
+
+      coreBurst = new THREE.Mesh(
+        cachedGeo("vfx_s5_core_burst", () => new THREE.SphereGeometry(0.65, 14, 10)),
+        new THREE.MeshBasicMaterial({
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      coreBurst.position.set(targetPos.x, 1.05, targetPos.z);
+      coreBurst.visible = false;
+      coreBurst.renderOrder = 68;
+
+      impactFlare = makeFlareSprite(0xfef08a, 3.6, 0);
+      impactFlare.position.set(targetPos.x, 1.35, targetPos.z);
+      impactFlare.visible = false;
+      impactFlare.renderOrder = 69;
+    }
+
+    let eruptionMat = null;
+    let eruptionCol = null;
     let trailCd = 0;
     const fallSpan = 0.52;
     const fx = registerEffect(2.05, (p, dt) => {
@@ -1699,103 +1806,145 @@
       const emitTrail = trailCd <= 0;
       if (emitTrail) trailCd = 0.055;
 
-      meteors.forEach((m) => {
-        if (m.innerTailMat) m.innerTailMat.uniforms.uTime.value = _elapsed * 1.5;
-        if (m.outerTailMat) m.outerTailMat.uniforms.uTime.value = _elapsed * 1.2;
+      if (m.innerTailMat) m.innerTailMat.uniforms.uTime.value = _elapsed * 1.5;
+      if (m.outerTailMat) m.outerTailMat.uniforms.uTime.value = _elapsed * 1.2;
 
-        const lp = p - m.delayP;
-        if (lp < 0) {
-          m.meteorGroup.visible = false;
-          return;
+      m.meteorGroup.visible = true;
+      const fallP = Math.min(1, p / fallSpan);
+      if (fallP < 1) {
+        const ease = Math.pow(fallP, 1.4);
+        m.meteorGroup.position.lerpVectors(m.startPos, m.endPos, ease);
+        const emergeScale = (fallP < 0.14 ? 0.3 + (fallP / 0.14) * 0.7 : 1.0 + (fallP - 0.14) * 0.14) * m.scaleFactor;
+        m.meteorGroup.scale.setScalar(emergeScale);
+        m.rockCluster.rotation.x += dt * 2.4;
+        m.rockCluster.rotation.y += dt * 1.9;
+        if (m.innerTailMat) m.innerTailMat.uniforms.uOpacity.value = 0.92;
+        if (m.outerTailMat) m.outerTailMat.uniforms.uOpacity.value = 0.72;
+        if (emitTrail) {
+          spawnMicroSpark(m.meteorGroup.position.x, m.meteorGroup.position.y + 0.25, m.meteorGroup.position.z, 0xf97316, 2, 1.8, 0.34);
+          spawnMicroSpark(m.meteorGroup.position.x, m.meteorGroup.position.y + 0.25, m.meteorGroup.position.z, 0xfef08a, 1, 1.6, 0.30);
         }
-        m.meteorGroup.visible = true;
-        const fallP = Math.min(1, lp / fallSpan);
-        if (fallP < 1) {
-          const ease = Math.pow(fallP, 1.4);
-          m.meteorGroup.position.lerpVectors(m.startPos, m.endPos, ease);
-          const emergeScale = (fallP < 0.14 ? 0.3 + (fallP / 0.14) * 0.7 : 1.0 + (fallP - 0.14) * 0.14) * m.scaleFactor;
-          m.meteorGroup.scale.setScalar(emergeScale);
-          m.rockCluster.rotation.x += dt * 2.4;
-          m.rockCluster.rotation.y += dt * 1.9;
-          if (m.innerTailMat) m.innerTailMat.uniforms.uOpacity.value = 0.92;
-          if (m.outerTailMat) m.outerTailMat.uniforms.uOpacity.value = 0.72;
-          if (emitTrail) {
-            spawnMicroSpark(m.meteorGroup.position.x, m.meteorGroup.position.y + 0.25, m.meteorGroup.position.z, 0xf97316, 2, 1.8, 0.34);
-            spawnMicroSpark(m.meteorGroup.position.x, m.meteorGroup.position.y + 0.25, m.meteorGroup.position.z, 0xfef08a, 1, 1.6, 0.30);
+      } else {
+        const impP = Math.min(1, (p - fallSpan) / Math.max(0.1, 1 - fallSpan));
+        if (!m.impacted) {
+          m.impacted = true;
+          m.meteorGroup.position.copy(m.endPos);
+          m.debris.forEach((d) => { d.visible = true; });
+          if (window.Engine && window.Engine.addShake) {
+            window.Engine.addShake(isEnhanced ? 0.22 : 0.12);
           }
-        } else {
-          const impP = Math.min(1, (lp - fallSpan) / Math.max(0.1, 1 - fallSpan - m.delayP));
-          if (!m.impacted) {
-            m.impacted = true;
-            m.meteorGroup.position.copy(m.endPos);
-            m.debris.forEach((d) => { d.visible = true; });
-            spawnMicroSpark(m.endPos.x, 1.0, m.endPos.z, 0xf97316, isEnhanced ? 9 : 7, 4.8, 0.56);
-            spawnMicroSpark(m.endPos.x, 1.2, m.endPos.z, 0xef4444, isEnhanced ? 7 : 5, 4.5, 0.52);
-            spawnMicroSpark(m.endPos.x, 1.4, m.endPos.z, 0xfef08a, isEnhanced ? 7 : 5, 4.9, 0.48);
-          }
-          const impFade = 1 - Math.pow(impP, 1.4);
-          m.rockCluster.scale.setScalar(Math.max(0.05, 1.0 - impP * 0.9));
-          m.rockMat.opacity = impFade;
-          m.coreMat.opacity = impFade * 0.82;
-          m.artSprite.material.opacity = Math.max(0, 1 - impP * 2.1) * 0.98;
-          if (m.innerTailMat) m.innerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.8) * 0.92;
-          if (m.outerTailMat) m.outerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.8) * 0.72;
-          m.debris.forEach((ch) => {
-            ch.position.x += ch.userData._vx * dt;
-            ch.position.y = Math.max(0.12, ch.position.y + ch.userData._vy * dt);
-            ch.position.z += ch.userData._vz * dt;
-            ch.userData._vy -= 9.5 * dt;
-            ch.rotation.x += dt * 5.0;
-            ch.rotation.y += dt * 4.2;
-          });
+          spawnMicroSpark(m.endPos.x, 1.0, m.endPos.z, 0xf97316, isEnhanced ? 10 : 7, 4.8, 0.56);
+          spawnMicroSpark(m.endPos.x, 1.2, m.endPos.z, 0xef4444, isEnhanced ? 8 : 5, 4.5, 0.52);
+          spawnMicroSpark(m.endPos.x, 1.4, m.endPos.z, 0xfef08a, isEnhanced ? 8 : 5, 4.9, 0.48);
         }
-      });
+        const impFade = 1 - Math.pow(impP, 1.4);
+        const easeImp = 1 - Math.pow(1 - impP, 2.2);
+        m.rockCluster.scale.setScalar(Math.max(0.05, 1.0 - impP * 0.9));
+        m.rockMat.opacity = impFade;
+        m.coreMat.opacity = impFade * 0.82;
+        m.artSprite.material.opacity = Math.max(0, 1 - impP * 2.1) * 0.98;
+        if (m.innerTailMat) m.innerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.8) * 0.92;
+        if (m.outerTailMat) m.outerTailMat.uniforms.uOpacity.value = Math.max(0, 1 - impP * 2.8) * 0.72;
+        m.debris.forEach((ch) => {
+          ch.position.x += ch.userData._vx * dt;
+          ch.position.y = Math.max(0.12, ch.position.y + ch.userData._vy * dt);
+          ch.position.z += ch.userData._vz * dt;
+          ch.userData._vy -= 9.5 * dt;
+          ch.rotation.x += dt * 5.0;
+          ch.rotation.y += dt * 4.2;
+        });
 
-      const primary = meteors[0];
-      if (primary.impacted) {
-        const impP = Math.min(1, (p - fallSpan) / (1 - fallSpan));
-        const impFade = 1 - Math.pow(impP, 1.35);
-
+        const groundFade = 1 - Math.pow(impP, 1.35);
         impactFlash.visible = impP < 0.72;
-        const flashScale = (isEnhanced ? 4.4 : 3.5) * (0.65 + impP * 0.65);
+        const flashScale = (isEnhanced ? 4.8 : 3.5) * (0.65 + impP * 0.65);
         impactFlash.scale.set(flashScale, flashScale, 1);
         impactFlash.material.opacity = Math.max(0, 1 - impP / 0.72) * 0.88;
 
+        if (blastDome) {
+          blastDome.visible = impP < 0.78;
+          blastDome.scale.setScalar(0.45 + easeImp * 2.40);
+          blastDome.material.opacity = Math.max(0, 1 - impP / 0.78) * 0.58;
+        }
+        if (coreBurst) {
+          coreBurst.visible = impP < 0.45;
+          coreBurst.scale.setScalar(0.55 + (impP / 0.45) * 1.75);
+          coreBurst.material.opacity = Math.max(0, 1 - impP / 0.45) * 0.88;
+        }
+        if (impactFlare) {
+          impactFlare.visible = impP < 0.58;
+          const fFade = Math.max(0, 1 - impP / 0.58);
+          const flSc = (1.6 + easeImp * 2.8) * 1.32;
+          impactFlare.scale.set(flSc, flSc, 1);
+          impactFlare.material.opacity = fFade * 0.96;
+        }
+        if (eruptionCol && eruptionMat) {
+          eruptionMat.uniforms.uTime.value = _elapsed * 2.1;
+          const eRise = Math.min(1, impP * 4.5);
+          const eFade = impP < 0.28 ? eRise : Math.max(0, 1 - (impP - 0.28) / 0.72);
+          const eH = 0.25 + eRise * 1.10;
+          eruptionCol.visible = eFade > 0.01;
+          eruptionCol.scale.set(0.75 + easeImp * 0.75, eH, 0.75 + easeImp * 0.75);
+          eruptionCol.position.set(targetPos.x, 2.1 * eH, targetPos.z);
+          eruptionMat.uniforms.uOpacity.value = eFade * 0.90;
+        }
+
         groundCrater.rotation.z -= dt * 0.8;
-        groundCrater.material.opacity = impFade * 0.85;
-        const gcR = (0.75 + Math.min(1, impP * 2.2) * 0.45) * Math.max(1.8, radius * (isEnhanced ? 0.72 : 0.58));
+        groundCrater.material.opacity = groundFade * 0.85;
+        const gcR = (0.75 + Math.min(1, impP * 2.2) * 0.45) * Math.max(1.8, radius * (isEnhanced ? 0.80 : 0.58));
         groundCrater.scale.set(gcR, gcR, 1);
 
+        const rMult = isEnhanced ? 1.24 : 1.0;
         shocks.forEach((sh, idx) => {
           const sp = Math.max(0, impP - idx * 0.08) / (1 - idx * 0.08);
-          const s = 0.5 + sp * (radius * (0.68 + idx * 0.16));
+          const s = 0.5 + sp * (radius * (0.68 + idx * 0.16) * rMult);
           sh.scale.set(s, s, 1);
           sh.material.opacity = impP > idx * 0.08 ? (1 - sp) * 0.88 : 0;
         });
       }
     });
-    if (!fx) return;
+    if (!fx) {
+      disposeGroupMaterials(heroCircle);
+      disposeGroupMaterials(groundCrater);
+      disposeGroupMaterials(impactFlash);
+      shocks.forEach((sh) => disposeGroupMaterials(sh));
+      disposeGroupMaterials(m.meteorGroup);
+      if (blastDome) disposeGroupMaterials(blastDome);
+      if (coreBurst) disposeGroupMaterials(coreBurst);
+      if (impactFlare) disposeGroupMaterials(impactFlare);
+      m.rockMat.dispose();
+      m.coreMat.dispose();
+      return;
+    }
 
-    meteors.forEach((m) => {
-      m.innerTailMat = acquirePlasmaMat(0xfef08a, 0xffffff, fx);
-      m.outerTailMat = acquirePlasmaMat(0xea580c, 0xfef08a, fx);
-      const innerTail = new THREE.Mesh(
-        cachedGeo("vfx_s5_classic_inner_tail", () => new THREE.ConeGeometry(0.72, 4.4, 14, 1, true)),
-        m.innerTailMat
-      );
-      innerTail.position.y = 2.55;
-      const outerTail = new THREE.Mesh(
-        cachedGeo("vfx_s5_classic_outer_tail", () => new THREE.ConeGeometry(1.06, 5.6, 14, 1, true)),
-        m.outerTailMat
-      );
-      outerTail.position.y = 3.1;
-      m.tailPivot.add(outerTail, innerTail);
-      fx.root.add(m.meteorGroup);
-      m.debris.forEach((d) => fx.root.add(d));
-    });
+    m.innerTailMat = acquirePlasmaMat(0xfef08a, 0xffffff, fx);
+    m.outerTailMat = acquirePlasmaMat(0xea580c, 0xfef08a, fx);
+    const innerTail = new THREE.Mesh(
+      cachedGeo("vfx_s5_classic_inner_tail", () => new THREE.ConeGeometry(0.72, 4.4, 14, 1, true)),
+      m.innerTailMat
+    );
+    innerTail.position.y = 2.55;
+    const outerTail = new THREE.Mesh(
+      cachedGeo("vfx_s5_classic_outer_tail", () => new THREE.ConeGeometry(1.06, 5.6, 14, 1, true)),
+      m.outerTailMat
+    );
+    outerTail.position.y = 3.1;
+    m.tailPivot.add(outerTail, innerTail);
+    fx.root.add(m.meteorGroup);
+    m.debris.forEach((d) => fx.root.add(d));
 
     fx.root.add(heroCircle, groundCrater, impactFlash);
     shocks.forEach((sh) => fx.root.add(sh));
+    if (isEnhanced) {
+      eruptionMat = acquirePlasmaMat(0xef4444, 0xfef08a, fx);
+      eruptionCol = new THREE.Mesh(
+        cachedGeo("vfx_s5_eruption_col", () => new THREE.CylinderGeometry(0.55, 1.35, 4.2, 14, 1, true)),
+        eruptionMat
+      );
+      eruptionCol.position.set(targetPos.x, 0, targetPos.z);
+      eruptionCol.visible = false;
+      eruptionCol.renderOrder = 65;
+      fx.root.add(blastDome, coreBurst, impactFlare, eruptionCol);
+    }
   }
 
   // ---------------------------------------------------------------------------

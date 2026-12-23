@@ -59,7 +59,7 @@
   const LAB_LEVELS = GR.LAB_LEVELS;
   const FAIRY_DEFS = GR.FAIRY_DEFS;
   const WALL_SPECS = GR.WALL_SPECS;
-  const REPAIR_COST_PER_HP = (GR && GR.REPAIR_COST_PER_HP) || 100;
+  const REPAIR_COST_PER_HP = (GR && GR.REPAIR_COST_PER_HP) || 10;
   const BAG_CAPS = GR.BAG_CAPS;
   const BAG_UPGRADE_COSTS = GR.BAG_UPGRADE_COSTS;
   const SPEED_UPGRADE_COST = GR.SPEED_UPGRADE_COST || 100;
@@ -315,7 +315,7 @@
   }
 
   function getWallMaxHp() {
-    return GR ? GR.getWallMaxHp(state.wallLv) : 10;
+    return GR ? GR.getWallMaxHp(state.wallLv) : 100;
   }
 
   function getHeroBagCap() {
@@ -400,22 +400,22 @@
   function getWallHpDisplayNum(hp, maxHp) {
     const v = Math.max(0, Number(hp) || 0);
     if (v <= 0) return 0;
-    if (maxHp != null && v >= maxHp - 1e-6) return Math.round(maxHp);
-    const floored = Math.floor(v * 10 + 1e-9) / 10;
-    return Math.max(0.1, maxHp != null ? Math.min(maxHp - 0.1, floored) : floored);
+    const cap = maxHp != null ? Math.round(maxHp) : null;
+    if (cap != null && v >= cap - 1e-6) return cap;
+    const floored = Math.floor(v + 1e-9);
+    return Math.max(1, cap != null ? Math.min(cap - 1, floored) : floored);
   }
 
   function formatHpNum(v) {
-    const r = Math.round(Math.max(0, Number(v) || 0) * 10) / 10;
-    return Number.isInteger(r) ? r.toLocaleString() : r.toFixed(1);
+    return Math.round(Math.max(0, Number(v) || 0)).toLocaleString();
   }
 
   function getRepairUnit() {
-    return getCurrentPhase(); // Phase 1~5: 1~5 HP per click
+    return getCurrentPhase() * 10; // Phase 1~5: 10~50 HP per click
   }
 
   function getRepairUnitCost() {
-    return getRepairUnit() * REPAIR_COST_PER_HP; // Phase 1~5: 100~500💵 (1 HP = 100💵)
+    return getRepairUnit() * REPAIR_COST_PER_HP; // Phase 1~5: 100~500💵 (1 HP = 10💵)
   }
 
   function getFullRepairCost() {
@@ -426,12 +426,20 @@
 
   function migrateWallHpScale(targetState) {
     if (!targetState) return;
-    const maxHp = GR ? GR.getWallMaxHp(targetState.wallLv || 1) : 10;
-    if (!targetState.wallHpScaledV2) {
+    const maxHp = GR ? GR.getWallMaxHp(targetState.wallLv || 1) : 100;
+    const ver = Number(targetState.wallHpScaleVer) || 0;
+    if (ver < 3) {
       if (typeof targetState.gateHp === "number" && targetState.gateHp > 0) {
-        targetState.gateHp = Math.min(maxHp, targetState.gateHp / 100);
+        if (targetState.wallHpScaledV2) {
+          // V2 (÷100) -> V3 (÷10): ×10
+          targetState.gateHp = Math.min(maxHp, targetState.gateHp * 10);
+        } else {
+          // V1 (original) -> V3 (÷10): ÷10
+          targetState.gateHp = Math.min(maxHp, targetState.gateHp / 10);
+        }
       }
       targetState.wallHpScaledV2 = true;
+      targetState.wallHpScaleVer = 3;
     }
     if (typeof targetState.gateHp === "number" && targetState.gateHp > maxHp) {
       targetState.gateHp = maxHp;
@@ -2729,7 +2737,7 @@
       if (timerEl) {
         timerEl.textContent = left > 0
           ? `${paused ? "⏸ " : ""}전투 ${formatClock(left)}`
-          : `${paused ? "⏸ " : ""}전투 00:00 · 잔여 ${runtime.monsters.length}`;
+          : `${paused ? "⏸ " : ""}전투 · 잔여 ${runtime.monsters.length}`;
         timerEl.classList.add("battle");
         timerEl.classList.toggle("paused", paused);
       }
@@ -2746,7 +2754,7 @@
         timerEl.classList.remove("battle");
         timerEl.classList.toggle("paused", paused);
       }
-      if (nowBtn) nowBtn.style.display = paused ? "none" : "inline-block";
+      if (nowBtn) nowBtn.style.display = paused ? "none" : "inline-flex";
     }
 
     const maxHp = getWallMaxHp();
@@ -2850,7 +2858,7 @@
         runtime.shopTab, state.gems, state.dim1, state.dim2, state.dim3,
         res.gold || 0, res.star_crystal || 0, res.philosopher_stone || 0,
         state.bagLv, state.speedUpgraded ? 1 : 0, state.fairySpeedLv || 0, state.resourceSpeedLv != null ? state.resourceSpeedLv : (state.resourceSpeedUpgraded ? 1 : 0),
-        state.wallLv, Math.round(state.gateHp * 100), state.labLv,
+        state.wallLv, Math.round(state.gateHp * 10), state.labLv,
         state.skillStage, state.skillLv, state.stage, state.fairyCount,
         runtime.highlightCardId || "", state.tutStep || 1,
       ].join("|");
@@ -3088,7 +3096,7 @@
       const curHpNum = getWallHpDisplayNum(state.gateHp, maxHp);
       const missing = Math.max(0, maxHp - state.gateHp);
       const hasMissing = missing > 1e-6;
-      const missDispNum = hasMissing ? Math.max(0.1, Math.round((maxHp - curHpNum) * 10) / 10) : 0;
+      const missDispNum = hasMissing ? Math.max(1, maxHp - curHpNum) : 0;
       const healDispNum = hasMissing ? Math.min(unitAmt, missDispNum) : 0;
       const fullCost = getFullRepairCost();
       const hpBadge = hasMissing
@@ -3101,10 +3109,11 @@
         () => {
           if (!hasMissing || state.gems < unitCost) return;
           state.gems -= unitCost;
-          const before = state.gateHp;
+          const beforeDisp = getWallHpDisplayNum(state.gateHp, maxHp);
           state.gateHp = Math.min(maxHp, state.gateHp + unitAmt);
-          const actualHeal = Math.max(0.1, Math.round((state.gateHp - before) * 10) / 10);
-          showToast(`🛠️ 성벽 +${formatHpNum(actualHeal)} HP 보수! (현재 HP ${formatHpNum(getWallHpDisplayNum(state.gateHp, maxHp))}/${maxHp.toLocaleString()} · -💵 ${unitCost.toLocaleString()})`);
+          const afterDisp = getWallHpDisplayNum(state.gateHp, maxHp);
+          const actualHeal = Math.max(1, afterDisp - beforeDisp);
+          showToast(`🛠️ 성벽 +${formatHpNum(actualHeal)} HP 보수! (현재 HP ${formatHpNum(afterDisp)}/${maxHp.toLocaleString()} · -💵 ${unitCost.toLocaleString()})`);
           playTone(760, 0.08, "triangle", 0.05);
           syncHUD(true);
         }, false, null, false, missing > unitAmt + 1e-6 ? {
@@ -3113,8 +3122,9 @@
           onClick: () => {
             if (!hasMissing || state.gems < fullCost) return;
             state.gems -= fullCost;
-            const actualHeal = Math.max(0.1, Math.round((maxHp - state.gateHp) * 10) / 10);
+            const beforeDisp = getWallHpDisplayNum(state.gateHp, maxHp);
             state.gateHp = maxHp;
+            const actualHeal = Math.max(1, maxHp - beforeDisp);
             showToast(`🛠️ 성벽 완전 보수 +${formatHpNum(actualHeal)} HP! (현재 HP ${maxHp.toLocaleString()}/${maxHp.toLocaleString()} · -💵 ${fullCost.toLocaleString()})`);
             playTone(840, 0.10, "triangle", 0.06);
             syncHUD(true);
@@ -3269,6 +3279,8 @@
     state.resources = { ...createDefaultState().resources, ...(restoredState.resources || {}) };
     state.obtained = { ...createDefaultState().obtained, ...(restoredState.obtained || {}) };
     state.labStored = { 1: 0, 2: 0, 3: 0, ...(restoredState.labStored || {}) };
+    state.wallHpScaledV2 = Boolean(restoredState.wallHpScaledV2);
+    state.wallHpScaleVer = Number(restoredState.wallHpScaleVer) || 0;
     migrateWallHpScale(state);
     if (!state.gateHp || state.gateHp <= 0) state.gateHp = getWallMaxHp();
 
@@ -3369,6 +3381,8 @@
         }
         state.labStored = { 1: 0, 2: 0, 3: 0, ...(parsed.state.labStored || {}) };
         state.obtained = { ...createDefaultState().obtained, ...(parsed.state.obtained || {}) };
+        state.wallHpScaledV2 = Boolean(parsed.state.wallHpScaledV2);
+        state.wallHpScaleVer = Number(parsed.state.wallHpScaleVer) || 0;
         migrateWallHpScale(state);
       }
       if (runtime.stageSnapshot && runtime.stageSnapshot.state) {
