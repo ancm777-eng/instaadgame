@@ -1948,40 +1948,48 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Stage 6: 성좌의 심판 (Shining Holy Cross - Enhanced: Single Larger Cross + 1.2x Ground)
+  // Stage 6: 성좌의 심판 (Fantasy Celestial Starlight Cross - Enhanced: Single Larger Cross + Starburst Impact)
   // ---------------------------------------------------------------------------
-  function playStage6(heroPos, targetPos, radius, isEnhanced = false) {
-    const crossScale = isEnhanced ? 1.15 : 1.0;
-    const groundMult = isEnhanced ? 1.2 : 1.0;
+  function buildStarCrossShape(outerR, innerR) {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const r = i % 2 === 0 ? outerR : innerR;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return shape;
+  }
 
-    // Compact subtle circular seals so the Holy Cross stays razor-sharp and dominant
-    const heroCircle = makeCirclePlane("holy_cross_seal", 0xfacc15, 0.45, 0.45);
+  function playStage6(heroPos, targetPos, radius, isEnhanced = false) {
+    const crossScale = isEnhanced ? 1.22 : 1.0;
+    const groundMult = isEnhanced ? 1.28 : 1.0;
+
+    // Compact celestial seals anchoring caster, sky portal, and impact zone
+    const heroCircle = makeCirclePlane("holy_cross_seal", 0xfacc15, 0.45, 0.48);
     heroCircle.position.set(heroPos.x, 0.08, heroPos.z);
 
-    const skySeal = makeCirclePlane("holy_cross_seal", 0xfef08a, 0.85 * crossScale, 0.46);
+    const skySeal = makeCirclePlane("holy_cross_seal", 0xfef08a, 0.90 * crossScale, 0.56);
     skySeal.position.set(targetPos.x, 7.2, targetPos.z);
 
-    const groundSeal = makeCirclePlane("holy_cross_seal", 0xfacc15, 0.95 * groundMult, 0);
+    const groundSeal = makeCirclePlane("holy_cross_seal", 0xfacc15, 1.05 * groundMult, 0);
     groundSeal.position.set(targetPos.x, 0.11, targetPos.z);
 
-    const coreCrossMat = new THREE.MeshBasicMaterial({
+    // Pure additive luminous materials (no heavy opaque metallic blocks)
+    const bladeGoldMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const bladeCoreMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.98,
-      blending: THREE.NormalBlending,
-      depthWrite: false,
-    });
-    const goldCrossMat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
-      transparent: true,
-      opacity: 0.98,
-      blending: THREE.NormalBlending,
-      depthWrite: false,
-    });
-    const glowCrossMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.56,
+      opacity: 0.85,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -1993,116 +2001,183 @@
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
+    const haloRing2Mat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.64,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const groundGoldMat = new THREE.MeshBasicMaterial({
-      color: 0xfacc15,
+    const groundOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
       transparent: true,
-      opacity: 0.96,
-      blending: THREE.NormalBlending,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const groundInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
     });
 
     function buildHolyCrossGroup(scaleFactor) {
       const g = new THREE.Group();
-      const vCore = new THREE.Mesh(cachedGeo("vfx_s6_vc", () => new THREE.BoxGeometry(0.24, 4.3, 0.24)), coreCrossMat);
-      const hCore = new THREE.Mesh(cachedGeo("vfx_s6_hc", () => new THREE.BoxGeometry(2.8, 0.24, 0.24)), coreCrossMat);
-      hCore.position.y = 0.85;
-      const vAura = new THREE.Mesh(cachedGeo("vfx_s6_va", () => new THREE.BoxGeometry(0.50, 4.6, 0.42)), goldCrossMat);
-      const hAura = new THREE.Mesh(cachedGeo("vfx_s6_ha", () => new THREE.BoxGeometry(3.1, 0.50, 0.42)), goldCrossMat);
-      hAura.position.y = 0.85;
+      const bladeGeo = cachedGeo("vfx_s6_star_blade", () => new THREE.OctahedronGeometry(1, 0));
 
-      // Additive glowing outer shell around cross bars
-      const vGlow = new THREE.Mesh(cachedGeo("vfx_s6_vg", () => new THREE.BoxGeometry(0.86, 5.05, 0.72)), glowCrossMat);
-      const hGlow = new THREE.Mesh(cachedGeo("vfx_s6_hg", () => new THREE.BoxGeometry(3.55, 0.86, 0.72)), glowCrossMat);
-      hGlow.position.y = 0.85;
+      // Luminous tapered starlight energy blades (soft glowing cross silhouette)
+      const vBladeGold = new THREE.Mesh(bladeGeo, bladeGoldMat);
+      vBladeGold.scale.set(0.44, 2.55, 0.28);
+      const hBladeGold = new THREE.Mesh(bladeGeo, bladeGoldMat);
+      hBladeGold.position.y = 0.72;
+      hBladeGold.scale.set(1.75, 0.38, 0.28);
 
-      // Spinning additive golden halo behind cross intersection
+      const vBladeCore = new THREE.Mesh(bladeGeo, bladeCoreMat);
+      vBladeCore.scale.set(0.20, 2.25, 0.16);
+      const hBladeCore = new THREE.Mesh(bladeGeo, bladeCoreMat);
+      hBladeCore.position.y = 0.72;
+      hBladeCore.scale.set(1.48, 0.18, 0.16);
+
+      // Dual counter-rotating celestial astrolabe rings behind the center prism
       const haloRing = new THREE.Mesh(
-        cachedGeo("vfx_s6_halo_ring", () => new THREE.TorusGeometry(1.18, 0.085, 8, 32)),
+        cachedGeo("vfx_s6_halo_ring_v2", () => new THREE.TorusGeometry(1.18, 0.06, 8, 32)),
         haloRingMat
       );
-      haloRing.position.set(0, 0.85, -0.22);
+      haloRing.position.set(0, 0.72, -0.18);
 
-      // Prominent pulsing radiant flare at intersection (g.scale applies scaleFactor)
-      const centerFlare = makeFlareSprite(0xfef08a, 2.2, 0.92);
-      centerFlare.position.y = 0.85;
-      centerFlare.renderOrder = 69;
+      const haloRing2 = new THREE.Mesh(
+        cachedGeo("vfx_s6_halo_ring2", () => new THREE.TorusGeometry(1.48, 0.045, 8, 32)),
+        haloRing2Mat
+      );
+      haloRing2.position.set(0, 0.72, -0.24);
+      haloRing2.rotation.x = 0.35;
 
-      // Cross art scaled linearly by g.scale (no double-scaling)
-      const crossArt = makeSkillArtSprite("vfx_s6_holy_cross", 4.0, 0.98, false);
-      crossArt.position.y = 0.12;
+      // Stylized fantasy celestial cross art sprite (visual hero, linear scale via g.scale)
+      const crossArt = makeSkillArtSprite("vfx_s6_holy_cross", 4.6, 0.98, false);
+      crossArt.position.y = 0.18;
       crossArt.renderOrder = 68;
 
-      g.add(haloRing, vGlow, hGlow, vAura, hAura, vCore, hCore, crossArt, centerFlare);
+      // Radiant starlight flare at prism intersection
+      const centerFlare = makeFlareSprite(0xfef08a, 2.1, 0.92);
+      centerFlare.position.y = 0.72;
+      centerFlare.renderOrder = 69;
+
+      // Orbiting constellation star orbs
+      const orbCount = isEnhanced ? 6 : 4;
+      const starOrbs = [];
+      for (let i = 0; i < orbCount; i++) {
+        const orb = makeOrb(i % 2 === 0 ? 0xfef08a : 0x7dd3fc, isEnhanced ? 0.17 : 0.14);
+        orb.renderOrder = 69;
+        g.add(orb);
+        starOrbs.push({ mesh: orb, angle: (i / orbCount) * Math.PI * 2, r: 1.55 + (i % 2) * 0.25, yOff: 0.72 + (i % 2 === 0 ? 0.22 : -0.22) });
+      }
+
+      g.add(haloRing2, haloRing, vBladeGold, hBladeGold, vBladeCore, hBladeCore, crossArt, centerFlare);
       g.scale.setScalar(scaleFactor);
-      return { group: g, flare: centerFlare, art: crossArt, haloRing };
+      return { group: g, flare: centerFlare, art: crossArt, haloRing, haloRing2, starOrbs };
     }
 
-    // Single Holy Cross (enhanced is slightly larger, never multiple crosses)
+    // Single Celestial Cross (enhanced is larger with starburst impact, never multiple crosses)
     const mainCross = buildHolyCrossGroup(crossScale);
     mainCross.group.position.set(targetPos.x, 6.2, targetPos.z);
 
-    // Translucent additive vertical light beam descending with the cross
-    const lightBeam = new THREE.Mesh(
-      cachedGeo("vfx_s6_light_beam", () => new THREE.CylinderGeometry(0.95, 1.45, 7.2, 16, 1, true)),
-      beamMat
-    );
-    lightBeam.position.set(targetPos.x, 3.6, targetPos.z);
-
-    // Bold golden cross burning clearly on the ground upon impact (1.2x on enhanced)
+    // Ethereal flat 4-pointed tapered star-cross rune etched on the ground at touchdown
     const groundCrossGroup = new THREE.Group();
-    groundCrossGroup.position.set(targetPos.x, 0.15, targetPos.z);
-    const barGeoX = cachedGeo("vfx_s6_gbar_x_v2", () => new THREE.BoxGeometry(4.0, 0.10, 0.44));
-    const barGeoZ = cachedGeo("vfx_s6_gbar_z_v2", () => new THREE.BoxGeometry(0.44, 0.10, 4.0));
-    const coreGeoX = cachedGeo("vfx_s6_gcbar_x_v2", () => new THREE.BoxGeometry(3.6, 0.12, 0.20));
-    const coreGeoZ = cachedGeo("vfx_s6_gcbar_z_v2", () => new THREE.BoxGeometry(0.20, 0.12, 3.6));
-    groundCrossGroup.add(
-      new THREE.Mesh(barGeoX, groundGoldMat),
-      new THREE.Mesh(barGeoZ, groundGoldMat),
-      new THREE.Mesh(coreGeoX, coreCrossMat),
-      new THREE.Mesh(coreGeoZ, coreCrossMat)
+    groundCrossGroup.position.set(targetPos.x, 0.14, targetPos.z);
+    const outerStarMesh = new THREE.Mesh(
+      cachedGeo("vfx_s6_ground_star_outer", () => {
+        const geo = new THREE.ShapeGeometry(buildStarCrossShape(2.35, 0.28));
+        geo.rotateX(-Math.PI * 0.5);
+        return geo;
+      }),
+      groundOuterMat
     );
+    const innerStarMesh = new THREE.Mesh(
+      cachedGeo("vfx_s6_ground_star_inner", () => {
+        const geo = new THREE.ShapeGeometry(buildStarCrossShape(1.95, 0.14));
+        geo.rotateX(-Math.PI * 0.5);
+        return geo;
+      }),
+      groundInnerMat
+    );
+    innerStarMesh.position.y = 0.02;
+    groundCrossGroup.add(outerStarMesh, innerStarMesh);
     groundCrossGroup.visible = false;
 
+    const ringGeo = cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32));
     const ringA = new THREE.Mesh(
-      cachedGeo("vfx_ring_geo", () => new THREE.RingGeometry(0.75, 0.96, 32)),
+      ringGeo,
       new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     ringA.rotation.x = -Math.PI * 0.5;
     ringA.position.set(targetPos.x, 0.18, targetPos.z);
 
+    let ringB = null;
+    let impactFlare = null;
+    if (isEnhanced) {
+      ringB = new THREE.Mesh(
+        ringGeo,
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      ringB.rotation.x = -Math.PI * 0.5;
+      ringB.position.set(targetPos.x, 0.22, targetPos.z);
+
+      impactFlare = makeFlareSprite(0xfef08a, 3.0, 0);
+      impactFlare.position.set(targetPos.x, 1.15, targetPos.z);
+      impactFlare.visible = false;
+      impactFlare.renderOrder = 70;
+    }
+
+    let beamMat = null;
+    let lightBeam = null;
     let planted = false;
     const fx = registerEffect(1.65, (p, dt) => {
       heroCircle.rotation.z += dt * 1.6;
-      heroCircle.material.opacity = Math.max(0, 1 - p * 2.5) * 0.45;
+      heroCircle.material.opacity = Math.max(0, 1 - p * 2.5) * 0.48;
 
       const sealFade = p < 0.72 ? Math.min(1, p * 4.5) : Math.max(0, (1 - p) / 0.28);
-      skySeal.rotation.z += dt * 1.0;
-      skySeal.material.opacity = sealFade * 0.46;
+      skySeal.rotation.z += dt * 1.1;
+      skySeal.material.opacity = sealFade * 0.56;
 
       const descP = Math.min(1, p / 0.34);
       const easeDesc = 1 - Math.pow(1 - descP, 2.2);
       mainCross.group.position.y = 6.2 - easeDesc * 3.85;
       mainCross.group.rotation.y = Math.sin(p * 3.0) * 0.08;
-      mainCross.haloRing.rotation.z += dt * 1.4;
+      mainCross.haloRing.rotation.z += dt * 1.8;
+      mainCross.haloRing2.rotation.z -= dt * 1.3;
+      mainCross.haloRing2.rotation.y += dt * 0.9;
 
       const shinePulse = 0.85 + Math.sin(_elapsed * 14.0) * 0.18;
       const crossFade = p < 0.72 ? Math.min(1, p * 5.0) : Math.max(0, (1 - p) / 0.28);
-      coreCrossMat.opacity = crossFade * 0.98;
-      goldCrossMat.opacity = crossFade * 0.98;
-      glowCrossMat.opacity = crossFade * Math.min(1, 0.56 * shinePulse);
+      bladeGoldMat.opacity = crossFade * Math.min(0.85, 0.58 * shinePulse);
+      bladeCoreMat.opacity = crossFade * Math.min(1, 0.85 * shinePulse);
       haloRingMat.opacity = crossFade * Math.min(1, 0.72 * shinePulse);
-      beamMat.opacity = crossFade * Math.min(0.45, 0.24 * shinePulse);
-      groundGoldMat.opacity = crossFade * 0.96;
+      haloRing2Mat.opacity = crossFade * Math.min(1, 0.64 * shinePulse);
+      groundOuterMat.opacity = crossFade * 0.82;
+      groundInnerMat.opacity = crossFade * 0.92;
 
-      const fSize = 2.2 * (0.94 + Math.sin(_elapsed * 16.0) * 0.14);
+      if (beamMat) {
+        beamMat.uniforms.uTime.value = _elapsed * 1.4;
+        beamMat.uniforms.uOpacity.value = crossFade * Math.min(0.55, 0.38 * shinePulse);
+      }
+
+      for (let i = 0; i < mainCross.starOrbs.length; i++) {
+        const so = mainCross.starOrbs[i];
+        const a = so.angle + p * Math.PI * 3.6;
+        so.mesh.position.set(
+          Math.cos(a) * so.r,
+          so.yOff + Math.sin(a * 2.0 + i) * 0.18,
+          Math.sin(a) * so.r * 0.45
+        );
+        so.mesh.material.opacity = crossFade * 0.92;
+      }
+
+      const fSize = 2.1 * (0.94 + Math.sin(_elapsed * 16.0) * 0.14);
       mainCross.flare.scale.set(fSize * 1.32, fSize * 1.32, 1);
       mainCross.flare.material.opacity = crossFade * 0.92;
       if (mainCross.art) mainCross.art.material.opacity = crossFade * 0.98;
@@ -2110,27 +2185,75 @@
       if (descP >= 0.88 && !planted) {
         planted = true;
         groundCrossGroup.visible = true;
-        spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xfacc15, isEnhanced ? 8 : 6, 3.8, 0.56);
-        spawnMicroSpark(targetPos.x, 1.5, targetPos.z, 0xfef08a, isEnhanced ? 7 : 5, 3.2, 0.54);
-        spawnMicroSpark(targetPos.x, 2.2, targetPos.z, 0xffffff, 4, 2.6, 0.50);
+        if (impactFlare) impactFlare.visible = true;
+        if (window.Engine && window.Engine.addShake) {
+          window.Engine.addShake(isEnhanced ? 0.15 : 0.10);
+        }
+        spawnMicroSpark(targetPos.x, 1.0, targetPos.z, 0xfacc15, isEnhanced ? 9 : 6, 4.0, 0.56);
+        spawnMicroSpark(targetPos.x, 1.5, targetPos.z, 0xfef08a, isEnhanced ? 8 : 5, 3.4, 0.54);
+        spawnMicroSpark(targetPos.x, 1.8, targetPos.z, 0x7dd3fc, isEnhanced ? 7 : 4, 3.6, 0.52);
       }
 
       if (planted) {
         const gp = Math.max(0, Math.min(1, (p - 0.30) / 0.70));
         const gFade = 1 - Math.pow(gp, 1.5);
+        const gEase = 1 - Math.pow(1 - gp, 2.2);
         groundSeal.rotation.z -= dt * 1.1;
-        groundSeal.material.opacity = gFade * 0.55;
-        groundCrossGroup.scale.setScalar((0.85 + gp * 0.20) * groundMult);
-        const rSc = (0.55 + gp * Math.max(1.2, radius * 0.32)) * groundMult;
+        groundSeal.material.opacity = gFade * 0.82;
+        groundCrossGroup.scale.setScalar((0.82 + gEase * 0.28) * groundMult);
+        groundCrossGroup.rotation.y += dt * 0.18;
+        const rSc = (0.55 + gEase * Math.max(1.35, radius * 0.34)) * groundMult;
         ringA.scale.set(rSc, rSc, 1);
-        ringA.material.opacity = gFade * 0.52;
+        ringA.material.opacity = gFade * 0.68;
+
+        if (ringB) {
+          const bp = Math.max(0, gp - 0.10) / 0.90;
+          const bEase = 1 - Math.pow(1 - bp, 2.0);
+          const bFade = gp < 0.10 ? 0 : Math.max(0, 1 - Math.pow(bp, 1.5));
+          const rBSc = (0.45 + bEase * Math.max(1.85, radius * 0.44)) * groundMult;
+          ringB.scale.set(rBSc, rBSc, 1);
+          ringB.material.opacity = bFade * 0.74;
+        }
+        if (impactFlare) {
+          const fFade = Math.max(0, 1 - gp / 0.52);
+          const impFSc = (1.6 + gEase * 2.8) * 1.32;
+          impactFlare.scale.set(impFSc, impFSc, 1);
+          impactFlare.material.opacity = fFade * 0.95;
+          impactFlare.visible = fFade > 0.01;
+        }
       } else {
         groundSeal.material.opacity = 0;
       }
     });
-    if (!fx) return;
+    if (!fx) {
+      disposeGroupMaterials(heroCircle);
+      disposeGroupMaterials(skySeal);
+      disposeGroupMaterials(groundSeal);
+      disposeGroupMaterials(groundCrossGroup);
+      disposeGroupMaterials(mainCross.group);
+      disposeGroupMaterials(ringA);
+      if (ringB) disposeGroupMaterials(ringB);
+      if (impactFlare) disposeGroupMaterials(impactFlare);
+      bladeGoldMat.dispose();
+      bladeCoreMat.dispose();
+      haloRingMat.dispose();
+      haloRing2Mat.dispose();
+      groundOuterMat.dispose();
+      groundInnerMat.dispose();
+      return;
+    }
+
+    // Flowing celestial plasma light pillar acquired strictly after !fx guard
+    beamMat = acquirePlasmaMat(0xfacc15, 0xe0f2fe, fx);
+    lightBeam = new THREE.Mesh(
+      cachedGeo("vfx_s6_light_beam_v2", () => new THREE.CylinderGeometry(0.82, 1.42, 7.6, 16, 1, true)),
+      beamMat
+    );
+    lightBeam.position.set(targetPos.x, 3.8, targetPos.z);
 
     fx.root.add(heroCircle, skySeal, lightBeam, groundSeal, groundCrossGroup, mainCross.group, ringA);
+    if (ringB) fx.root.add(ringB);
+    if (impactFlare) fx.root.add(impactFlare);
   }
 
   // ---------------------------------------------------------------------------

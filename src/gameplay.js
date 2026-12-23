@@ -14,7 +14,7 @@
   // Timing Constants (Guide 03 & Guide 08)
   const STAGES_PER_PHASE = GR && GR.STAGES_PER_PHASE ? GR.STAGES_PER_PHASE : 4;
   const TOTAL_STAGES = GR ? GR.TOTAL_STAGES : 20;
-  const FIRST_STAGE_DELAY = GR ? GR.FIRST_STAGE_DELAY : 140;
+  const FIRST_STAGE_DELAY = GR ? GR.FIRST_STAGE_DELAY : 90;
   const STAGE_BREAK_INTERVAL = GR ? GR.STAGE_BREAK_INTERVAL : 60;
   const STAGE_BATTLE_DURATION = GR ? GR.STAGE_BATTLE_DURATION : 30;
   const SPAWN_TICK_INTERVAL = GR ? GR.SPAWN_TICK_INTERVAL : 2 / 3;
@@ -133,6 +133,8 @@
     lastShownTutStep: 0,
     tutorialRing: null,
     lastHudSync: 0,
+    autoSaveTimer: 0,
+    _pendingWorldRestore: null,
     _lastHbfKey: "",
     _lastHbfPosKey: "",
     _lastShopKey: "",
@@ -154,6 +156,8 @@
 
   const sceneObjs = { hero: null, gate: null };
   let _initialized = false;
+  let _worldBuilt = false;
+  let _skipSaveOnUnload = false;
   let _domBound = false;
   let _domAbortController = null;
   let _rafId = null;
@@ -948,6 +952,8 @@
 
     syncBuildingVisibility();
     syncFairiesCount();
+    applyLoadedWorldState();
+    _worldBuilt = true;
   }
 
   function syncBuildingVisibility() {
@@ -1372,6 +1378,7 @@
 
     runtime.monsters.push({
       name: spec.name,
+      spriteId: spec.spriteId || null,
       phase,
       isBoss,
       ranged: !!spec.ranged,
@@ -1547,6 +1554,7 @@
       showToast(`⚔️ STAGE ${s}/${TOTAL_STAGES} 시작! [${theme.name}]`);
     }
     spawnStageTick();
+    saveGame(false);
   }
 
   function spawnStageTick() {
@@ -2519,6 +2527,7 @@
           spawnFloatingText(GATE_POS.x - 1, 2.5, 0, `🎉 STAGE ${cleared} 클리어 +💵 ${bonus.toLocaleString()}`, "#facc15");
           if (cleared >= TOTAL_STAGES) {
             state.allCleared = true;
+            saveGame(false);
             showGameOverModal(true);
           } else {
             state.stage = cleared + 1;
@@ -2937,6 +2946,7 @@
           showToast(`🎒 가방 & 동료 적재량 각 ${getHeroBagCap()}칸으로 확장!`);
           playTone(880, 0.14, "triangle", 0.08);
           syncHUD(true);
+          saveGame(false);
         }, false, "bag_upgrade");
 
       // Hero Move Speed Upgrade (1.25x, costs 100 dim2)
@@ -2962,6 +2972,7 @@
           showToast("⚡ 영웅 이동 속도 1.25배 강화 완료!");
           playTone(987, 0.16, "triangle", 0.10);
           syncHUD(true);
+          saveGame(false);
         }, false, "speed_upgrade", Boolean(spdMissing));
 
       // Fairy Move Speed 1-Stage Upgrade (Lv.1: 1.15x @ 100 dim2)
@@ -2998,6 +3009,7 @@
           showToast(`⚡ 동료 이동 속도 ${state.fairySpeedLv}단계 (${multNow.toFixed(2)}배) 강화 완료!`);
           playTone(1010, 0.16, "triangle", 0.10);
           syncHUD(true);
+          saveGame(false);
         }, false, "fairy_speed_upgrade", Boolean(fairySpdMissing));
 
       // Resource Respawn & Companion Processing Speed 2-Stage Upgrade (Lv.1: 2x/+15% @ 100 dim2, Lv.2: 4x/+32% @ 100 dim3)
@@ -3033,6 +3045,7 @@
           showToast(`⚡ 리젠 속도 ${nextResSpd.mult.toFixed(0)}배 (${nextResSpd.secText}) & 동료 전체 처리 속도 +15% (누적 +${nextResFairyPct}%) 강화 완료!`);
           playTone(1046, 0.16, "triangle", 0.10);
           syncHUD(true);
+          saveGame(false);
         }, false, "resource_speed_upgrade", Boolean(resSpdMissing));
 
       const nextWall = state.wallLv + 1;
@@ -3088,6 +3101,7 @@
           if (window.Entities && sceneObjs.gate) window.Entities.updateVillageGateTier(sceneObjs.gate, Math.min(3, state.wallLv - 1));
           showToast(`🏰 성벽 ${state.wallLv}단계 강화! (최대 HP ${getWallMaxHp().toLocaleString()})`);
           syncHUD(true);
+          saveGame(false);
         }, false, null, Boolean(wallMissingProd));
 
       const unitAmt = getRepairUnit();
@@ -3116,6 +3130,7 @@
           showToast(`🛠️ 성벽 +${formatHpNum(actualHeal)} HP 보수! (현재 HP ${formatHpNum(afterDisp)}/${maxHp.toLocaleString()} · -💵 ${unitCost.toLocaleString()})`);
           playTone(760, 0.08, "triangle", 0.05);
           syncHUD(true);
+          saveGame(false);
         }, false, null, false, missing > unitAmt + 1e-6 ? {
           text: `완전 보수 · 💵 ${fullCost.toLocaleString()}`,
           disabled: state.gems < fullCost,
@@ -3128,6 +3143,7 @@
             showToast(`🛠️ 성벽 완전 보수 +${formatHpNum(actualHeal)} HP! (현재 HP ${maxHp.toLocaleString()}/${maxHp.toLocaleString()} · -💵 ${fullCost.toLocaleString()})`);
             playTone(840, 0.10, "triangle", 0.06);
             syncHUD(true);
+            saveGame(false);
           },
         } : null);
     } else if (runtime.shopTab === "skills") {
@@ -3194,6 +3210,7 @@
             showToast(`✨ ${def.name} ${nextSpec.action === "evolve" ? "스킬 진화!" : `${getSkillLevelLabel(state.skillLv)} 달성!`}`);
             playTone(880, 0.14, "triangle", 0.06);
             syncHUD(true);
+            saveGame(false);
           }, isCurrent, null, Boolean(missingProd));
       }
     }
@@ -3347,12 +3364,293 @@
     if (sceneObjs.hero && sceneObjs.hero.backStackAnchor) {
       syncCrateStack(sceneObjs.hero.backStackAnchor, [...player.bags.ore, ...player.bags.star], player.backVisuals || (player.backVisuals = []), 12, 2, 0);
     }
-    runtime.stageTimer = snap.stageTimer != null ? snap.stageTimer : (state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL);
+    const maxSnapTimer = state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL;
+    runtime.stageTimer = snap.stageTimer != null ? Math.max(0, Math.min(maxSnapTimer, snap.stageTimer)) : maxSnapTimer;
+  }
+
+  const VALID_FAIRY_STATES = new Set([
+    "seek", "wait_workshop", "deliver_kiln", "collect_kiln_gold",
+    "deliver_market", "collect_cash", "deliver_workshop",
+    "collect_workshop_crystal", "deliver_lab", "collect_lab_energy",
+  ]);
+
+  function serializeWorldRuntime() {
+    const om = runtime.buildings.ore_market;
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
+    const mx = runtime.buildings.star_gold_mixer;
+    return {
+      stageActive: Boolean(runtime.stageActive && !state.allCleared),
+      stageTimer: Math.max(0, Number(runtime.stageTimer) || 0),
+      battleElapsed: runtime.stageActive ? Math.max(0, Number(runtime.battleElapsed) || 0) : 0,
+      spawnTickTimer: runtime.stageActive ? Math.max(0, Number(runtime.spawnTickTimer) || 0) : 0,
+      finalSpawnDone: runtime.stageActive ? Boolean(runtime.finalSpawnDone) : false,
+      bossMobCursor: runtime.stageActive ? Math.max(0, Number(runtime.bossMobCursor) || 0) : 0,
+      skillCooldown: Math.max(0, Number(runtime.skillCooldown) || 0),
+      lastShownTutStep: Number(runtime.lastShownTutStep) || 0,
+      labInputQueue: [...runtime.labInputQueue],
+      buildings: {
+        ore_market: { cash: om ? Math.max(0, Number(om.cash) || 0) : 0 },
+        gold_kiln: gk ? { inQueue: [...gk.inQueue], outCount: gk.outCount || 0, progress: gk.progress || 0 } : { inQueue: [], outCount: 0, progress: 0 },
+        star_crystal_workshop: sw ? { inQueue: [...sw.inQueue], outCount: sw.outCount || 0, progress: sw.progress || 0 } : { inQueue: [], outCount: 0, progress: 0 },
+        star_gold_mixer: mx ? { inGold: [...mx.inGold], inCrystal: [...mx.inCrystal], outCount: mx.outCount || 0, progress: mx.progress || 0 } : { inGold: [], inCrystal: [], outCount: 0, progress: 0 },
+      },
+      fairies: runtime.fairies.map((f) => ({
+        idx: f.idx,
+        x: f.x,
+        z: f.z,
+        bag: [...f.bag],
+        state: f.state,
+        workCd: f.workCd || 0,
+      })),
+      farmNodes: runtime.farmNodes.map((n) => ({
+        hp: n.hp,
+        respawnTimer: n.respawnTimer || 0,
+      })),
+      monsters: runtime.stageActive
+        ? runtime.monsters.filter((m) => m.hp > 0).map((m) => ({
+            name: m.name,
+            spriteId: m.spriteId || null,
+            phase: m.phase,
+            isBoss: Boolean(m.isBoss),
+            ranged: Boolean(m.ranged),
+            x: m.x,
+            z: m.z,
+            hp: m.hp,
+            maxHp: m.maxHp,
+            atk: m.atk,
+            speed: m.speed,
+            cash: m.cash,
+            range: m.range,
+            atkCd: m.atkCd,
+            atkTimer: m.atkTimer,
+            baseScale: m.baseScale,
+          }))
+        : [],
+    };
+  }
+
+  function applyLoadedWorldState() {
+    if (state.gateHp <= 0) {
+      restoreStageSnapshot();
+      runtime._pendingWorldRestore = null;
+      return;
+    }
+
+    // Sync hero 3D back crate visuals from loaded bags
+    if (sceneObjs.hero && sceneObjs.hero.backStackAnchor) {
+      syncCrateStack(
+        sceneObjs.hero.backStackAnchor,
+        [...player.bags.ore, ...player.bags.star],
+        player.backVisuals || (player.backVisuals = []),
+        12,
+        2,
+        0
+      );
+    }
+
+    const pending = runtime._pendingWorldRestore;
+    if (!pending) return;
+
+    const om = runtime.buildings.ore_market;
+    const gk = runtime.buildings.gold_kiln;
+    const sw = runtime.buildings.star_crystal_workshop;
+    const mx = runtime.buildings.star_gold_mixer;
+    const bSnap = pending.buildings;
+    if (bSnap) {
+      if (om && bSnap.ore_market) {
+        om.cash = Math.max(0, Number(bSnap.ore_market.cash) || 0);
+        syncCashPedestal(om);
+      }
+      if (gk && bSnap.gold_kiln) {
+        gk.inQueue = Array.isArray(bSnap.gold_kiln.inQueue) ? [...bSnap.gold_kiln.inQueue] : [];
+        gk.outCount = Math.max(0, Number(bSnap.gold_kiln.outCount) || 0);
+        gk.progress = Math.max(0, Number(bSnap.gold_kiln.progress) || 0);
+        if (state.goldKilnBuilt && window.Entities) {
+          if (gk.banner) window.Entities.updateOverheadBannerSprite(gk.banner, `🔥 금 가마 (🪨 ${gk.inQueue.length}/20)`, "#f5b942");
+          if (gk.outTile) {
+            window.Entities.updateOverheadBannerSprite(gk.outTile.bottomSprite, `보관: ${gk.outCount}`, "#f7dca1");
+            if (gk.outTile.collectPin) {
+              window.Entities.updateCollectPinSprite(gk.outTile.collectPin, {
+                icon: "🪙",
+                countText: gk.outCount > 0 ? String(gk.outCount) : "",
+                bgColor: "#d97706",
+                visible: gk.outCount > 0,
+                pulseTime: runtime.time,
+                baseY: 2.45,
+              });
+            }
+          }
+        }
+      }
+      if (sw && bSnap.star_crystal_workshop) {
+        sw.inQueue = Array.isArray(bSnap.star_crystal_workshop.inQueue) ? [...bSnap.star_crystal_workshop.inQueue] : [];
+        sw.outCount = Math.max(0, Number(bSnap.star_crystal_workshop.outCount) || 0);
+        sw.progress = Math.max(0, Number(bSnap.star_crystal_workshop.progress) || 0);
+        if (state.starWorkshopBuilt && window.Entities) {
+          if (sw.banner) window.Entities.updateOverheadBannerSprite(sw.banner, `✨ 별가루 공방 (✨ ${sw.inQueue.length}/10)`, "#38bdf8");
+          if (sw.outTile) {
+            window.Entities.updateOverheadBannerSprite(sw.outTile.bottomSprite, `보관: ${sw.outCount}`, "#f7dca1");
+            if (sw.outTile.collectPin) {
+              window.Entities.updateCollectPinSprite(sw.outTile.collectPin, {
+                icon: "💠",
+                countText: sw.outCount > 0 ? String(sw.outCount) : "",
+                bgColor: "#0284c7",
+                visible: sw.outCount > 0,
+                pulseTime: runtime.time,
+                baseY: 2.45,
+              });
+            }
+          }
+        }
+      }
+      if (mx && bSnap.star_gold_mixer) {
+        mx.inGold = Array.isArray(bSnap.star_gold_mixer.inGold) ? [...bSnap.star_gold_mixer.inGold] : [];
+        mx.inCrystal = Array.isArray(bSnap.star_gold_mixer.inCrystal) ? [...bSnap.star_gold_mixer.inCrystal] : [];
+        mx.outCount = Math.max(0, Number(bSnap.star_gold_mixer.outCount) || 0);
+        mx.progress = Math.max(0, Number(bSnap.star_gold_mixer.progress) || 0);
+        if (state.mixerBuilt && window.Entities) {
+          if (mx.banner) window.Entities.updateOverheadBannerSprite(mx.banner, `⭐ 금별 믹서기 (🪙${mx.inGold.length}/10 · 💠${mx.inCrystal.length}/20)`, "#facc15");
+          if (mx.outTile) {
+            window.Entities.updateOverheadBannerSprite(mx.outTile.bottomSprite, `보관: ${mx.outCount}`, "#f7dca1");
+            if (mx.outTile.collectPin) {
+              window.Entities.updateCollectPinSprite(mx.outTile.collectPin, {
+                icon: "💎",
+                countText: mx.outCount > 0 ? String(mx.outCount) : "",
+                bgColor: "#e11d48",
+                visible: mx.outCount > 0,
+                pulseTime: runtime.time,
+                baseY: 2.45,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Sync Energy Lab tile counts immediately on frame 1
+    if (state.labLv > 0 && runtime.labTile && runtime.labTile.root.visible && window.Entities) {
+      const spec = LAB_LEVELS[state.labLv];
+      let validCount = 0;
+      for (let i = 0; i < runtime.labInputQueue.length; i++) {
+        if (runtime.labInputQueue[i] === spec.inputType) validCount++;
+      }
+      const activeTier = state.labLv >= 5 ? 3 : state.labLv >= 3 ? 2 : 1;
+      const storedAmt = state.labStored[activeTier] || 0;
+      const topText = `${ENERGY_META[activeTier].icon} 즉시 연성 (${ITEM_META[spec.inputType].icon} ${validCount}/${spec.inputAmt})`;
+      window.Entities.updateOverheadBannerSprite(runtime.labTile.topSprite, topText, ENERGY_META[activeTier].accent);
+      window.Entities.updateOverheadBannerSprite(runtime.labTile.bottomSprite, `보관: ${storedAmt}`, "#f7dca1");
+      if (runtime.labTile.collectPin) {
+        window.Entities.updateCollectPinSprite(runtime.labTile.collectPin, {
+          icon: ENERGY_META[activeTier].icon,
+          countText: storedAmt > 0 ? String(storedAmt) : "",
+          bgColor: activeTier === 3 ? "#d97706" : activeTier === 2 ? "#dc2626" : "#9333ea",
+          visible: storedAmt > 0,
+          pulseTime: runtime.time,
+          baseY: 2.45,
+        });
+      }
+    }
+
+    // Restore companions (positions, bags, AI state)
+    if (Array.isArray(pending.fairies)) {
+      const cap = getHeroBagCap();
+      for (const fSnap of pending.fairies) {
+        const f = runtime.fairies.find((item) => item.idx === fSnap.idx);
+        if (!f) continue;
+        const fx = Number(fSnap.x);
+        const fz = Number(fSnap.z);
+        if (Number.isFinite(fx)) f.x = Math.max(-16.5, Math.min(33.5, fx));
+        if (Number.isFinite(fz)) f.z = Math.max(-15.0, Math.min(18.2, fz));
+        f.bag = Array.isArray(fSnap.bag) ? fSnap.bag.slice(0, cap) : [];
+        f.state = VALID_FAIRY_STATES.has(fSnap.state) ? fSnap.state : "seek";
+        f.workCd = Math.max(0, Number(fSnap.workCd) || 0);
+        f.targetNode = null;
+        if (f.entity && f.entity.root) f.entity.root.position.set(f.x, 0, f.z);
+        if (f.entity && f.entity.bagAnchor) {
+          syncCrateStack(f.entity.bagAnchor, f.bag, f.backVisuals || (f.backVisuals = []), 5, 1, 0);
+        }
+      }
+    }
+
+    // Restore farm nodes HP & respawn timers
+    if (Array.isArray(pending.farmNodes)) {
+      const count = Math.min(runtime.farmNodes.length, pending.farmNodes.length);
+      for (let i = 0; i < count; i++) {
+        const n = runtime.farmNodes[i];
+        const ns = pending.farmNodes[i];
+        if (!ns) continue;
+        const maxHp = n.maxHp || 2;
+        n.respawnTimer = Math.max(0, Number(ns.respawnTimer) || 0);
+        n.hp = Math.max(0, Math.min(maxHp, ns.hp != null ? (Number(ns.hp) || 0) : maxHp));
+        if (n.entity && n.entity.visualRoot) {
+          const s = n.respawnTimer > 0 ? 0.01 : 1;
+          n.entity.visualRoot.scale.set(s, s, s);
+        }
+      }
+    }
+
+    // Restore active battle monsters
+    if (runtime.stageActive && Array.isArray(pending.monsters) && window.Engine && window.Entities) {
+      const Engine = window.Engine;
+      const Entities = window.Entities;
+      for (const ms of pending.monsters) {
+        if (!ms || !(Number(ms.hp) > 0)) continue;
+        const phase = Math.max(1, Math.min(5, Number(ms.phase) || getCurrentPhase()));
+        const theme = PHASE_THEMES[phase] || PHASE_THEMES[getCurrentPhase()];
+        const isBoss = Boolean(ms.isBoss);
+        const spriteId = ms.spriteId || null;
+        const ent = (window.RenderPools && window.RenderPools.acquireMonster)
+          ? window.RenderPools.acquireMonster(theme.species, phase, isBoss, spriteId)
+          : Entities.createCuteMonster(theme.species, phase, isBoss, spriteId);
+        const mxPos = Number.isFinite(Number(ms.x)) ? Number(ms.x) : 34.0;
+        const mzPos = Number.isFinite(Number(ms.z)) ? Number(ms.z) : 0;
+        const baseScale = Math.max(0.2, Number(ms.baseScale) || 1.0);
+        const maxHp = Math.max(1, Number(ms.maxHp) || Number(ms.hp) || 1);
+        const hp = Math.max(1, Math.min(maxHp, Number(ms.hp) || maxHp));
+        ent.root.position.set(mxPos, 0, mzPos);
+        ent.root.scale.setScalar(baseScale);
+        if (ent.hpFillPivot) {
+          ent.hpFillPivot.scale.x = Math.max(0.001, hp / maxHp);
+        }
+        Engine.unitGroup.add(ent.root);
+        runtime.monsters.push({
+          name: ms.name || theme.name,
+          spriteId,
+          phase,
+          isBoss,
+          ranged: Boolean(ms.ranged),
+          x: mxPos,
+          z: mzPos,
+          hp,
+          maxHp,
+          atk: Math.max(0, Number(ms.atk) || 0),
+          speed: Math.max(0.1, Number(ms.speed) || 3),
+          cash: Math.max(0, Number(ms.cash) || 0),
+          range: Math.max(0.5, Number(ms.range) || (ms.ranged ? 4.8 : isBoss ? 2.2 : 1.5)),
+          atkCd: Math.max(0.2, Number(ms.atkCd) || (isBoss ? 1.5 : 1.2)),
+          atkTimer: Math.max(0, Number(ms.atkTimer) || 0.4),
+          baseScale,
+          hitFlashTimer: 0,
+          entity: ent,
+        });
+      }
+    }
+
+    runtime._pendingWorldRestore = null;
   }
 
   function saveGame(toast = false) {
+    if (_skipSaveOnUnload) return;
+    if (!toast && (runtime.gameOver || !_worldBuilt)) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, bags: player.bags, stageSnapshot: runtime.stageSnapshot }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        state,
+        bags: player.bags,
+        playerPos: { x: player.x, z: player.z },
+        runtime: _worldBuilt ? serializeWorldRuntime() : undefined,
+        stageSnapshot: runtime.stageSnapshot,
+      }));
       if (toast) showToast("💾 진행 상황이 저장되었습니다!");
     } catch (e) {}
   }
@@ -3397,6 +3695,33 @@
         player.bags = { ore: [], star: [] };
         for (const item of parsed.bag) addToBag(item);
       }
+      if (parsed && parsed.playerPos) {
+        const px = Number(parsed.playerPos.x);
+        const pz = Number(parsed.playerPos.z);
+        if (Number.isFinite(px)) player.x = Math.max(-16.5, Math.min(33.5, px));
+        if (Number.isFinite(pz)) player.z = Math.max(-15.0, Math.min(18.2, pz));
+      }
+      const rt = parsed && parsed.runtime && typeof parsed.runtime === "object" ? parsed.runtime : null;
+      const defaultTimer = state.stage <= 1 ? FIRST_STAGE_DELAY : STAGE_BREAK_INTERVAL;
+      runtime.stageActive = Boolean(rt && rt.stageActive) && !state.allCleared;
+      if (rt && typeof rt.stageTimer === "number" && Number.isFinite(rt.stageTimer)) {
+        runtime.stageTimer = runtime.stageActive ? 0 : Math.max(0, Math.min(FIRST_STAGE_DELAY, rt.stageTimer));
+      } else {
+        runtime.stageTimer = runtime.stageActive ? 0 : defaultTimer;
+      }
+      runtime.battleElapsed = runtime.stageActive ? Math.max(0, Number(rt.battleElapsed) || 0) : 0;
+      runtime.spawnTickTimer = runtime.stageActive ? Math.max(0, Number(rt.spawnTickTimer) || 0) : 0;
+      runtime.finalSpawnDone = runtime.stageActive ? Boolean(rt.finalSpawnDone) : false;
+      runtime.bossMobCursor = runtime.stageActive ? Math.max(0, Number(rt.bossMobCursor) || 0) : 0;
+      runtime.skillCooldown = rt ? Math.max(0, Number(rt.skillCooldown) || 0) : 0;
+      runtime.lastShownTutStep = rt ? Math.max(0, Number(rt.lastShownTutStep) || 0) : 0;
+      runtime.labInputQueue = rt && Array.isArray(rt.labInputQueue) ? [...rt.labInputQueue] : [];
+      runtime._pendingWorldRestore = rt ? {
+        buildings: rt.buildings || null,
+        fairies: Array.isArray(rt.fairies) ? rt.fairies : null,
+        farmNodes: Array.isArray(rt.farmNodes) ? rt.farmNodes : null,
+        monsters: Array.isArray(rt.monsters) ? rt.monsters : null,
+      } : null;
       // Infer obtained flags for backward-compatible saves
       if ((state.resources.ore || 0) > 0 || countInBags("ore") > 0 || state.tutSoldOre || state.goldKilnBuilt) state.obtained.ore = true;
       if ((state.resources.stardust || 0) > 0 || countInBags("stardust") > 0 || state.starWorkshopBuilt || state.labLv > 0) state.obtained.stardust = true;
@@ -3554,12 +3879,20 @@
 
     document.getElementById("btn-start-mission")?.addEventListener("click", () => {
       document.getElementById("opening-modal")?.classList.remove("open");
-      if (window.ClassicalBGM) window.ClassicalBGM.start();
+      if (window.ClassicalBGM) {
+        window.ClassicalBGM.setMuted(Boolean(state.muted));
+        window.ClassicalBGM.setMode(runtime.stageActive ? "battle" : "peace");
+        window.ClassicalBGM.start();
+      }
       triggerTutorialStepPopup(state.tutStep);
       syncHUD(true);
     });
     window.addEventListener("pointerdown", () => {
-      if (window.ClassicalBGM) window.ClassicalBGM.start();
+      if (window.ClassicalBGM) {
+        window.ClassicalBGM.setMuted(Boolean(state.muted));
+        window.ClassicalBGM.setMode(runtime.stageActive ? "battle" : "peace");
+        window.ClassicalBGM.start();
+      }
     }, { once: true });
     document.getElementById("btn-wave-now")?.addEventListener("click", startNextStageNow);
     document.getElementById("btn-open-shop")?.addEventListener("click", () => openShop("wall"));
@@ -3593,10 +3926,13 @@
       showToast("🏡 중앙 광장으로 귀환했습니다.");
       syncHUD(true);
     });
-    document.getElementById("btn-mute")?.addEventListener("click", (e) => {
+    const muteBtn = document.getElementById("btn-mute");
+    if (muteBtn) muteBtn.textContent = state.muted ? "🔇 사운드 OFF" : "🔊 사운드 ON";
+    muteBtn?.addEventListener("click", (e) => {
       state.muted = !state.muted;
       e.currentTarget.textContent = state.muted ? "🔇 사운드 OFF" : "🔊 사운드 ON";
       if (window.ClassicalBGM) window.ClassicalBGM.setMuted(state.muted);
+      saveGame(false);
     });
     document.getElementById("btn-save")?.addEventListener("click", () => {
       settingsPop?.classList.remove("open");
@@ -3613,6 +3949,7 @@
       syncHUD(true);
     });
     document.getElementById("btn-confirm-reset")?.addEventListener("click", () => {
+      _skipSaveOnUnload = true;
       localStorage.removeItem(SAVE_KEY);
       location.reload();
     });
@@ -3673,6 +4010,7 @@
       showToast(`💰 판매 완료! +💵 ${earned.toLocaleString()} (돈 받는 곳에서 수거하세요)`);
       closeSellModal();
       syncHUD(true);
+      saveGame(false);
     });
 
     const resPop = document.getElementById("res-info-popover");
@@ -3755,12 +4093,13 @@
       saveGame(false);
       showToast(
         state.stage <= 1
-          ? "⏪ Stage 1 시작 전 대기 시점(02:20)으로 모든 상태가 롤백되었습니다."
+          ? "⏪ Stage 1 시작 전 대기 시점(01:30)으로 모든 상태가 롤백되었습니다."
           : `⏪ Stage ${state.stage - 1} 종료 직후 휴식 시점(01:00)으로 모든 상태가 롤백되었습니다.`
       );
       syncHUD(true);
     });
     document.getElementById("btn-gameover-reset")?.addEventListener("click", () => {
+      _skipSaveOnUnload = true;
       localStorage.removeItem(SAVE_KEY);
       location.reload();
     });
@@ -4291,6 +4630,7 @@
           pad.progress = 0;
           pad.buyCooldown = 0.65;
           onBuy();
+          saveGame(false);
         }
       } else {
         pad.progress = Math.max(0, pad.progress - dt * 2.5);
@@ -4385,6 +4725,11 @@
       window.Engine.update({ x: player.x, z: player.z }, { x: player.vx, z: player.vz }, dt);
     }
     syncHUD(false);
+    runtime.autoSaveTimer += dt;
+    if (runtime.autoSaveTimer >= 5.0) {
+      runtime.autoSaveTimer = 0;
+      saveGame(false);
+    }
   }
 
   function loop(ts) {
@@ -4433,13 +4778,22 @@
       captureStageSnapshot();
     }
     bindDOM();
+    if (window.ClassicalBGM) {
+      window.ClassicalBGM.setMuted(Boolean(state.muted));
+      window.ClassicalBGM.setMode(runtime.stageActive ? "battle" : "peace");
+    }
 
     const sigOpt = _domAbortController ? { signal: _domAbortController.signal } : undefined;
     window.addEventListener("resize", () => window.Engine && window.Engine.resize(), sigOpt);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") _lastRafTs = 0;
+      if (document.visibilityState === "hidden") saveGame(false);
+      else if (document.visibilityState === "visible") _lastRafTs = 0;
+    }, sigOpt);
+    window.addEventListener("beforeunload", () => {
+      saveGame(false);
     }, sigOpt);
     window.addEventListener("pagehide", () => {
+      saveGame(false);
       if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
       if (_domAbortController) _domAbortController.abort();
       if (window.RenderPools) window.RenderPools.disposeAll();

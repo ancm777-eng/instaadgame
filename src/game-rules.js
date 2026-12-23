@@ -10,7 +10,7 @@
   // Timing Constants (Guide 03 & Guide 08)
   const STAGES_PER_PHASE = 4;
   const TOTAL_STAGES = 20;
-  const FIRST_STAGE_DELAY = 140; // 2 minutes 20 seconds
+  const FIRST_STAGE_DELAY = 90; // 1 minute 30 seconds
   const STAGE_BREAK_INTERVAL = 60; // 1 minute rest
   const STAGE_BATTLE_DURATION = 30; // 30 seconds
   const SPAWN_TICK_INTERVAL = 2 / 3; // 1.5 monsters per second
