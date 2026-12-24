@@ -99,13 +99,13 @@
     {
       stage: 1, name: "홍련의 불씨", element: "화염 · 순수 불꽃", icon: "🔥", reqLabLv: 0,
       vfxDesc: "타오르는 고열의 화염구를 적에게 발사해 폭발시키는 기초 화염 술식.",
-      maxLv: 2, cooldowns: [0, 0.60, 0.50], radius: HERO_ATTACK_RANGE, damages: [0, 30, 50],
+      maxLv: 2, cooldowns: [0, 0.60, 0.50], radius: HERO_ATTACK_RANGE, damages: [0, 45, 75],
       costs: [null, { tier: 0, amt: 0 }, { tier: 1, amt: 80 }],
     },
     {
       stage: 2, name: "질풍의 나선", element: "바람 · 고밀도 회전 기류", icon: "🌪️", reqLabLv: 2,
       vfxDesc: "고밀도로 응축된 차크라 회전 구체(나선환)를 적에게 돌진시켜 갈아낸 뒤 충격파로 터뜨리는 기술.",
-      maxLv: 2, cooldowns: [0, 0.55, 0.45], radius: HERO_ATTACK_RANGE, damages: [0, 110, 135],
+      maxLv: 2, cooldowns: [0, 0.55, 0.45], radius: HERO_ATTACK_RANGE, damages: [0, 165, 203],
       costs: [null, { tier: 1, amt: 160 }, { tier: 1, amt: 240 }],
     },
     {
